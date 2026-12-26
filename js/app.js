@@ -1664,35 +1664,40 @@ function renderProfilPejabatDanStruktur() {
     orgContainer.innerHTML = `
       <!-- TINGKAT 1: CAMAT CIKANCUNG -->
       ${camat ? `<div class="org-level">${renderOrgCard(camat, "org-top-leader")}</div>` : ""}
+      <div class="org-connector-v" style="height:22px;"></div>
+      <div class="org-sotk-fork-bar"></div>
 
-      <!-- JALUR TENGAH SOTK: Garis Komando Langsung dari Camat ke Kasi + Cabang Samping KESEKRETARIATAN -->
-      <div class="org-sotk-middle">
-        <div class="org-sotk-left-spacer"></div>
-        <div class="org-sotk-spine" title="Garis komando langsung Camat ke 5 Kasi"></div>
-        <div class="org-sekretariat-wrapper">
-          <div class="org-sekretariat-connector"></div>
-          <div class="org-sekretariat-box">
-            <span class="org-sekretariat-label"><i class="fas fa-briefcase"></i> Unsur Kesekretariatan</span>
-            ${sekmat ? renderOrgCard(sekmat) : ""}
-            ${kasubags.length ? `
-              <div class="org-connector-v" style="height:16px;"></div>
-              <div class="org-kasubag-branch"></div>
-              <div class="org-kasubag-row">
-                ${kasubags.map(k => renderOrgCard(k)).join("")}
-              </div>
-            ` : ""}
+      <!-- 2 CABANG TERPISAH LANGSUNG DI BAWAH CAMAT -->
+      <div class="org-sotk-two-wings">
+
+        <!-- CABANG 1 (KIRI): SEKCAM (DIRECT KE CAMAT) -> MEMBAWAHI 2 KASUBBAG -->
+        <div class="org-wing-panel org-wing-sekretariat">
+          <span class="org-wing-badge badge-sekcam">
+            <i class="fas fa-briefcase"></i> Kesekretariatan &bull; Sekcam Langsung ke Camat
+          </span>
+          ${sekmat ? renderOrgCard(sekmat) : ""}
+          ${kasubags.length ? `
+            <div class="org-connector-v" style="height:18px;"></div>
+            <div class="org-kasubag-fork"></div>
+            <div style="font-size:0.68rem; color:#34d399; font-weight:700; margin-top:-4px;">
+              Membawahi 2 Subbagian:
+            </div>
+            <div class="org-kasubag-row">
+              ${kasubags.map(k => renderOrgCard(k)).join("")}
+            </div>
+          ` : ""}
+        </div>
+
+        <!-- CABANG 2 (KANAN): 5 KEPALA SEKSI (DIRECT LANGSUNG KE CAMAT — TERPISAH DARI SEKCAM/KASUBBAG) -->
+        <div class="org-wing-panel org-wing-kasi">
+          <span class="org-wing-badge badge-kasi">
+            <i class="fas fa-diagram-project"></i> Para Kepala Seksi (5 Kasi) &bull; Direct Langsung ke Camat
+          </span>
+          <div class="org-kasi-grid">
+            ${kasis.map(k => renderOrgCard(k)).join("")}
           </div>
         </div>
-      </div>
 
-      <!-- TINGKAT KASI: LANGSUNG (DIRECT) DARI CAMAT -->
-      <div class="org-connector-v" style="height:18px;"></div>
-      <div class="org-kasi-header-pill">
-        <i class="fas fa-arrow-down"></i> Garis Komando Langsung dari Camat &bull; 5 Kepala Seksi (Kasi)
-      </div>
-      <div class="org-connector-branch"></div>
-      <div class="org-level">
-        ${kasis.map(k => renderOrgCard(k)).join("")}
       </div>
 
       <!-- KOORDINASI 9 DESA -->

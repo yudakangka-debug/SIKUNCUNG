@@ -861,38 +861,38 @@ const PROFIL_PEJABAT_KECAMATAN = [
   {
     id: "pejabat-sekmat",
     level: 2,
-    jabatan: "Sekretaris Kecamatan (Sekmat)",
+    jabatan: "Sekretaris Kecamatan (Sekcam)",
     nama: "H. Agus Salim, S.Sos., M.Si",
     pangkat: "Pembina (IV/a)",
-    bidang: "Sekretariat Kecamatan",
+    bidang: "Kesekretariatan Kecamatan",
     warna: "#10b981",
     icon: "fa-building-columns",
     avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80",
-    tupoksi: "Mengoordinasikan penyusunan program, pengelolaan keuangan, administrasi umum, kepegawaian, serta mendukung kelancaran seluruh seksi di Kecamatan Cikancung."
+    tupoksi: "Membantu Camat dalam pengoordinasian administrasi kesekretariatan serta membawahi langsung Kasubbag Program & Keuangan dan Kasubbag Umum & Kepegawaian."
   },
   {
     id: "pejabat-kasubag-prog",
     level: 2.5,
-    jabatan: "Kasubag Program & Keuangan",
+    jabatan: "Kasubbag Program & Keuangan",
     nama: "Rian Hendrayana, S.STP",
     pangkat: "Penata Tk. I (III/d)",
-    bidang: "Subbagian Program & Keuangan",
+    bidang: "Subbagian Program & Keuangan (Kesekretariatan)",
     warna: "#34d399",
     icon: "fa-chart-line",
     avatar: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=200&q=80",
-    tupoksi: "Menyusun rencana kerja, anggaran, evaluasi pelaporan kinerja, dan pengelolaan sistem informasi Kecamatan Cikancung."
+    tupoksi: "Berada di bawah Sekcam; menyusun rencana kerja, anggaran, evaluasi pelaporan kinerja, dan pengelolaan sistem informasi Kecamatan Cikancung."
   },
   {
     id: "pejabat-kasubag-umum",
     level: 2.5,
-    jabatan: "Kasubag Umum & Kepegawaian",
+    jabatan: "Kasubbag Umum & Kepegawaian",
     nama: "Hj. Neni Suryani, S.AP",
     pangkat: "Penata Tk. I (III/d)",
-    bidang: "Subbagian Umum & Kepegawaian",
+    bidang: "Subbagian Umum & Kepegawaian (Kesekretariatan)",
     warna: "#34d399",
     icon: "fa-folder-open",
     avatar: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=200&q=80",
-    tupoksi: "Mengelola tata naskah dinas, kearsipan, perlengkapan kantor, protokol, serta administrasi aparatur kecamatan."
+    tupoksi: "Berada di bawah Sekcam; mengelola tata naskah dinas, kearsipan, perlengkapan kantor, protokol, serta administrasi aparatur kecamatan."
   },
   {
     id: "pejabat-kasi-pem",
