@@ -232,7 +232,11 @@
       }
 
       // 1. Kunjungan — 100% Single Source of Truth dari Google Spreadsheet (termasuk jika 0 baris / kosong)
-      window.dataKunjungan = Array.isArray(res.kunjungan) ? res.kunjungan : [];
+      const rawVisits = Array.isArray(res.kunjungan) ? res.kunjungan : [];
+      window.dataKunjungan = rawVisits.map(v => {
+        const parsedList = typeof parseVisitPhotos === "function" ? parseVisitPhotos(v.foto) : (v.foto ? [v.foto] : []);
+        return { ...v, fotos: parsedList };
+      });
       if (typeof sikuncungDb !== "undefined") {
         sikuncungDb.saveKunjungan(window.dataKunjungan);
       } else {
@@ -326,21 +330,90 @@
     }
   }
 
+  async function syncVisitWithMultiPhotos(visitData, isUpdate = false) {
+    const photos =
+      typeof parseVisitPhotos === "function"
+        ? parseVisitPhotos(visitData)
+        : visitData.foto
+          ? [visitData.foto]
+          : [];
+
+    // Jika hanya 0 atau 1 foto, langsung kirim sekali jalan (kompatibel penuh GAS)
+    if (photos.length <= 1) {
+      const payload = { ...visitData, foto: photos[0] || "" };
+      delete payload.fotos;
+      const action = isUpdate ? "updateKunjungan" : "saveKunjungan";
+      const body = isUpdate ? { id: visitData.id, data: payload } : { data: payload };
+      const res = await callApi(action, body, "POST");
+      if (res && res.success) {
+        const finalUrl = res.photoUrl || payload.foto;
+        if (finalUrl) {
+          visitData.foto = finalUrl;
+          visitData.fotos = [finalUrl];
+        }
+      }
+      return res;
+    }
+
+    // Jika multi-foto (2..6 foto): unggah setiap foto Base64 ke Google Drive satu per satu
+    // agar langsung bekerja dengan Web App Google Apps Script yang sudah aktif tanpa perlu redeploy!
+    const resolvedUrls = [];
+    let lastRes = null;
+
+    for (let i = 0; i < photos.length; i++) {
+      const p = photos[i];
+      if (typeof p === "string" && p.startsWith("data:image")) {
+        updateCloudStatusPill("syncing", `UPLOAD FOTO ${i + 1}/${photos.length}...`);
+        const singlePayload = { ...visitData, foto: p };
+        delete singlePayload.fotos;
+        const upRes = await callApi("saveKunjungan", { data: singlePayload }, "POST");
+        lastRes = upRes;
+        if (upRes && upRes.success && upRes.photoUrl && !upRes.photoUrl.startsWith("data:image")) {
+          resolvedUrls.push(upRes.photoUrl);
+        } else if (upRes && upRes.success) {
+          resolvedUrls.push(p);
+        } else {
+          throw new Error((upRes && (upRes.error || upRes.message)) || `Gagal mengunggah foto ke-${i + 1}`);
+        }
+      } else {
+        resolvedUrls.push(p);
+      }
+    }
+
+    // Simpan array ringkas URL Google Drive ke kolom `foto` Google Spreadsheet
+    const serialized =
+      typeof serializePhotosForStorage === "function"
+        ? serializePhotosForStorage(resolvedUrls)
+        : JSON.stringify(resolvedUrls);
+
+    const finalPayload = { ...visitData, foto: serialized };
+    delete finalPayload.fotos;
+    const finalRes = await callApi("updateKunjungan", { id: visitData.id, data: finalPayload }, "POST");
+    if (finalRes && finalRes.success) {
+      visitData.foto = serialized;
+      visitData.fotos = resolvedUrls;
+    }
+    return finalRes || lastRes;
+  }
+
   async function saveKunjungan(visitData) {
     if (!isConfigured()) return { success: false, offline: true };
     updateCloudStatusPill("syncing", "MENYIMPAN...");
     try {
-      const res = await callApi("saveKunjungan", { data: visitData }, "POST");
+      const res = await syncVisitWithMultiPhotos(visitData, false);
       if (res && res.success) {
-        if (res.photoUrl && res.photoUrl !== visitData.foto) {
-          visitData.foto = res.photoUrl;
-          if (typeof saveStateToLocalStorage === "function") saveStateToLocalStorage();
-          if (typeof renderVisitMarkers === "function") renderVisitMarkers();
-          if (typeof renderDataTable === "function") renderDataTable();
-        }
+        if (typeof saveStateToLocalStorage === "function") saveStateToLocalStorage();
+        if (typeof renderVisitMarkers === "function") renderVisitMarkers();
+        if (typeof renderDataTable === "function") renderDataTable();
         updateCloudStatusPill("connected", "SHEETS ONLINE");
+        const count = Array.isArray(visitData.fotos) ? visitData.fotos.length : 1;
         if (typeof showToast === "function") {
-          showToast("✅ Data & dokumentasi tersimpan di Google Sheets & Drive!", "success");
+          showToast(
+            count > 1
+              ? `✅ Data & ${count} foto dokumentasi tersimpan di Google Sheets & Drive!`
+              : "✅ Data & dokumentasi tersimpan di Google Sheets & Drive!",
+            "success"
+          );
         }
       } else {
         throw new Error((res && (res.error || res.message)) || "Gagal menyimpan ke Google Sheets");
@@ -360,11 +433,15 @@
     if (!isConfigured()) return { success: false, offline: true };
     updateCloudStatusPill("syncing", "MEMPERBARUI...");
     try {
-      const res = await callApi("updateKunjungan", { id, data: visitData }, "POST");
+      visitData.id = id;
+      const res = await syncVisitWithMultiPhotos(visitData, true);
       if (res && res.success) {
+        if (typeof saveStateToLocalStorage === "function") saveStateToLocalStorage();
+        if (typeof renderVisitMarkers === "function") renderVisitMarkers();
+        if (typeof renderDataTable === "function") renderDataTable();
         updateCloudStatusPill("connected", "SHEETS ONLINE");
         if (typeof showToast === "function") {
-          showToast("✅ Perubahan data kunjungan tersimpan di Google Spreadsheet!", "success");
+          showToast("✅ Perubahan data & foto kunjungan tersimpan di Google Spreadsheet!", "success");
         }
       } else {
         throw new Error((res && (res.error || res.message)) || "Gagal update Google Sheets");

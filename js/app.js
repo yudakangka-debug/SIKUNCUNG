@@ -71,6 +71,9 @@ function startSikuncungApp() {
   renderDatabaseDesaTable();
   renderDatabasePejabatTable();
   if (typeof renderMasterKopSuratUI === "function") renderMasterKopSuratUI();
+  if (window.sikuncungPhoto && typeof window.sikuncungPhoto.renderMultiPhotoGallery === "function") {
+    window.sikuncungPhoto.renderMultiPhotoGallery();
+  }
   renderVillageSelectOptions();
   renderDatabaseAuditLogs();
   renderProfilPejabatDanStruktur();
@@ -182,8 +185,8 @@ function saveStateToLocalStorage() {
     console.warn("Storage quota limit reached in saveStateToLocalStorage:", err);
     try {
       const sanitized = window.dataKunjungan.map(v => {
-        if (v.foto && v.foto.startsWith("data:") && v.foto.length > 300000) {
-          return { ...v, foto: "https://images.unsplash.com/photo-1541888946425-d0fbb1861593?w=500&q=80" };
+        if (v.foto && typeof v.foto === "string" && (v.foto.startsWith("data:") || v.foto.includes("data:image")) && v.foto.length > 350000) {
+          return { ...v, foto: "https://images.unsplash.com/photo-1541888946425-d0fbb1861593?w=500&q=80", fotos: [] };
         }
         return v;
       });
@@ -570,6 +573,12 @@ function renderDataTable(filteredData = null) {
       formatAnggaran = `Rp ${Number(item.anggaran).toLocaleString("id-ID")}`;
     }
 
+    const allItemPhotos = typeof parseVisitPhotos === "function" ? parseVisitPhotos(item) : (item.foto ? [item.foto] : []);
+    const primaryThumb = allItemPhotos[0] || "https://images.unsplash.com/photo-1541888946425-d0fbb1861593?w=200&q=80";
+    const extraPhotosBadge = allItemPhotos.length > 1
+      ? `<span style="position:absolute; bottom:2px; right:2px; background:rgba(2,6,23,0.85); color:#34d399; font-size:9px; font-weight:800; padding:1px 4px; border-radius:4px; border:1px solid rgba(52,211,153,0.45);">+${allItemPhotos.length - 1}</span>`
+      : "";
+
     return `
       <tr>
         <td>
@@ -579,7 +588,10 @@ function renderDataTable(filteredData = null) {
         </td>
         <td>
           <div class="kegiatan-cell-main">
-            <img src="${item.foto}" class="kegiatan-thumb-img" alt="${item.judul}" onerror="this.src='https://images.unsplash.com/photo-1541888946425-d0fbb1861593?w=200&q=80'">
+            <div style="position:relative; flex-shrink:0;">
+              <img src="${primaryThumb}" class="kegiatan-thumb-img" alt="${item.judul}" onerror="this.src='https://images.unsplash.com/photo-1541888946425-d0fbb1861593?w=200&q=80'">
+              ${extraPhotosBadge}
+            </div>
             <div class="kegiatan-info-text">
               <span class="kegiatan-title-link" onclick="openDetailModal('${item.id}')">${item.judul}</span>
               <span class="kegiatan-lokasi-sub"><i class="fas fa-map-marker-alt" style="color:#f59e0b;"></i> ${item.lokasi_detail}</span>
@@ -688,17 +700,40 @@ function openDetailModal(id) {
 
   const pilar = PILAR_KUNJUNGAN[item.kategori] || PILAR_KUNJUNGAN.pemerintahan;
   const roleObj = DAFTAR_ROLES.find(r => r.id === window.currentUserRole) || DAFTAR_ROLES[0];
+  const detailPhotos = typeof parseVisitPhotos === "function" ? parseVisitPhotos(item) : (item.foto ? [item.foto] : []);
+  const mainDetailPhoto = detailPhotos[0] || "https://images.unsplash.com/photo-1541888946425-d0fbb1861593?w=600&q=80";
+
+  const thumbStripHtml = detailPhotos.length > 1
+    ? `
+      <div style="display:flex; gap:8px; overflow-x:auto; padding:2px 0;">
+        ${detailPhotos.map((pUrl, idx) => `
+          <img src="${pUrl}" data-src="${pUrl}" class="detail-gallery-thumb" onclick="switchDetailModalPhoto(${idx})"
+            alt="Foto ${idx + 1}"
+            style="width:74px; height:54px; object-fit:cover; border-radius:8px; cursor:pointer; flex-shrink:0; border:2px solid ${idx === 0 ? "#10b981" : "rgba(148,163,184,0.3)"}; opacity:${idx === 0 ? "1" : "0.72"}; transition:all 0.2s;">
+        `).join("")}
+      </div>
+    `
+    : "";
 
   modalContent.innerHTML = `
     <div style="display:flex; flex-direction:column; gap:16px;">
-      <div style="position:relative; width:100%; height:240px; border-radius:12px; overflow:hidden;">
-        <img src="${item.foto}" style="width:100%; height:100%; object-fit:cover;" alt="${item.judul}">
-        <div style="position:absolute; top:12px; left:12px; padding:4px 12px; border-radius:6px; font-weight:700; font-size:11px; text-transform:uppercase; background:${pilar.warna}; color:#ffffff;">
-          ${pilar.nama}
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <div style="position:relative; width:100%; height:240px; border-radius:12px; overflow:hidden;">
+          <img id="detail-modal-main-photo" src="${mainDetailPhoto}" onclick="openPhotoLightbox(this.src, '${String(item.judul || "").replace(/'/g, "\\'")}')"
+            style="width:100%; height:100%; object-fit:cover; cursor:zoom-in;" alt="${item.judul}">
+          <div style="position:absolute; top:12px; left:12px; padding:4px 12px; border-radius:6px; font-weight:700; font-size:11px; text-transform:uppercase; background:${pilar.warna}; color:#ffffff;">
+            ${pilar.nama}
+          </div>
+          ${detailPhotos.length > 1 ? `
+            <div id="detail-modal-photo-counter" style="position:absolute; top:12px; right:12px; padding:4px 10px; border-radius:20px; font-weight:700; font-size:11px; background:rgba(2,6,23,0.82); color:#34d399; border:1px solid rgba(52,211,153,0.45);">
+              Foto 1 / ${detailPhotos.length}
+            </div>
+          ` : ""}
+          <div style="position:absolute; bottom:12px; right:12px; padding:4px 12px; border-radius:20px; font-weight:700; font-size:12px; background:rgba(0,0,0,0.75); color:#fbbf24;">
+            <i class="fas fa-map-pin"></i> Desa ${item.desa}
+          </div>
         </div>
-        <div style="position:absolute; bottom:12px; right:12px; padding:4px 12px; border-radius:20px; font-weight:700; font-size:12px; background:rgba(0,0,0,0.75); color:#fbbf24;">
-          <i class="fas fa-map-pin"></i> Desa ${item.desa}
-        </div>
+        ${thumbStripHtml}
       </div>
 
       <div>
@@ -858,6 +893,10 @@ function openEditKunjunganModal(id) {
   document.getElementById("edit-kunj-tindaklanjut").value = item.tindak_lanjut || "";
   document.getElementById("edit-kunj-disposisi").value = item.disposisi || "";
 
+  if (window.sikuncungPhoto && typeof window.sikuncungPhoto.loadEditModalPhotos === "function") {
+    window.sikuncungPhoto.loadEditModalPhotos(item);
+  }
+
   const modal = document.getElementById("modal-edit-kunjungan");
   if (modal) modal.classList.add("active");
   playTone(540, 0.08);
@@ -892,6 +931,14 @@ function handleSimpanEditKunjungan(event) {
     tindak_lanjut: document.getElementById("edit-kunj-tindaklanjut")?.value.trim() || existing.tindak_lanjut,
     disposisi: document.getElementById("edit-kunj-disposisi")?.value.trim() || existing.disposisi
   };
+
+  if (window.sikuncungPhoto && typeof window.sikuncungPhoto.getEditModalPhotos === "function") {
+    const editedPhotos = window.sikuncungPhoto.getEditModalPhotos();
+    if (editedPhotos.length > 0) {
+      updated.fotos = editedPhotos;
+      updated.foto = window.sikuncungPhoto.serializePhotosForStorage(editedPhotos);
+    }
+  }
 
   window.dataKunjungan[idx] = updated;
   saveStateToLocalStorage();
@@ -1015,10 +1062,14 @@ function triggerFileUpload() {
 function promptPhotoUrl() {
   const url = prompt("Masukkan tautan URL foto dokumentasi kunjungan (contoh: https://...):");
   if (url && url.trim().startsWith("http")) {
-    window.hasCustomUploadedPhoto = true;
-    document.querySelectorAll(".preset-card-item").forEach(c => c.classList.remove("active-preset"));
-    applyPhotoPreview(url.trim(), "Foto Tautan Web Eksternal", "Sumber Tautan Web Online");
-    showToast("Tautan foto berhasil diterapkan!", "success");
+    if (window.sikuncungPhoto && typeof window.sikuncungPhoto.addUrlToVisitGallery === "function") {
+      window.sikuncungPhoto.addUrlToVisitGallery(url.trim());
+    } else {
+      window.hasCustomUploadedPhoto = true;
+      document.querySelectorAll(".preset-card-item").forEach(c => c.classList.remove("active-preset"));
+      applyPhotoPreview(url.trim(), "Foto Tautan Web Eksternal", "Sumber Tautan Web Online");
+    }
+    showToast("Tautan foto berhasil ditambahkan ke galeri!", "success");
     playTone(560, 0.08);
   } else if (url !== null) {
     showToast("Harap masukkan format tautan URL yang valid (diawali http atau https)", "warning");
@@ -1028,8 +1079,9 @@ function promptPhotoUrl() {
 /**
  * Kembalikan ke foto bawaan pilar terpilih
  */
-function resetToPilarDefaultPhoto() {
+function resetToPilarDefaultPhoto(silent = false) {
   window.hasCustomUploadedPhoto = false;
+  window.uploadedVisitPhotos = [];
   const kategori = document.querySelector('input[name="kategori_radio"]:checked')?.value || "pemerintahan";
   const def = DEFAULT_PILAR_PHOTOS[kategori] || DEFAULT_PILAR_PHOTOS.pemerintahan;
 
@@ -1039,8 +1091,13 @@ function resetToPilarDefaultPhoto() {
   });
 
   applyPhotoPreview(def.url, def.title, def.source, def.badge, def.color, def.bg);
-  showToast(`Foto dikembalikan ke setelan pilar [${def.badge}]`, "info");
-  playTone(520, 0.08);
+  if (window.sikuncungPhoto && typeof window.sikuncungPhoto.renderMultiPhotoGallery === "function") {
+    window.sikuncungPhoto.renderMultiPhotoGallery();
+  }
+  if (!silent) {
+    showToast(`Foto dikembalikan ke setelan pilar [${def.badge}]`, "info");
+    playTone(520, 0.08);
+  }
 }
 
 /**
@@ -1088,12 +1145,16 @@ function handleInputDesaChange(desaName) {
  */
 function selectPresetPhoto(url, title, element) {
   window.hasCustomUploadedPhoto = false;
+  window.uploadedVisitPhotos = [];
   document.querySelectorAll(".preset-card-item").forEach(c => c.classList.remove("active-preset"));
   if (element) {
     element.classList.add("active-preset");
   }
 
   applyPhotoPreview(url, title, "Sampel Cepat Terverifikasi Bandung Bedas");
+  if (window.sikuncungPhoto && typeof window.sikuncungPhoto.renderMultiPhotoGallery === "function") {
+    window.sikuncungPhoto.renderMultiPhotoGallery();
+  }
   showToast(`Sampel [${title}] aktif & siap disimpan`, "info");
   playTone(520, 0.08);
 }
@@ -1102,71 +1163,14 @@ function selectPresetPhoto(url, title, element) {
  * Handle File Upload & Jepret Kamera dengan Kompresor Canvas Ringan
  */
 function handleFotoFileSelect(event, source = "file") {
-  const file = event.target.files && event.target.files[0];
-  if (!file) return;
+  const files = event.target && event.target.files ? Array.from(event.target.files) : [];
+  if (event.target) event.target.value = "";
+  if (files.length === 0) return;
 
-  // Ekstrak otomatis koordinat GPS asli dari metadata EXIF foto kamera HP (akurasi ±3 m bahkan saat diupload lewat Laptop!)
-  if (typeof window.sikuncungGPS !== "undefined" && typeof window.sikuncungGPS.extractExifGpsFromFile === "function") {
-    window.sikuncungGPS.extractExifGpsFromFile(file).then((exifCoord) => {
-      if (exifCoord && !isNaN(exifCoord.lat) && !isNaN(exifCoord.lng)) {
-        window.sikuncungGPS.applyExactCoordinateToForm(
-          exifCoord.lat,
-          exifCoord.lng,
-          "📸 GPS Otomatis dari EXIF Foto Kamera (±3 m)"
-        );
-        showToast(`📍 Koordinat GPS asli terdeteksi dari foto (${exifCoord.lat.toFixed(5)}, ${exifCoord.lng.toFixed(5)})!`, "success");
-      }
-    });
+  if (window.sikuncungPhoto && typeof window.sikuncungPhoto.addFilesToVisitGallery === "function") {
+    window.sikuncungPhoto.addFilesToVisitGallery(files, source);
+    return;
   }
-
-  const reader = new FileReader();
-  reader.onload = function(e) {
-    const img = new Image();
-    img.onload = function() {
-      // Kompres dan rescale gambar secara client-side via Canvas (Maks 900x675 px)
-      // Ini mencegah LocalStorage Quota Exceeded error dan membuat loading peta instan!
-      const MAX_WIDTH = 900;
-      const MAX_HEIGHT = 675;
-      let width = img.width;
-      let height = img.height;
-
-      if (width > height) {
-        if (width > MAX_WIDTH) {
-          height = Math.round(height * (MAX_WIDTH / width));
-          width = MAX_WIDTH;
-        }
-      } else {
-        if (height > MAX_HEIGHT) {
-          width = Math.round(width * (MAX_HEIGHT / height));
-          height = MAX_HEIGHT;
-        }
-      }
-
-      const canvas = document.createElement("canvas");
-      canvas.width = width;
-      canvas.height = height;
-      const ctx = canvas.getContext("2d");
-      ctx.drawImage(img, 0, 0, width, height);
-
-      // Ekspor JPEG kualitas 0.82 (ukuran hemat ~50KB-110KB)
-      const compressedDataUrl = canvas.toDataURL("image/jpeg", 0.82);
-
-      window.hasCustomUploadedPhoto = true;
-      document.querySelectorAll(".preset-card-item").forEach(c => c.classList.remove("active-preset"));
-
-      const sourceTag = source === "camera" 
-        ? "Jepretan Kamera HP/Laptop (Terkompresi Ringan)" 
-        : "Unggahan Galeri Perangkat (Terkompresi Ringan)";
-
-      const approxKb = Math.round((compressedDataUrl.length * 0.75) / 1024);
-      applyPhotoPreview(compressedDataUrl, file.name || "Foto Dokumentasi", `${sourceTag} • ${approxKb} KB`);
-
-      showToast(`Foto berhasil dimuat & dioptimalkan (${approxKb} KB)!`, "success");
-      playTone(660, 0.08);
-    };
-    img.src = e.target.result;
-  };
-  reader.readAsDataURL(file);
 }
 
 /**
@@ -1231,12 +1235,16 @@ function handleTambahKunjungan(event) {
     if (rObj) activePetugas = rObj.nama;
   }
 
-  // Foto dari input, dengan fallback pasti ke pilar default
-  let fotoUrl = document.getElementById("input-foto-dataurl")?.value || "";
-  if (!fotoUrl) {
-    const def = DEFAULT_PILAR_PHOTOS[kategori] || DEFAULT_PILAR_PHOTOS.pemerintahan;
-    fotoUrl = def.url;
-  }
+  // Multi-foto dari galeri unggahan (otomatis terkompresi ≤ 500 KB), dengan fallback pasti ke pilar default
+  const defPhoto = DEFAULT_PILAR_PHOTOS[kategori] || DEFAULT_PILAR_PHOTOS.pemerintahan;
+  const allPhotos =
+    window.sikuncungPhoto && typeof window.sikuncungPhoto.getCurrentFormPhotos === "function"
+      ? window.sikuncungPhoto.getCurrentFormPhotos(defPhoto.url)
+      : [document.getElementById("input-foto-dataurl")?.value || defPhoto.url];
+  const fotoUrl =
+    typeof serializePhotosForStorage === "function"
+      ? serializePhotosForStorage(allPhotos)
+      : allPhotos[0];
 
   // Generate ID baru yang unik (anti bentrok meski data sebelumnya dihapus)
   const currentYear = new Date().getFullYear();
@@ -1268,6 +1276,7 @@ function handleTambahKunjungan(event) {
     deskripsi: deskripsi || `Kegiatan monitoring terpadu 5 Pilar di Desa ${desa}, Kecamatan Cikancung.`,
     tindak_lanjut: tindak_lanjut || "Catatan hasil temuan lapangan telah dicatat untuk tindak lanjut Camat Cikancung.",
     foto: fotoUrl,
+    fotos: allPhotos,
     rating_kepuasan: 5,
     disposisi: "Menunggu telaah dan arahan Camat Cikancung."
   };

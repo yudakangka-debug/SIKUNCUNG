@@ -999,27 +999,46 @@
                       <!-- Quick Action Buttons for Photo -->
                       <div class="photo-actions-toolbar">
                         <button type="button" class="btn-photo-action btn-camera" onclick="triggerCameraCapture()"
-                          title="Jepret kamera langsung dari HP atau Laptop">
+                          title="Jepret kamera langsung dari HP atau Laptop (bisa berkali-kali)">
                           <i class="fas fa-camera"></i> Ambil Kamera
                         </button>
                         <button type="button" class="btn-photo-action btn-upload" onclick="triggerFileUpload()"
-                          title="Pilih file gambar dari galeri HP atau folder komputer">
-                          <i class="fas fa-folder-open"></i> Upload File
+                          title="Pilih satu atau banyak foto sekaligus dari galeri HP / komputer (otomatis dikompres ≤ 500 KB)">
+                          <i class="fas fa-images"></i> Upload Multi-Foto
                         </button>
                         <button type="button" class="btn-photo-action" onclick="promptPhotoUrl()"
-                          title="Masukkan link URL gambar dari internet">
-                          <i class="fas fa-link"></i> Input URL
+                          title="Tambahkan link URL gambar dari internet">
+                          <i class="fas fa-link"></i> Tambah URL
                         </button>
                         <button type="button" class="btn-photo-action" onclick="resetToPilarDefaultPhoto()"
-                          title="Kembalikan ke foto bawaan pilar">
-                          <i class="fas fa-rotate-left"></i> Default
+                          title="Hapus daftar foto & kembalikan ke foto bawaan pilar">
+                          <i class="fas fa-rotate-left"></i> Reset
                         </button>
                       </div>
                     </div>
                   </div>
 
-                  <!-- Hidden Input Elements for Real Upload & Camera -->
-                  <input type="file" id="input-foto-file" accept="image/*" style="display:none;"
+                  <!-- Galeri Multi-Foto Dokumentasi (Auto Kompres ≤ 500 KB) -->
+                  <div style="margin-top:0.85rem; background:rgba(15,23,42,0.52); border:1px solid rgba(52,211,153,0.28); border-radius:12px; padding:0.85rem;"
+                    ondragover="event.preventDefault(); this.style.borderColor='#34d399';"
+                    ondragleave="this.style.borderColor='rgba(52,211,153,0.28)';"
+                    ondrop="event.preventDefault(); this.style.borderColor='rgba(52,211,153,0.28)'; if(window.sikuncungPhoto) window.sikuncungPhoto.addFilesToVisitGallery(event.dataTransfer.files, 'file');">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:0.65rem;">
+                      <span style="font-size:0.78rem; font-weight:700; color:#e2e8f0;">
+                        <i class="fas fa-photo-film" style="color:#34d399;"></i>
+                        Galeri Multi-Foto Kegiatan <span style="color:#34d399; font-weight:600;">(Kompres Otomatis &le; 500 KB / foto)</span>
+                      </span>
+                      <span id="multi-photo-count-badge" class="badge-version"
+                        style="background:rgba(16,185,129,0.2); color:#34d399; font-size:11px; padding:2px 9px;">0 / 6 Foto</span>
+                    </div>
+                    <div id="multi-photo-gallery-grid"
+                      style="display:grid; grid-template-columns:repeat(auto-fill, minmax(120px, 1fr)); gap:0.65rem;">
+                      <!-- Rendered by photo-manager.js -->
+                    </div>
+                  </div>
+
+                  <!-- Hidden Input Elements for Real Multi-Upload & Camera -->
+                  <input type="file" id="input-foto-file" accept="image/*" multiple style="display:none;"
                     onchange="handleFotoFileSelect(event, 'file')">
                   <input type="file" id="input-foto-camera" accept="image/*" capture="environment" style="display:none;"
                     onchange="handleFotoFileSelect(event, 'camera')">
@@ -2493,6 +2512,15 @@
               <label class="form-label">Arahan / Disposisi Camat</label>
               <input type="text" id="edit-kunj-disposisi" class="form-control-input">
             </div>
+            <div style="grid-column: 1 / -1; background:rgba(15,23,42,0.5); border:1px solid rgba(52,211,153,0.28); border-radius:10px; padding:0.75rem;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.55rem;">
+                <label class="form-label" style="margin:0;">
+                  <i class="fas fa-images" style="color:#34d399;"></i> Dokumentasi Foto Kegiatan (Multi-Foto &le; 500 KB)
+                </label>
+                <span id="edit-kunj-photo-count" style="font-size:11px; font-weight:700; color:#34d399;">0 / 6 Foto</span>
+              </div>
+              <div id="edit-kunj-photo-gallery" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(96px, 1fr)); gap:0.55rem;"></div>
+            </div>
           </div>
           <div style="display:flex; justify-content:flex-end; gap:0.75rem; margin-top:1.1rem;">
             <button type="button" class="btn-secondary" onclick="closeModal('modal-edit-kunjungan')">Batal</button>
@@ -3415,6 +3443,7 @@
   <script src="js/security.js"></script>
   <script src="js/data.js"></script>
   <script src="js/database.js"></script>
+  <script src="js/photo-manager.js"></script>
   <script src="js/sheets-api.js"></script>
   <script src="js/precision-gps.js"></script>
   <script src="js/gis-map.js"></script>

@@ -548,10 +548,28 @@ function apiSaveKunjungan(kunjunganData) {
     var ss = getDatabaseSpreadsheet();
     var sheet = ss.getSheetByName(CONFIG.SHEET_KUNJUNGAN);
 
-    /*  Upload foto ke Google Drive jika ada dan berformat Base64 */
+    /*  Upload foto (tunggal atau multi-foto JSON array) ke Google Drive jika berformat Base64 */
     var fotoDriveUrl = kunjunganData.foto || '';
-    if (fotoDriveUrl.startsWith('data:image')) {
-      fotoDriveUrl = uploadPhotoToDrive(fotoDriveUrl, 'foto_' + kunjunganData.id);
+    if (typeof fotoDriveUrl === 'string' && fotoDriveUrl.trim().charAt(0) === '[') {
+      try {
+        var fotoArr = JSON.parse(fotoDriveUrl);
+        if (Array.isArray(fotoArr)) {
+          var uploadedList = [];
+          for (var fIdx = 0; fIdx < fotoArr.length; fIdx++) {
+            var itemFoto = String(fotoArr[fIdx] || '');
+            if (itemFoto.indexOf('data:image') === 0) {
+              itemFoto = uploadPhotoToDrive(itemFoto, 'foto_' + kunjunganData.id + '_' + (fIdx + 1));
+            }
+            if (itemFoto) uploadedList.push(itemFoto);
+          }
+          fotoDriveUrl = uploadedList.length === 1 ? uploadedList[0] : JSON.stringify(uploadedList);
+          kunjunganData.foto = fotoDriveUrl;
+        }
+      } catch (parseErr) {
+        Logger.log('Parse multi-foto error: ' + parseErr);
+      }
+    } else if (typeof fotoDriveUrl === 'string' && fotoDriveUrl.startsWith('data:image')) {
+      fotoDriveUrl = uploadPhotoToDrive(fotoDriveUrl, 'foto_' + kunjunganData.id + '_' + new Date().getTime());
       kunjunganData.foto = fotoDriveUrl;
     }
 

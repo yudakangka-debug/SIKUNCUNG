@@ -234,6 +234,12 @@
           border-radius: 4px;
           font-style: italic;
         }
+        .photo-doc-grid {
+          display: grid;
+          grid-template-columns: repeat(2, 1fr);
+          gap: 10px;
+          margin-top: 6px;
+        }
         .photo-doc-frame {
           border: 1px solid #cbd5e1;
           padding: 8px;
@@ -243,7 +249,7 @@
         }
         .photo-doc-frame img {
           max-width: 100%;
-          max-height: 240px;
+          max-height: 220px;
           object-fit: cover;
           border-radius: 3px;
         }
@@ -426,13 +432,39 @@
       <div class="section-heading">IV. Arahan / Disposisi Pimpinan</div>
       <div class="disposisi-print-box">"${esc(item.disposisi || "Menunggu telaah dan arahan Camat Cikancung.")}"</div>
 
-      ${item.foto ? `
-        <div class="section-heading">V. Dokumentasi Foto Lapangan</div>
-        <div class="photo-doc-frame">
-          <img src="${resolveAssetUrl(item.foto)}" alt="Dokumentasi Kegiatan">
-          <div class="photo-caption">Dokumentasi: ${esc(item.judul)} — Desa ${esc(item.desa)} (GPS: ${Number(item.lat || 0).toFixed(5)}, ${Number(item.lng || 0).toFixed(5)})</div>
-        </div>
-      ` : ""}
+      ${(() => {
+        const photos =
+          typeof window.parseVisitPhotos === "function"
+            ? window.parseVisitPhotos(item)
+            : item.foto
+              ? [item.foto]
+              : [];
+        if (photos.length === 0) return "";
+        if (photos.length === 1) {
+          return `
+            <div class="section-heading">V. Dokumentasi Foto Lapangan</div>
+            <div class="photo-doc-frame">
+              <img src="${resolveAssetUrl(photos[0])}" alt="Dokumentasi Kegiatan">
+              <div class="photo-caption">Dokumentasi: ${esc(item.judul)} — Desa ${esc(item.desa)} (GPS: ${Number(item.lat || 0).toFixed(5)}, ${Number(item.lng || 0).toFixed(5)})</div>
+            </div>
+          `;
+        }
+        return `
+          <div class="section-heading">V. Dokumentasi Foto Lapangan (${photos.length} Lampiran Foto)</div>
+          <div class="photo-doc-grid">
+            ${photos
+              .map(
+                (pUrl, idx) => `
+              <div class="photo-doc-frame">
+                <img src="${resolveAssetUrl(pUrl)}" alt="Dokumentasi Kegiatan ${idx + 1}">
+                <div class="photo-caption">Foto ${idx + 1}: ${esc(item.judul)} — Desa ${esc(item.desa)}</div>
+              </div>
+            `
+              )
+              .join("")}
+          </div>
+        `;
+      })()}
 
       <div class="ttd-grid">
         <div class="ttd-col">

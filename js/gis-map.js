@@ -266,15 +266,22 @@ function renderVisitMarkers(filteredData = null) {
     const marker = L.marker([Number(item.lat), Number(item.lng)], { icon: pinIcon });
 
     const pilar = PILAR_KUNJUNGAN[item.kategori] || PILAR_KUNJUNGAN.pemerintahan;
+    const visitPhotos = typeof parseVisitPhotos === "function" ? parseVisitPhotos(item) : (item.foto ? [item.foto] : []);
+    const primaryPopupPhoto = visitPhotos[0] || "https://images.unsplash.com/photo-1541888946425-d0fbb1861593?w=500&q=80";
 
     // Rich Leaflet Popup Template
     const popupContent = `
       <div class="gis-popup-card">
         <div style="position:relative; width:100%; height:110px; overflow:hidden; border-radius:12px 12px 0 0;">
-          <img src="${item.foto}" style="width:100%; height:100%; object-fit:cover;" alt="${item.judul}" onerror="this.src='https://images.unsplash.com/photo-1541888946425-d0fbb1861593?w=500&q=80'">
+          <img src="${primaryPopupPhoto}" style="width:100%; height:100%; object-fit:cover;" alt="${item.judul}" onerror="this.src='https://images.unsplash.com/photo-1541888946425-d0fbb1861593?w=500&q=80'">
           <div style="position:absolute; top:8px; left:8px; padding:3px 8px; border-radius:4px; font-size:10px; font-weight:700; text-transform:uppercase; background:${pilar.warna}; color:#ffffff;">
             ${pilar.nama}
           </div>
+          ${visitPhotos.length > 1 ? `
+            <div style="position:absolute; top:8px; right:8px; padding:2px 7px; border-radius:12px; font-size:10px; font-weight:700; background:rgba(2,6,23,0.82); color:#34d399;">
+              <i class="fas fa-images"></i> ${visitPhotos.length} Foto
+            </div>
+          ` : ""}
           <div style="position:absolute; bottom:8px; right:8px; padding:2px 8px; border-radius:20px; font-size:10px; font-weight:700; background:rgba(0,0,0,0.7); color:#fbbf24;">
             Desa ${item.desa}
           </div>
