@@ -252,7 +252,6 @@
         </div>
         <div class="warga-banner-stats">
           <div class="warga-mini-stat">
-            <span class="num" id="warga-stat-kunjungan">22</span>
             <span class="num" id="warga-stat-kunjungan">0</span>
             <span class="lbl">Kegiatan 9 Desa</span>
           </div>
@@ -263,6 +262,10 @@
           <div class="warga-mini-stat">
             <span class="num" id="warga-stat-selesai" style="color:#34d399;">2</span>
             <span class="lbl">Ditindaklanjuti</span>
+          </div>
+          <div class="warga-mini-stat" title="Statistik Trafik Pengunjung Portal SIKUNCUNG">
+            <span class="num" id="warga-stat-pengunjung" style="color:#38bdf8;">1</span>
+            <span class="lbl" id="warga-stat-pengunjung-today">Pengunjung Portal</span>
           </div>
           <button type="button" class="btn-table-action" onclick="switchTab('profil')"
             style="white-space:nowrap; border-color:rgba(16,185,129,0.45); color:#34d399;">
@@ -642,6 +645,108 @@
               </div>
             </div>
 
+          </div>
+
+          <!-- ================================================================
+               PANEL ANALITIK TRAFIK & PENGUNJUNG PORTAL SIKUNCUNG
+               ================================================================ -->
+          <div class="table-panel-box" style="margin-top:1.25rem;">
+            <div class="chart-card-header" style="flex-wrap:wrap; gap:0.75rem;">
+              <div class="chart-card-title">
+                <i class="fas fa-chart-line" style="color:#38bdf8;"></i>
+                <span>Analitik Trafik &amp; Pengunjung Portal SIKUNCUNG</span>
+              </div>
+              <div style="display:flex; align-items:center; gap:0.6rem; flex-wrap:wrap;">
+                <span id="traffic-sync-badge" class="badge-version"
+                  style="background:rgba(56,189,248,0.18); color:#7dd3fc; font-size:11px; padding:4px 10px;">
+                  <i class="fas fa-chart-line"></i> Memuat Trafik...
+                </span>
+                <span id="traffic-kpi-online" class="badge-version"
+                  style="background:rgba(16,185,129,0.2); color:#34d399; font-size:11px; padding:4px 10px;">
+                  1 Aktif
+                </span>
+              </div>
+            </div>
+
+            <!-- 4 KPI Trafik Pengunjung -->
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(175px, 1fr)); gap:0.85rem; margin:0.9rem 0 1.15rem 0;">
+              <div style="background:rgba(15,23,42,0.55); border:1px solid rgba(56,189,248,0.28); border-radius:12px; padding:0.85rem 1rem;">
+                <div style="font-size:0.72rem; color:#94a3b8; font-weight:600; text-transform:uppercase;">Total Kunjungan</div>
+                <div id="traffic-kpi-total" style="font-family:var(--font-heading); font-size:1.55rem; font-weight:800; color:#38bdf8; margin-top:2px;">0</div>
+              </div>
+              <div style="background:rgba(15,23,42,0.55); border:1px solid rgba(52,211,153,0.28); border-radius:12px; padding:0.85rem 1rem;">
+                <div style="font-size:0.72rem; color:#94a3b8; font-weight:600; text-transform:uppercase;">Pengunjung Hari Ini</div>
+                <div id="traffic-kpi-today" style="font-family:var(--font-heading); font-size:1.55rem; font-weight:800; color:#34d399; margin-top:2px;">0</div>
+              </div>
+              <div style="background:rgba(15,23,42,0.55); border:1px solid rgba(251,191,36,0.28); border-radius:12px; padding:0.85rem 1rem;">
+                <div style="font-size:0.72rem; color:#94a3b8; font-weight:600; text-transform:uppercase;">Pengunjung Unik</div>
+                <div id="traffic-kpi-unique" style="font-family:var(--font-heading); font-size:1.55rem; font-weight:800; color:#fbbf24; margin-top:2px;">0</div>
+              </div>
+              <div style="background:rgba(15,23,42,0.55); border:1px solid rgba(168,85,247,0.28); border-radius:12px; padding:0.85rem 1rem;">
+                <div style="font-size:0.72rem; color:#94a3b8; font-weight:600; text-transform:uppercase;">Perangkat Akses</div>
+                <div id="traffic-kpi-device" style="font-family:var(--font-heading); font-size:1.15rem; font-weight:800; color:#c084fc; margin-top:6px;">0% HP / 100% PC</div>
+              </div>
+            </div>
+
+            <!-- Grafik 7 Hari + Menu Terpopuler -->
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:1rem; margin-bottom:1rem;">
+              <div style="background:rgba(15,23,42,0.45); border:1px solid var(--border-subtle); border-radius:12px; padding:0.9rem;">
+                <div style="font-size:0.8rem; font-weight:700; color:#e2e8f0; margin-bottom:0.65rem;">
+                  <i class="fas fa-wave-square" style="color:#34d399;"></i> Tren Pengunjung 7 Hari Terakhir
+                </div>
+                <div style="height:210px; position:relative;">
+                  <canvas id="chart-traffic-7days"></canvas>
+                </div>
+              </div>
+              <div style="background:rgba(15,23,42,0.45); border:1px solid var(--border-subtle); border-radius:12px; padding:0.9rem;">
+                <div style="font-size:0.8rem; font-weight:700; color:#e2e8f0; margin-bottom:0.65rem;">
+                  <i class="fas fa-fire" style="color:#fbbf24;"></i> Halaman / Menu Terpopuler
+                </div>
+                <div id="traffic-popular-tabs"></div>
+              </div>
+            </div>
+
+            <!-- Log Pengunjung Terbaru & Integrasi Opsional Google Analytics 4 -->
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:1rem; align-items:start;">
+              <div style="background:rgba(15,23,42,0.45); border:1px solid var(--border-subtle); border-radius:12px; padding:0.9rem; overflow-x:auto;">
+                <div style="font-size:0.8rem; font-weight:700; color:#e2e8f0; margin-bottom:0.55rem;">
+                  <i class="fas fa-clock-rotate-left" style="color:#38bdf8;"></i> Log Akses Pengunjung Terbaru
+                </div>
+                <table class="sikuncung-data-table" style="font-size:11px;">
+                  <thead>
+                    <tr>
+                      <th>Waktu (WIB)</th>
+                      <th>Tipe</th>
+                      <th>Perangkat</th>
+                      <th>Menu Diakses</th>
+                    </tr>
+                  </thead>
+                  <tbody id="traffic-recent-logs-body"></tbody>
+                </table>
+              </div>
+
+              <div style="background:rgba(15,23,42,0.45); border:1px solid var(--border-subtle); border-radius:12px; padding:0.9rem; display:flex; flex-direction:column; gap:0.65rem;">
+                <div style="font-size:0.8rem; font-weight:700; color:#e2e8f0;">
+                  <i class="fas fa-sliders" style="color:#fbbf24;"></i> Integrasi Trafik Global &amp; Google Analytics 4
+                </div>
+                <p style="font-size:0.74rem; color:#94a3b8; line-height:1.5; margin:0;">
+                  Trafik otomatis tersimpan di sheet <code>Traffic_Pengunjung</code> Google Spreadsheet (setelah salin/update <code>Code.gs</code> terbaru). Opsional: tambahkan ID <strong>Google Analytics 4</strong> di bawah ini:
+                </p>
+                <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+                  <input type="text" id="input-traffic-ga4-id" class="form-control-input" placeholder="G-XXXXXXXXXX (Opsional)"
+                    style="flex:1; min-width:160px; font-size:0.78rem; font-family:'JetBrains Mono',monospace;">
+                  <button type="button" class="btn-table-action" onclick="saveGa4MeasurementId()"
+                    style="color:#34d399; border-color:rgba(52,211,153,0.45);">
+                    <i class="fas fa-save"></i> Simpan GA4
+                  </button>
+                </div>
+                <div style="display:flex; justify-content:flex-end;">
+                  <button type="button" class="btn-table-action" onclick="resetLocalTrafficStats()" style="font-size:11px; color:#94a3b8;">
+                    <i class="fas fa-rotate-left"></i> Reset Cache Lokal
+                  </button>
+                </div>
+              </div>
+            </div>
           </div>
 
         </div>
@@ -3542,6 +3647,7 @@
   <script src="js/dashboard.js"></script>
   <script src="js/report-engine.js"></script>
   <script src="js/social-share.js"></script>
+  <script src="js/traffic-analytics.js"></script>
   <script src="js/app.js"></script>
   <script src="js/wizard.js"></script>
   <script src="js/motion-fx.js"></script>

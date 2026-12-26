@@ -78,6 +78,9 @@ function startSikuncungApp() {
   if (window.sikuncungSocial && typeof window.sikuncungSocial.checkSocialDeepLinkOnLoad === "function") {
     window.sikuncungSocial.checkSocialDeepLinkOnLoad();
   }
+  if (window.sikuncungTraffic && typeof window.sikuncungTraffic.recordPageVisit === "function") {
+    window.sikuncungTraffic.recordPageVisit();
+  }
   renderVillageSelectOptions();
   renderDatabaseAuditLogs();
   renderProfilPejabatDanStruktur();
@@ -514,11 +517,19 @@ function switchTab(tabId) {
     renderProfilPejabatDanStruktur();
   }
 
-  // Khusus Dashboard, update charts
+  // Khusus Dashboard, update charts & trafik pengunjung
   if (tabId === "dashboard") {
     setTimeout(() => {
       renderDashboardCharts();
+      if (window.sikuncungTraffic && typeof window.sikuncungTraffic.renderTrafficAnalyticsUI === "function") {
+        window.sikuncungTraffic.renderTrafficAnalyticsUI();
+      }
     }, 150);
+  }
+
+  // Catat statistik kunjungan tab untuk Analitik Trafik
+  if (window.sikuncungTraffic && typeof window.sikuncungTraffic.trackTabView === "function") {
+    window.sikuncungTraffic.trackTabView(tabId);
   }
 
   // Picu animasi cascade modern saat pindah tab

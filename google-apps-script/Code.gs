@@ -15,7 +15,8 @@ var CONFIG = {
   SHEET_PEJABAT: "Pejabat_Struktural",
   SHEET_ASPIRASI: "Aspirasi",
   SHEET_USERS: "Pengguna",
-  SHEET_LOGS: "Audit_Logs"
+  SHEET_LOGS: "Audit_Logs",
+  SHEET_TRAFFIC: "Traffic_Pengunjung"
 };
 
 /*  ============================================================================ */
@@ -106,6 +107,10 @@ function doPost(e) {
       result = apiDeleteUser(body.id);
     } else if (action === 'changePassword') {
       result = apiChangePassword(body.username, body.oldPassword, body.newPassword);
+    } else if (action === 'trackTraffic') {
+      result = apiTrackTraffic(body.data);
+    } else if (action === 'getTrafficStats') {
+      result = apiGetTrafficStats();
     }
 
     return jsonResponse(result);
@@ -1059,6 +1064,125 @@ function apiBulkSyncKunjungan(list) {
       success: true,
       inserted: newRows.length,
       totalInSheet: Math.max(0, sheet.getLastRow() - 1)
+    };
+  } catch (err) {
+    return { success: false, error: err.toString() };
+  }
+}
+
+/*  ============================================================================ */
+/*  10. ANALITIK TRAFIK & PENGUNJUNG PORTAL GLOBAL (Traffic_Pengunjung) */
+/*  ============================================================================ */
+
+function ensureTrafficSheet(ss) {
+  var sheetName = CONFIG.SHEET_TRAFFIC || "Traffic_Pengunjung";
+  var sheet = ss.getSheetByName(sheetName);
+  if (!sheet) {
+    sheet = ss.insertSheet(sheetName);
+    sheet.appendRow(["timestamp", "tanggal", "visitor_id", "session_id", "device", "tipe_pengunjung", "menu", "referrer"]);
+    sheet.getRange(1, 1, 1, 8).setFontWeight("bold").setBackground("#064e3b").setFontColor("#ffffff");
+  }
+  return sheet;
+}
+
+function apiTrackTraffic(payload) {
+  try {
+    var ss = getDatabaseSpreadsheet();
+    var sheet = ensureTrafficSheet(ss);
+    var p = payload || {};
+    var now = new Date();
+    var todayKey = p.dateKey || Utilities.formatDate(now, "GMT+7", "yyyy-MM-dd");
+
+    sheet.appendRow([
+      now.toISOString(),
+      todayKey,
+      String(p.visitorId || "anon"),
+      String(p.sessionId || ""),
+      String(p.device || "desktop"),
+      String(p.roleType || "Warga Publik"),
+      String(p.menu || "gis"),
+      String(p.referrer || "Akses Langsung")
+    ]);
+
+    return apiGetTrafficStats();
+  } catch (err) {
+    return { success: false, error: err.toString() };
+  }
+}
+
+function apiGetTrafficStats() {
+  try {
+    var ss = getDatabaseSpreadsheet();
+    var sheet = ensureTrafficSheet(ss);
+    var lastRow = sheet.getLastRow();
+    var todayKey = Utilities.formatDate(new Date(), "GMT+7", "yyyy-MM-dd");
+    var nowMs = new Date().getTime();
+
+    var totalVisits = 0;
+    var todayVisits = 0;
+    var uniqueMap = {};
+    var onlineMap = {};
+    var daily = {};
+    var devices = { mobile: 0, desktop: 0, tablet: 0 };
+    var tabs = { gis: 0, dashboard: 0, data: 0, input: 0, aspirasi: 0, profil: 0, database: 0 };
+    var recentLogs = [];
+
+    if (lastRow > 1) {
+      var rows = sheet.getRange(2, 1, lastRow - 1, 8).getValues();
+      totalVisits = rows.length;
+      for (var i = 0; i < rows.length; i++) {
+        var r = rows[i];
+        var tsStr = String(r[0] || "");
+        var dtKey = String(r[1] || "").slice(0, 10);
+        var vid = String(r[2] || "");
+        var dev = String(r[4] || "desktop").toLowerCase();
+        var menu = String(r[6] || "gis").toLowerCase();
+
+        if (vid) uniqueMap[vid] = true;
+        if (dtKey) daily[dtKey] = (daily[dtKey] || 0) + 1;
+        if (dtKey === todayKey) todayVisits++;
+
+        if (devices[dev] !== undefined) devices[dev]++;
+        else devices.desktop++;
+
+        if (tabs[menu] !== undefined) tabs[menu]++;
+
+        var parsedMs = Date.parse(tsStr);
+        if (!isNaN(parsedMs) && (nowMs - parsedMs) <= 15 * 60 * 1000 && vid) {
+          onlineMap[vid] = true;
+        }
+      }
+
+      var startLog = Math.max(0, rows.length - 12);
+      for (var j = rows.length - 1; j >= startLog; j--) {
+        var lr = rows[j];
+        var logDate = new Date(lr[0]);
+        var waktuStr = isNaN(logDate.getTime())
+          ? String(lr[1] || "")
+          : Utilities.formatDate(logDate, "GMT+7", "dd MMM HH:mm") + " WIB";
+        var dName = String(lr[4] || "desktop");
+        recentLogs.push({
+          waktu: waktuStr,
+          tipe: String(lr[5] || "Warga Publik"),
+          device: dName === "mobile" ? "HP Mobile" : dName === "tablet" ? "Tablet" : "Laptop/PC",
+          menu: String(lr[6] || "Portal"),
+          sumber: String(lr[7] || "Langsung")
+        });
+      }
+    }
+
+    return {
+      success: true,
+      stats: {
+        totalVisits: totalVisits,
+        todayVisits: todayVisits,
+        uniqueVisitors: Object.keys(uniqueMap).length,
+        onlineNow: Math.max(1, Object.keys(onlineMap).length),
+        daily: daily,
+        devices: devices,
+        tabs: tabs,
+        recentLogs: recentLogs
+      }
     };
   } catch (err) {
     return { success: false, error: err.toString() };
