@@ -454,7 +454,7 @@ function apiGetInitialData() {
       }
     }
 
-    /*  4. Pengguna */
+    /*  4. Pengguna (masking password agar tidak pernah dikirim via API publik) */
     var sUsers = ss.getSheetByName(CONFIG.SHEET_USERS);
     var users = [];
     if (sUsers && sUsers.getLastRow() > 1) {
@@ -464,7 +464,6 @@ function apiGetInitialData() {
         users.push({
           id: String(uRow[0] || ''),
           username: String(uRow[1] || ''),
-          password: String(uRow[2] || ''),
           nama: String(uRow[3] || ''),
           role: String(uRow[4] || 'pengguna'),
           jabatan: String(uRow[5] || ''),

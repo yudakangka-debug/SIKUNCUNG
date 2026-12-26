@@ -261,9 +261,14 @@
         localStorage.setItem("SIKUNCUNG_ASPIRASI_V1", JSON.stringify(res.aspirasi));
       }
 
-      // 4. Pengguna
+      // 4. Pengguna (hapus field password sebelum disimpan di cache LocalStorage demi keamanan siber)
       if (Array.isArray(res.users) && res.users.length > 0) {
-        localStorage.setItem("SIKUNCUNG_DB_USERS_V1", JSON.stringify(res.users));
+        const sanitizedUsers = res.users.map(u => {
+          const copy = { ...u };
+          delete copy.password;
+          return copy;
+        });
+        localStorage.setItem("SIKUNCUNG_DB_USERS_V1", JSON.stringify(sanitizedUsers));
       }
 
       // 5. Audit Logs

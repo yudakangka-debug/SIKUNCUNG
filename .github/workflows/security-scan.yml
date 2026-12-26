@@ -1,0 +1,56 @@
+name: SIKUNCUNG Security Scan
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+
+permissions:
+  contents: read
+
+jobs:
+  security-and-syntax-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Verify JS syntax
+        run: |
+          for f in js/*.js; do
+            echo "Checking $f"
+            node --check "$f"
+          done
+
+      - name: Scan for leaked secrets & unsafe patterns
+        run: |
+          node -e '
+          const fs = require("fs");
+          const path = require("path");
+          const filesToScan = ["README.md", "index.html", "login.html", "js/config.js", "js/security.js", "js/sheets-api.js", "js/app.js"];
+          const forbidden = [
+            { name: "GitHub Personal Access Token", re: /gh[pousr]_[A-Za-z0-9_]{20,}/ },
+            { name: "Google API Key", re: /AIza[0-9A-Za-z\-_]{35}/ },
+            { name: "Private Key Block", re: /-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----/ },
+            { name: "Unsafe eval()", re: /\beval\s*\(/ }
+          ];
+          let failed = false;
+          for (const rel of filesToScan) {
+            if (!fs.existsSync(rel)) continue;
+            const txt = fs.readFileSync(rel, "utf8");
+            for (const rule of forbidden) {
+              if (rule.re.test(txt)) {
+                console.error("SECURITY ALERT [" + rule.name + "] found in " + rel);
+                failed = true;
+              }
+            }
+          }
+          if (failed) process.exit(1);
+          console.log("Security scan passed: no leaked secrets or unsafe eval patterns detected.");
+          '

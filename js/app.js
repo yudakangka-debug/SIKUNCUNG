@@ -1370,6 +1370,8 @@ function renderAspirasiFeed() {
     return;
   }
 
+  const esc = typeof window.escapeHtml === "function" ? window.escapeHtml : (s) => String(s || "");
+
   container.innerHTML = list.map(a => {
     const parsed = parseAspirasiStatus(a.status);
     const stLower = parsed.statusLabel.toLowerCase();
@@ -1387,7 +1389,15 @@ function renderAspirasiFeed() {
       statusIcon = "fa-circle-check";
     }
 
-    const safeNote = parsed.catatanKasi.replace(/"/g, "&quot;");
+    const safeNama = esc(a.nama);
+    const safeDesa = esc(a.desa);
+    const safeTanggal = esc(a.tanggal);
+    const safePesan = esc(a.pesan);
+    const safeKategori = esc(a.kategori);
+    const safeStatusLabel = esc(parsed.statusLabel);
+    const safeNoteDisplay = esc(parsed.catatanKasi);
+    const safeNoteInput = esc(parsed.catatanKasi);
+    const safeId = esc(a.id);
     const curSel = stLower === "selesai"
       ? "Selesai"
       : (stLower === "ditindaklanjuti" ? "Ditindaklanjuti" : "Menunggu Monev");
@@ -1395,24 +1405,24 @@ function renderAspirasiFeed() {
     return `
       <div class="aspirasi-feed-item">
         <div class="aspirasi-author">
-          <span class="author-name-bold"><i class="fas fa-user-circle"></i> ${a.nama}</span>
+          <span class="author-name-bold"><i class="fas fa-user-circle"></i> ${safeNama}</span>
           <div style="display:flex; align-items:center; gap:8px;">
-            <span style="font-size:10px; color:#94a3b8;"><i class="fas fa-map-pin" style="color:#fbbf24;"></i> Desa ${a.desa} | ${a.tanggal}</span>
+            <span style="font-size:10px; color:#94a3b8;"><i class="fas fa-map-pin" style="color:#fbbf24;"></i> Desa ${safeDesa} | ${safeTanggal}</span>
           </div>
         </div>
-        <p class="aspirasi-text">"${a.pesan}"</p>
+        <p class="aspirasi-text">"${safePesan}"</p>
         <div style="display:flex; justify-content:space-between; align-items:center; margin-top:6px; flex-wrap:wrap; gap:6px;">
           <span style="font-size:10px; background:rgba(255,255,255,0.07); padding:3px 9px; border-radius:10px; color:#cbd5e1; font-weight:600;">
-            Bidang: ${a.kategori}
+            Bidang: ${safeKategori}
           </span>
           <span style="font-size:10.5px; color:${statusColor}; background:${statusBg}; border:1px solid ${statusColor}55; padding:3px 10px; border-radius:999px; font-weight:700; display:inline-flex; align-items:center; gap:5px;">
-            <i class="fas ${statusIcon}"></i> ${parsed.statusLabel}
+            <i class="fas ${statusIcon}"></i> ${safeStatusLabel}
           </span>
         </div>
 
-        ${parsed.catatanKasi ? `
+        ${safeNoteDisplay ? `
           <div class="tindaklanjut-display-box">
-            <strong style="color:#34d399;"><i class="fas fa-reply"></i> Tindak Lanjut Kasi:</strong> ${parsed.catatanKasi}
+            <strong style="color:#34d399;"><i class="fas fa-reply"></i> Tindak Lanjut Kasi:</strong> ${safeNoteDisplay}
           </div>
         ` : ""}
 
@@ -1422,13 +1432,13 @@ function renderAspirasiFeed() {
               <i class="fas fa-screwdriver-wrench"></i> Panel Tindak Lanjut Kasi
             </div>
             <div class="kasi-tindaklanjut-row">
-              <select id="kasi-status-${a.id}" class="filter-select" style="font-size:11.5px; padding:5px 8px; min-width:145px;">
+              <select id="kasi-status-${safeId}" class="filter-select" style="font-size:11.5px; padding:5px 8px; min-width:145px;">
                 <option value="Menunggu Monev" ${curSel === "Menunggu Monev" ? "selected" : ""}>Menunggu Monev</option>
                 <option value="Ditindaklanjuti" ${curSel === "Ditindaklanjuti" ? "selected" : ""}>Ditindaklanjuti</option>
                 <option value="Selesai" ${curSel === "Selesai" ? "selected" : ""}>Selesai</option>
               </select>
-              <input type="text" id="kasi-catatan-${a.id}" class="form-control-input" value="${safeNote}" placeholder="Tulis catatan tindak lanjut lapangan Kasi..." style="flex:1; min-width:190px; font-size:11.5px; padding:5px 10px;">
-              <button type="button" class="btn-primary-bedas" onclick="handleKasiTindakLanjut('${a.id}')" style="padding:6px 12px; font-size:11.5px; white-space:nowrap;">
+              <input type="text" id="kasi-catatan-${safeId}" class="form-control-input" value="${safeNoteInput}" placeholder="Tulis catatan tindak lanjut lapangan Kasi..." style="flex:1; min-width:190px; font-size:11.5px; padding:5px 10px;">
+              <button type="button" class="btn-primary-bedas" onclick="handleKasiTindakLanjut('${safeId}')" style="padding:6px 12px; font-size:11.5px; white-space:nowrap;">
                 <i class="fas fa-check-double"></i> Simpan Tindak Lanjut
               </button>
             </div>
@@ -1939,23 +1949,39 @@ async function handleAuthGateLogin(event) {
     return;
   }
 
-  // Verifikasi ke Database Engine lokal
-  let loginResult = sikuncungDb.login(username, password);
+  // Proteksi Brute-Force Login (kunci 60 detik setelah 5x salah berturut-turut)
+  if (typeof window.sikuncungSecurity !== "undefined") {
+    const gateCheck = window.sikuncungSecurity.checkLoginAllowed();
+    if (!gateCheck.allowed) {
+      if (alertBox) alertBox.style.display = "flex";
+      if (alertText) alertText.textContent = gateCheck.message;
+      playTone(220, 0.25);
+      return;
+    }
+  }
 
-  // Jika gagal lokal tetapi Google Sheets aktif, verifikasi langsung ke tab Pengguna di Google Sheets
-  if (!loginResult.success && typeof window.sikuncungCloud !== "undefined" && window.sikuncungCloud.isConfigured()) {
+  // Verifikasi: Jika Google Sheets aktif, utamakan verifikasi server-side langsung ke Google Spreadsheet!
+  let loginResult = { success: false, message: "Username atau password salah!" };
+  if (typeof window.sikuncungCloud !== "undefined" && window.sikuncungCloud.isConfigured()) {
     if (alertBox) alertBox.style.display = "flex";
-    if (alertText) alertText.textContent = "Memverifikasi akun ke Google Spreadsheet...";
+    if (alertText) alertText.textContent = "Memverifikasi akun secara aman ke Google Spreadsheet...";
     const cloudRes = await window.sikuncungCloud.login(username, password);
     if (cloudRes && cloudRes.success && cloudRes.user) {
       localStorage.setItem(DB_KEYS.SESSION, JSON.stringify(cloudRes.user));
       loginResult = { success: true, user: cloudRes.user };
+    } else if (cloudRes && !cloudRes.offline && cloudRes.message) {
+      loginResult = { success: false, message: cloudRes.message };
+    } else {
+      loginResult = sikuncungDb.login(username, password);
     }
-  } else if (loginResult.success && typeof window.sikuncungCloud !== "undefined" && window.sikuncungCloud.isConfigured()) {
-    window.sikuncungCloud.login(username, password);
+  } else {
+    loginResult = sikuncungDb.login(username, password);
   }
 
   if (!loginResult.success) {
+    if (typeof window.sikuncungSecurity !== "undefined") {
+      window.sikuncungSecurity.recordFailedLogin(username);
+    }
     if (alertBox) {
       alertBox.style.display = "flex";
       alertBox.style.animation = "shake 0.4s ease";
@@ -1964,6 +1990,11 @@ async function handleAuthGateLogin(event) {
     if (alertText) alertText.textContent = loginResult.message;
     playTone(280, 0.2);
     return;
+  }
+
+  // Reset penghitung gagal login
+  if (typeof window.sikuncungSecurity !== "undefined") {
+    window.sikuncungSecurity.resetLoginLock();
   }
 
   // Login Berhasil
@@ -2140,7 +2171,36 @@ function switchAdminSubtab(subtabId) {
     renderDatabaseUsersTable();
   } else if (subtabId === "audit") {
     renderDatabaseAuditLogs();
+  } else if (subtabId === "security") {
+    renderAdminCyberSecurityPanel();
   }
+}
+
+/**
+ * Render Panel Audit Keamanan Siber Admin (Live Checklist)
+ */
+function renderAdminCyberSecurityPanel() {
+  const badge = document.getElementById("sec-health-score-badge");
+  const container = document.getElementById("sec-audit-checklist");
+  if (!container || typeof window.sikuncungSecurity === "undefined") return;
+
+  const report = window.sikuncungSecurity.getSecurityAuditReport();
+  if (badge) {
+    const color = report.score >= 80 ? "#34d399" : (report.score >= 60 ? "#fbbf24" : "#f87171");
+    badge.style.color = color;
+    badge.style.borderColor = color + "88";
+    badge.textContent = `Skor Keamanan: ${report.score}% (${report.passed}/${report.total} Terpenuhi)`;
+  }
+
+  container.innerHTML = report.checks.map(c => `
+    <div style="background:rgba(255,255,255,0.03); border:1px solid ${c.pass ? "rgba(16,185,129,0.35)" : "rgba(245,158,11,0.45)"}; border-radius:12px; padding:0.85rem 1rem; display:flex; gap:0.7rem; align-items:flex-start;">
+      <i class="fas ${c.pass ? "fa-circle-check" : "fa-triangle-exclamation"}" style="color:${c.pass ? "#34d399" : "#fbbf24"}; font-size:1.05rem; margin-top:2px;"></i>
+      <div>
+        <div style="font-weight:700; font-size:0.82rem; color:#ffffff;">${c.title}</div>
+        <div style="font-size:0.74rem; color:#94a3b8; margin-top:2px; line-height:1.45;">${c.detail}</div>
+      </div>
+    </div>
+  `).join("");
 }
 window.setAdminSubtab = switchAdminSubtab;
 

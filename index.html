@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>SIKUNCUNG - Sistem Informasi Kunjungan Cikancung | Kabupaten Bandung BEDAS</title>
   
-  <!-- SEO & Favicon -->
+  <!-- SEO, Security & Favicon -->
+  <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="description" content="SIKUNCUNG (Sistem Informasi Kunjungan Cikancung) - Platform Web GIS Monitoring Kunjungan Kerja dan Monev Terpadu 5 Pilar (Pemerintahan, Pembangunan, Pemberdayaan, Sosbud, & Trantibum) di Kecamatan Cikancung, Kabupaten Bandung Bedas.">
   <link rel="icon" type="image/png" href="assets/img/favicon.png">
 
@@ -1169,6 +1170,10 @@
               <i class="fas fa-clipboard-list" style="color:#60a5fa;"></i>
               <span>Audit Log Sistem</span>
             </button>
+            <button class="admin-subtab-btn" data-subtab="security" onclick="switchAdminSubtab('security')">
+              <i class="fas fa-shield-halved" style="color:#34d399;"></i>
+              <span>Panduan Keamanan Siber</span>
+            </button>
           </div>
 
           <!-- ================================================================
@@ -1584,6 +1589,114 @@
                     <i class="fas fa-rotate-left"></i> Reset Database ke Pengaturan Pabrik
                   </button>
                 </div>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- ================================================================
+               PANEL 5: PANDUAN KEAMANAN SIBER & AUDIT KEAMANAN ADMIN
+               ================================================================ -->
+          <div id="admin-panel-security" class="admin-subtab-panel">
+            <div style="display:flex; flex-direction:column; gap:1.15rem;">
+
+              <!-- Skor Kesehatan Keamanan Live -->
+              <div class="data-table-wrapper" style="padding:1.35rem; display:flex; flex-direction:column; gap:1rem;">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
+                  <div>
+                    <h3 style="font-family:var(--font-heading); font-size:1.15rem; font-weight:800; color:#ffffff; display:flex; align-items:center; gap:0.5rem;">
+                      <i class="fas fa-shield-halved" style="color:#34d399;"></i>
+                      <span>Pusat Keamanan Siber Administrator SIKUNCUNG</span>
+                    </h3>
+                    <p style="font-size:0.8rem; color:var(--text-muted); margin-top:3px;">
+                      Status pertahanan sistem saat ini serta Standar Operasional Prosedur (SOP) keamanan siber untuk Admin Kecamatan Cikancung.
+                    </p>
+                  </div>
+                  <div style="display:flex; align-items:center; gap:0.75rem; flex-wrap:wrap;">
+                    <div id="sec-health-score-badge" style="padding:0.5rem 1rem; border-radius:12px; background:rgba(16,185,129,0.16); border:1px solid rgba(16,185,129,0.45); color:#34d399; font-weight:800; font-size:0.95rem;">
+                      Skor Keamanan: --%
+                    </div>
+                    <button type="button" class="btn-primary-bedas" onclick="openUserProfileModal()">
+                      <i class="fas fa-key"></i> Ganti Password Admin
+                    </button>
+                    <button type="button" class="btn-table-action" onclick="sikuncungDb.exportDatabaseJson()" style="color:#fbbf24; border-color:rgba(245,158,11,0.45);">
+                      <i class="fas fa-download"></i> Backup Darurat JSON
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Checklist Audit Otomatis -->
+                <div id="sec-audit-checklist" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap:0.75rem;">
+                  <!-- Rendered via JS -->
+                </div>
+              </div>
+
+              <!-- 5 Pilar Panduan Keamanan Siber untuk Admin -->
+              <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap:1rem;">
+
+                <div class="profil-section-card" style="padding:1.15rem; border-top:3px solid #10b981;">
+                  <h4 style="font-family:var(--font-heading); color:#34d399; font-size:0.95rem; margin:0 0 0.5rem 0;">
+                    <i class="fas fa-user-lock"></i> 1. Pengamanan Akun &amp; Kata Sandi
+                  </h4>
+                  <ul style="font-size:0.78rem; color:#cbd5e1; line-height:1.65; padding-left:1.15rem; margin:0;">
+                    <li><strong>Wajib ganti seluruh kata sandi bawaan</strong> segera setelah sistem aktif operasional.</li>
+                    <li>Gunakan minimal <strong>10–12 karakter</strong> (kombinasi huruf besar, huruf kecil, angka, dan simbol).</li>
+                    <li>Jangan berbagi akun <code>admin</code>. Buat akun terpisah per staf/Kasi dengan role minimal sesuai tupoksi (<em>Least Privilege</em>).</li>
+                    <li>Nonaktifkan segera akun staf yang mutasi atau pensiun melalui menu Manajemen Pengguna.</li>
+                  </ul>
+                </div>
+
+                <div class="profil-section-card" style="padding:1.15rem; border-top:3px solid #3b82f6;">
+                  <h4 style="font-family:var(--font-heading); color:#60a5fa; font-size:0.95rem; margin:0 0 0.5rem 0;">
+                    <i class="fab fa-google"></i> 2. Keamanan Google Account &amp; Spreadsheet
+                  </h4>
+                  <ul style="font-size:0.78rem; color:#cbd5e1; line-height:1.65; padding-left:1.15rem; margin:0;">
+                    <li>Aktifkan <strong>Verifikasi 2 Langkah (2FA)</strong> pada akun Google/Gmail pengelola Spreadsheet &amp; Apps Script.</li>
+                    <li>Batasi izin <strong>Editor</strong> pada file <code>DATABASE_SIKUNCUNG_CIKANCUNG_BEDAS</code> hanya untuk akun resmi Admin Kecamatan.</li>
+                    <li>Manfaatkan fitur <strong>Riwayat Versi (Version History)</strong> Google Sheets jika ada data terhapus tidak sengaja.</li>
+                    <li>Lakukan <strong>Backup JSON rutin</strong> minimal 1 bulan sekali dan simpan di media offline kantor.</li>
+                  </ul>
+                </div>
+
+                <div class="profil-section-card" style="padding:1.15rem; border-top:3px solid #f59e0b;">
+                  <h4 style="font-family:var(--font-heading); color:#fbbf24; font-size:0.95rem; margin:0 0 0.5rem 0;">
+                    <i class="fab fa-github"></i> 3. Keamanan Repository GitHub
+                  </h4>
+                  <ul style="font-size:0.78rem; color:#cbd5e1; line-height:1.65; padding-left:1.15rem; margin:0;">
+                    <li>Aktifkan <strong>2FA (Authenticator App / Passkey)</strong> pada akun GitHub pengelola repository.</li>
+                    <li><strong>Dilarang keras</strong> menyimpan password, token WhatsApp/API, atau data sensitif warga (NIK/KK) di dalam file repository GitHub publik.</li>
+                    <li>Pertahankan proteksi branch <code>main</code>, <strong>Dependabot Alerts</strong>, dan <strong>Secret Scanning</strong> agar selalu aktif.</li>
+                    <li>Periksa riwayat commit &amp; hasil workflow <code>Security Scan</code> setiap kali ada pembaruan kode.</li>
+                  </ul>
+                </div>
+
+                <div class="profil-section-card" style="padding:1.15rem; border-top:3px solid #ec4899;">
+                  <h4 style="font-family:var(--font-heading); color:#f472b6; font-size:0.95rem; margin:0 0 0.5rem 0;">
+                    <i class="fas fa-laptop-medical"></i> 4. Keamanan Perangkat &amp; Anti-Phishing
+                  </h4>
+                  <ul style="font-size:0.78rem; color:#cbd5e1; line-height:1.65; padding-left:1.15rem; margin:0;">
+                    <li>Selalu klik <strong>Logout</strong> setelah menggunakan komputer bersama di kantor (sistem juga auto-logout setelah 30 menit tidak aktif).</li>
+                    <li>Pastikan selalu mengakses alamat resmi <code>https://yudakangka-debug.github.io/SIKUNCUNG/</code> (ada ikon gembok HTTPS).</li>
+                    <li>Waspada tautan palsu / pesan WA meminta kode OTP Google atau GitHub mengatasnamakan instansi.</li>
+                    <li>Rutin perbarui peramban Chrome/Edge dan antivirus di komputer operator kecamatan.</li>
+                  </ul>
+                </div>
+
+              </div>
+
+              <!-- SOP Tanggap Insiden Siber (5 Langkah Darurat) -->
+              <div class="aspirasi-form-card" style="border-color:rgba(239, 68, 68, 0.45); background:rgba(239, 68, 68, 0.06);">
+                <div style="font-family:var(--font-heading); font-size:1rem; font-weight:800; color:#f87171; display:flex; align-items:center; gap:0.5rem;">
+                  <i class="fas fa-siren-on"></i>
+                  <span>SOP 5 Langkah Tanggap Insiden Siber (Jika Akun Dibobol / Data Dimanipulasi)</span>
+                </div>
+                <ol style="font-size:0.8rem; color:#e2e8f0; line-height:1.7; padding-left:1.3rem; margin:0.4rem 0 0 0;">
+                  <li><strong>Isolasi &amp; Ganti Sandi Segera:</strong> Ubah password akun <code>admin</code>, akun Google Kecamatan, dan akun GitHub, lalu keluarkan seluruh sesi perangkat tidak dikenal.</li>
+                  <li><strong>Periksa Audit Log Sistem:</strong> Buka subtab <em>Audit Log Sistem</em> dan tab <code>Audit_Logs</code> di Google Spreadsheet untuk melacak waktu dan akun pelaku.</li>
+                  <li><strong>Cabut &amp; Deploy Ulang Web App GAS:</strong> Jika URL API disalahgunakan, arsipkan deployment lama di Google Apps Script lalu buat deployment baru dan perbarui <code>js/config.js</code>.</li>
+                  <li><strong>Pulihkan Data (Recovery):</strong> Gunakan <em>Riwayat Versi (Version History)</em> di Google Spreadsheet atau fitur <em>Restore DB</em> dari file Backup JSON terakhir.</li>
+                  <li><strong>Pelaporan Resmi:</strong> Dokumentasikan kronologi kejadian dan laporkan ke <strong>Diskominfo / CSIRT Kabupaten Bandung</strong> untuk penanganan forensik lebih lanjut.</li>
+                </ol>
               </div>
 
             </div>
@@ -2429,6 +2542,7 @@
 
   <!-- Application Logic Modules -->
   <script src="js/config.js"></script>
+  <script src="js/security.js"></script>
   <script src="js/data.js"></script>
   <script src="js/database.js"></script>
   <script src="js/sheets-api.js"></script>
