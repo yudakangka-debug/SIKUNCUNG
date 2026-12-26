@@ -1,0 +1,1015 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Buku Panduan Pengguna (User Manual) - SIKUNCUNG v2.6 BEDAS</title>
+  
+  <meta name="description" content="Buku Panduan Pengguna Resmi SIKUNCUNG (Sistem Informasi Kunjungan Cikancung) Pemerintah Kecamatan Cikancung, Kabupaten Bandung Bedas.">
+  <link rel="icon" type="image/png" href="assets/img/favicon.png">
+  
+  <!-- FontAwesome 6 Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"/>
+  <!-- Google Fonts: Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --primary: #047857;
+      --primary-light: #10b981;
+      --primary-dark: #064e3b;
+      --gold: #d97706;
+      --gold-light: #fbbf24;
+      --bg: #0b1320;
+      --bg-card: #131f33;
+      --bg-elevated: #1a2942;
+      --border: rgba(255, 255, 255, 0.1);
+      --border-accent: rgba(16, 185, 129, 0.35);
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --text-subtle: #64748b;
+      --font: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      font-size: 15px;
+      overflow-x: hidden;
+    }
+
+    /* Top Command Header */
+    .manual-topbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(11, 19, 32, 0.95);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 0.75rem 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .manual-brand {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      text-decoration: none;
+      color: var(--text);
+    }
+
+    .manual-brand img {
+      width: 42px;
+      height: 42px;
+      object-fit: contain;
+      filter: drop-shadow(0 0 10px rgba(16, 185, 129, 0.5));
+    }
+
+    .manual-brand h1 {
+      font-size: 1.2rem;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      background: linear-gradient(135deg, #fff 40%, var(--primary-light) 80%, var(--gold-light) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      line-height: 1.1;
+    }
+
+    .manual-brand p {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .manual-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .btn-action {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.5rem 1rem;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.2s ease;
+      border: 1px solid transparent;
+    }
+
+    .btn-action-primary {
+      background: linear-gradient(135deg, var(--primary), var(--primary-light));
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+    }
+
+    .btn-action-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 18px rgba(16, 185, 129, 0.45);
+    }
+
+    .btn-action-outline {
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text);
+      border-color: var(--border);
+    }
+
+    .btn-action-outline:hover {
+      background: rgba(255, 255, 255, 0.1);
+      border-color: var(--primary-light);
+      color: #fff;
+    }
+
+    /* Layout Grid */
+    .manual-layout {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 2rem;
+      gap: 2.5rem;
+    }
+
+    /* Sidebar TOC */
+    .manual-sidebar {
+      position: sticky;
+      top: 5rem;
+      height: calc(100vh - 7rem);
+      overflow-y: auto;
+      padding-right: 1rem;
+    }
+
+    .manual-sidebar::-webkit-scrollbar {
+      width: 4px;
+    }
+    .manual-sidebar::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.15);
+      border-radius: 4px;
+    }
+
+    .toc-title {
+      font-size: 0.75rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--gold-light);
+      margin-bottom: 0.75rem;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .toc-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+
+    .toc-link {
+      display: block;
+      padding: 0.5rem 0.75rem;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      text-decoration: none;
+      border-radius: 6px;
+      transition: all 0.15s ease;
+      border-left: 2px solid transparent;
+    }
+
+    .toc-link:hover, .toc-link.active {
+      color: #fff;
+      background: rgba(16, 185, 129, 0.1);
+      border-left-color: var(--primary-light);
+    }
+
+    /* Content Area */
+    .manual-content {
+      min-width: 0;
+    }
+
+    .doc-section {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 2.25rem;
+      margin-bottom: 2.5rem;
+      scroll-margin-top: 5.5rem;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+    }
+
+    .doc-section h2 {
+      font-size: 1.45rem;
+      font-weight: 800;
+      color: #ffffff;
+      margin-bottom: 1rem;
+      padding-bottom: 0.75rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .doc-section h2 i {
+      color: var(--primary-light);
+    }
+
+    .doc-section h3 {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--gold-light);
+      margin: 1.5rem 0 0.75rem 0;
+    }
+
+    .doc-section p {
+      margin-bottom: 1rem;
+      color: #cbd5e1;
+    }
+
+    /* Tables */
+    .doc-table-wrapper {
+      overflow-x: auto;
+      margin: 1.25rem 0;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.85rem;
+    }
+
+    th {
+      background: var(--bg-elevated);
+      color: #fff;
+      font-weight: 700;
+      padding: 0.75rem 1rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    td {
+      padding: 0.75rem 1rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      color: #cbd5e1;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    tr:hover td {
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    /* Screenshot Showcases */
+    .screenshot-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-accent);
+      border-radius: 12px;
+      padding: 1rem;
+      margin: 1.5rem 0;
+      box-shadow: 0 12px 35px rgba(0, 0, 0, 0.4);
+    }
+
+    .screenshot-card img {
+      width: 100%;
+      height: auto;
+      border-radius: 8px;
+      display: block;
+      cursor: pointer;
+      transition: transform 0.25s ease, filter 0.25s ease;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .screenshot-card img:hover {
+      transform: scale(1.01);
+      filter: brightness(1.05);
+    }
+
+    .screenshot-caption {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      text-align: center;
+      margin-top: 0.75rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+    }
+
+    .screenshot-caption i {
+      color: var(--primary-light);
+    }
+
+    /* Callout Alert Boxes */
+    .callout {
+      padding: 1rem 1.25rem;
+      border-radius: 8px;
+      margin: 1.25rem 0;
+      display: flex;
+      gap: 0.85rem;
+      font-size: 0.88rem;
+    }
+
+    .callout-info {
+      background: rgba(59, 130, 246, 0.12);
+      border-left: 4px solid #3b82f6;
+      color: #bfdbfe;
+    }
+
+    .callout-tip {
+      background: rgba(16, 185, 129, 0.12);
+      border-left: 4px solid #10b981;
+      color: #a7f3d0;
+    }
+
+    .callout-warning {
+      background: rgba(245, 158, 11, 0.12);
+      border-left: 4px solid #f59e0b;
+      color: #fde68a;
+    }
+
+    /* List items */
+    ul, ol {
+      padding-left: 1.5rem;
+      margin-bottom: 1rem;
+      color: #cbd5e1;
+    }
+
+    li {
+      margin-bottom: 0.4rem;
+    }
+
+    /* Lightbox Modal */
+    .lightbox {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background: rgba(0, 0, 0, 0.85);
+      backdrop-filter: blur(10px);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+      cursor: zoom-out;
+    }
+
+    .lightbox.active {
+      display: flex;
+    }
+
+    .lightbox img {
+      max-width: 95%;
+      max-height: 95%;
+      border-radius: 8px;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.8);
+      border: 1px solid var(--border);
+    }
+
+    .print-cover-page {
+      display: none;
+    }
+
+    /* Print Styles */
+    @page {
+      size: A4 portrait;
+      margin: 1.5cm 1.5cm 1.5cm 1.5cm;
+    }
+
+    @media print {
+      * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        font-size: 10.5pt;
+        line-height: 1.6;
+      }
+
+      .manual-topbar, .manual-sidebar, .manual-actions, .lightbox {
+        display: none !important;
+      }
+
+      .manual-layout {
+        display: block !important;
+        padding: 0 !important;
+        max-width: 100% !important;
+      }
+
+      /* Official Cover Page */
+      .print-cover-page {
+        display: flex !important;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        min-height: 24cm;
+        text-align: center;
+        page-break-after: always;
+        border: 4px double #047857;
+        padding: 2.5cm 1.5cm;
+        border-radius: 8px;
+        margin-bottom: 2cm;
+      }
+
+      .print-cover-emblem img {
+        width: 130px;
+        height: 130px;
+        object-fit: contain;
+        margin-bottom: 1.2cm;
+      }
+
+      .print-cover-title {
+        font-size: 26pt;
+        font-weight: 800;
+        color: #047857;
+        line-height: 1.2;
+        margin-bottom: 0.4cm;
+      }
+
+      .print-cover-title span {
+        font-size: 18pt;
+        color: #d97706;
+      }
+
+      .print-cover-subtitle {
+        font-size: 13pt;
+        font-weight: 700;
+        color: #1e293b;
+        letter-spacing: 0.05em;
+        margin-bottom: 0.5cm;
+      }
+
+      .print-cover-badge {
+        display: inline-block;
+        background: #047857;
+        color: #ffffff;
+        font-weight: 700;
+        padding: 6px 18px;
+        border-radius: 20px;
+        font-size: 11pt;
+        margin-bottom: 1.5cm;
+      }
+
+      .print-cover-meta {
+        width: 100%;
+        max-width: 14cm;
+        border-top: 2px solid #047857;
+        padding-top: 0.8cm;
+        text-align: left;
+      }
+
+      .print-meta-table {
+        width: 100%;
+        border: none !important;
+      }
+
+      .print-meta-table td {
+        padding: 5px 8px;
+        font-size: 10pt;
+        border: none !important;
+        color: #334155 !important;
+      }
+
+      .doc-section {
+        background: #ffffff !important;
+        border: none !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+        margin-bottom: 1.5cm !important;
+        page-break-after: always;
+      }
+
+      .doc-section:last-child {
+        page-break-after: avoid;
+      }
+
+      .doc-section h2 {
+        color: #047857 !important;
+        border-bottom: 2px solid #047857 !important;
+        font-size: 16pt;
+        margin-bottom: 0.6cm;
+      }
+
+      .doc-section h3 {
+        color: #b45309 !important;
+        font-size: 12pt;
+      }
+
+      .doc-section p, td, li {
+        color: #1e293b !important;
+      }
+
+      th {
+        background: #f1f5f9 !important;
+        color: #0f172a !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+
+      td {
+        border: 1px solid #e2e8f0 !important;
+      }
+
+      .callout {
+        page-break-inside: avoid;
+        border: 1px solid #cbd5e1 !important;
+        color: #0f172a !important;
+      }
+
+      .callout * {
+        color: #0f172a !important;
+      }
+
+      .callout-info {
+        background: #f0f7ff !important;
+        border-left: 4px solid #2563eb !important;
+      }
+
+      .callout-tip {
+        background: #f0fdf4 !important;
+        border-left: 4px solid #059669 !important;
+      }
+
+      .callout-warning {
+        background: #fffbeb !important;
+        border-left: 4px solid #d97706 !important;
+      }
+
+      .screenshot-card {
+        background: #ffffff !important;
+        border: 1px solid #cbd5e1 !important;
+        box-shadow: none !important;
+        page-break-inside: avoid;
+        margin: 1cm 0;
+        padding: 0.5cm;
+      }
+
+      .screenshot-card img {
+        border: 1px solid #94a3b8 !important;
+        max-height: 12cm;
+        object-fit: contain;
+      }
+
+      .screenshot-caption {
+        color: #475569 !important;
+        font-size: 8.5pt;
+      }
+    }
+
+    @media (max-width: 900px) {
+      .manual-layout {
+        grid-template-columns: 1fr;
+      }
+      .manual-sidebar {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Topbar -->
+  <header class="manual-topbar">
+    <a href="index.html" class="manual-brand">
+      <img src="assets/img/sikuncung-emblem.png" alt="Logo SIKUNCUNG">
+      <div>
+        <h1>SIKUNCUNG v2.6 BEDAS</h1>
+        <p>Buku Panduan Pengguna &bull; Pemerintah Kecamatan Cikancung</p>
+      </div>
+    </a>
+    <div class="manual-actions">
+      <button class="btn-action btn-action-outline" onclick="window.print()">
+        <i class="fas fa-print"></i> Cetak / Simpan PDF
+      </button>
+      <a href="index.html" class="btn-action btn-action-primary">
+        <i class="fas fa-globe"></i> Buka Aplikasi SIKUNCUNG
+      </a>
+    </div>
+  </header>
+
+  <!-- Main Layout -->
+  <div class="manual-layout">
+    
+    <!-- Sidebar Navigation -->
+    <aside class="manual-sidebar">
+      <div class="toc-title"><i class="fas fa-list-ul"></i> Daftar Isi Manual</div>
+      <ul class="toc-list">
+        <li><a href="#sec-overview" class="toc-link active">1. Gambaran Umum Sistem</a></li>
+        <li><a href="#sec-rbac" class="toc-link">2. Matriks Peran (RBAC)</a></li>
+        <li><a href="#sec-login" class="toc-link">3. Portal Login</a></li>
+        <li><a href="#sec-header" class="toc-link">4. Command Center Header</a></li>
+        <li><a href="#sec-wizard" class="toc-link">5. Onboarding Wizard</a></li>
+        <li><a href="#sec-gis" class="toc-link">6. Peta Web GIS 9 Desa</a></li>
+        <li><a href="#sec-dashboard" class="toc-link">7. Monitoring Dashboard</a></li>
+        <li><a href="#sec-data" class="toc-link">8. Tabel Data & Cetak Laporan</a></li>
+        <li><a href="#sec-input" class="toc-link">9. Input Kunjungan Baru</a></li>
+        <li><a href="#sec-aspirasi" class="toc-link">10. Kanal Aspirasi Warga</a></li>
+        <li><a href="#sec-faq" class="toc-link">11. FAQ & Troubleshooting</a></li>
+      </ul>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="manual-content">
+
+      <!-- Official Cover Page for PDF / Print -->
+      <section class="print-cover-page">
+        <div class="print-cover-emblem">
+          <img src="assets/img/sikuncung-emblem.png" alt="Logo SIKUNCUNG">
+        </div>
+        <h1 class="print-cover-title">BUKU PANDUAN PENGGUNA<br><span>(USER MANUAL)</span></h1>
+        <div class="print-cover-subtitle">SISTEM INFORMASI KUNJUNGAN CIKANCUNG (SIKUNCUNG)</div>
+        <div class="print-cover-badge">VERSI 2.6 BEDAS</div>
+        
+        <div class="print-cover-meta">
+          <table class="print-meta-table">
+            <tr><td><strong>Instansi</strong></td><td>: Pemerintah Kecamatan Cikancung</td></tr>
+            <tr><td><strong>Pemerintah Daerah</strong></td><td>: Kabupaten Bandung, Provinsi Jawa Barat</td></tr>
+            <tr><td><strong>Sistem Informasi</strong></td><td>: Web GIS Monitoring Kunjungan & Aspirasi 4 Pilar BEDAS</td></tr>
+            <tr><td><strong>Klasifikasi</strong></td><td>: Dokumen Resmi Panduan Operasional Sistem</td></tr>
+            <tr><td><strong>Tahun Rilis</strong></td><td>: 2026</td></tr>
+          </table>
+        </div>
+      </section>
+
+      <!-- SECTION 1 -->
+      <section id="sec-overview" class="doc-section">
+        <h2><i class="fas fa-compass"></i> 1. Gambaran Umum & Visi Sistem</h2>
+        <p>
+          <strong>SIKUNCUNG (Sistem Informasi Kunjungan Cikancung)</strong> adalah aplikasi Web GIS terpadu yang memvisualisasikan, mencatat, dan memonitor seluruh rekam jejak kunjungan kerja Forkopimcam di wilayah <strong>Kecamatan Cikancung, Kabupaten Bandung</strong>.
+        </p>
+        <p>
+          Sistem ini mengusung visi <strong>Bandung BEDAS</strong> (<em>Bangkit, Edukatif, Dinamis, Agamis, dan Sejahtera</em>) dalam mewujudkan pelayanan publik modern yang transparan, berbasis data spasial, dan akuntabel.
+        </p>
+
+        <h3>Klasifikasi 4 Pilar Tematik:</h3>
+        <div class="doc-table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Pilar Tematik</th>
+                <th>Warna Identitas</th>
+                <th>Ruang Lingkup Kegiatan Lapangan</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Pemerintahan</strong></td>
+                <td><span style="color:#3b82f6; font-weight:bold;">● Biru</span></td>
+                <td>Musrenbangdes, Pembinaan Perangkat Desa, Rakor BPD, Layanan Adminduk Keliling.</td>
+              </tr>
+              <tr>
+                <td><strong>Pembangunan</strong></td>
+                <td><span style="color:#f59e0b; font-weight:bold;">● Oranye</span></td>
+                <td>Jalan Usaha Tani, Rutilahu (Bedah Rumah), Saluran Irigasi/Drainase, PJU, Jembatan.</td>
+              </tr>
+              <tr>
+                <td><strong>Pemberdayaan</strong></td>
+                <td><span style="color:#10b981; font-weight:bold;">● Hijau</span></td>
+                <td>Bantuan Kelompok Tani, Pelatihan UMKM, Penguatan Modal Bumdes, Ketahanan Pangan.</td>
+              </tr>
+              <tr>
+                <td><strong>Sosial & Budaya</strong></td>
+                <td><span style="color:#ec4899; font-weight:bold;">● Merah Muda</span></td>
+                <td>Penyaluran BLT/Bansos, Posyandu & Penanganan Stunting, Pembinaan Karang Taruna, Keagamaan.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout callout-info">
+          <i class="fas fa-info-circle fa-lg" style="margin-top:2px;"></i>
+          <div>
+            <strong>Wilayah Kerja Terpadu 9 Desa:</strong> Desa Cikancung, Ciluluk, Cihanyir, Mandalasari, Mekarlaksana, Tanjunglaya, Hegarmanah, Srirahayu, dan Cikasungka.
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 2 -->
+      <section id="sec-rbac" class="doc-section">
+        <h2><i class="fas fa-user-shield"></i> 2. Matriks Peran Pengguna (RBAC)</h2>
+        <p>
+          SIKUNCUNG dilengkapi dengan otentikasi bertingkat berbasis peran (<em>Role-Based Access Control</em>) untuk melindungi integritas data kunjungan:
+        </p>
+
+        <div class="doc-table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Peran (Role)</th>
+                <th>Default User</th>
+                <th>Lihat Peta & Dashboard</th>
+                <th>Tambah Kunjungan</th>
+                <th>Edit Data</th>
+                <th>Hapus Data</th>
+                <th>Moderasi Aspirasi</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Camat / Pimpinan</strong></td>
+                <td><code>camat</code></td>
+                <td>✅ Ya</td>
+                <td>✅ Ya</td>
+                <td>❌ Tidak</td>
+                <td>❌ Tidak</td>
+                <td>❌ Tidak</td>
+              </tr>
+              <tr>
+                <td><strong>Administrator</strong></td>
+                <td><code>admin</code></td>
+                <td>✅ Ya</td>
+                <td>✅ Ya</td>
+                <td>✅ Ya</td>
+                <td>✅ Ya</td>
+                <td>✅ Ya</td>
+              </tr>
+              <tr>
+                <td><strong>Surveyor / Kasi</strong></td>
+                <td><code>surveyor</code></td>
+                <td>✅ Ya</td>
+                <td>✅ Ya</td>
+                <td>✅ Ya (Milik Sendiri)</td>
+                <td>❌ Tidak</td>
+                <td>❌ Tidak</td>
+              </tr>
+              <tr>
+                <td><strong>Kades / Perangkat</strong></td>
+                <td><code>kades</code></td>
+                <td>✅ Ya</td>
+                <td>❌ Terbatas</td>
+                <td>❌ Tidak</td>
+                <td>❌ Tidak</td>
+                <td>❌ Tidak</td>
+              </tr>
+              <tr>
+                <td><strong>Masyarakat / Tamu</strong></td>
+                <td><code>tamu</code></td>
+                <td>✅ Ya (Read-only)</td>
+                <td>❌ Tidak</td>
+                <td>❌ Tidak</td>
+                <td>❌ Tidak</td>
+                <td>❌ Tidak</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- SECTION 3 -->
+      <section id="sec-login" class="doc-section">
+        <h2><i class="fas fa-sign-in-alt"></i> 3. Panduan Akses & Portal Login</h2>
+        <p>
+          Buka berkas <code>login.html</code> atau URL sistem pada peramban web modern (Google Chrome, Microsoft Edge, atau Mozilla Firefox).
+        </p>
+
+        <div class="screenshot-card">
+          <img src="docs/screenshots/screenshot_01_login.png" alt="Portal Login SIKUNCUNG" onclick="openLightbox(this.src)">
+          <div class="screenshot-caption"><i class="fas fa-search-plus"></i> Gambar 3.1: Antarmuka Portal Login Resmi SIKUNCUNG dengan Akun Cepat Demo</div>
+        </div>
+
+        <h3>Langkah-Langkah Masuk:</h3>
+        <ol>
+          <li>Masukkan <strong>Username</strong> dan <strong>Password</strong> akun resmi Anda.</li>
+          <li>Centang opsi <strong>Ingat sesi masuk ini</strong> jika menggunakan perangkat pribadi.</li>
+          <li>Klik tombol <strong>Masuk ke SIKUNCUNG</strong>.</li>
+          <li><strong>Tamu Publik:</strong> Klik tautan <em>Masuk sebagai Tamu Publik →</em> untuk akses pemantauan tanpa akun.</li>
+        </ol>
+      </section>
+
+      <!-- SECTION 4 -->
+      <section id="sec-header" class="doc-section">
+        <h2><i class="fas fa-desktop"></i> 4. Navigasi Command Center Header (HUD)</h2>
+        <p>
+          Bilah atas (Command Center Topbar) merupakan pusat kendali informasi dan navigasi cepat:
+        </p>
+
+        <div class="screenshot-card">
+          <img src="docs/screenshots/screenshot_02_gis_map.png" alt="Command Center Header SIKUNCUNG" onclick="openLightbox(this.src)">
+          <div class="screenshot-caption"><i class="fas fa-search-plus"></i> Gambar 4.1: Tampilan Command Center Header SIKUNCUNG</div>
+        </div>
+
+        <h3>Fungsi Komponen Bilah Atas:</h3>
+        <ul>
+          <li><strong>Logo Resmi:</strong> Mengklik logo akan mengarahkan pengguna kembali ke tab Peta GIS.</li>
+          <li><strong>Panduan Wizard:</strong> Tombol bertanda tongkat sihir emas untuk memanggil tutorial 5 langkah.</li>
+          <li><strong>Indikator MONEV GIS AKTIF:</strong> Tanda koneksi data spasial langsung.</li>
+          <li><strong>Jam Realtime WIB:</strong> Jam digital sinkron dengan waktu operasional kecamatan.</li>
+          <li><strong>Tombol + Input Kunjungan:</strong> Akses pintas satu klik menuju formulir input data.</li>
+          <li><strong>Dropdown Switch Role:</strong> Menampilkan identitas pejabat yang sedang aktif dan memungkinkan pergantian peran.</li>
+          <li><strong>Mode Presentasi / Fullscreen:</strong> Memaksimalkan tampilan layar proyektor saat rapat koordinasi.</li>
+          <li><strong>Tombol Logout Merah:</strong> Mengakhiri sesi pengguna dengan aman.</li>
+        </ul>
+      </section>
+
+      <!-- SECTION 5 -->
+      <section id="sec-wizard" class="doc-section">
+        <h2><i class="fas fa-wand-magic-sparkles"></i> 5. Panduan Memulai (Wizard Onboarding 5 Langkah)</h2>
+        <p>
+          SIKUNCUNG menyediakan asisten interaktif untuk membimbing pengguna baru dalam mengoperasikan sistem:
+        </p>
+
+        <div class="screenshot-card">
+          <img src="docs/screenshots/screenshot_08_wizard_modal.png" alt="Modal Panduan Wizard SIKUNCUNG" onclick="openLightbox(this.src)">
+          <div class="screenshot-caption"><i class="fas fa-search-plus"></i> Gambar 5.1: Asisten Wizard Onboarding 5 Langkah Interaktif</div>
+        </div>
+
+        <div class="callout callout-tip">
+          <i class="fas fa-lightbulb fa-lg" style="margin-top:2px;"></i>
+          <div>
+            Jika Anda tidak ingin panduan ini muncul otomatis setiap kali masuk, centang opsi <em>"Jangan tampilkan panduan ini lagi secara otomatis"</em> di sudut kiri bawah modal.
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 6 -->
+      <section id="sec-gis" class="doc-section">
+        <h2><i class="fas fa-map-marked-alt"></i> 6. Modul 1: Peta Web GIS Spasial 9 Desa</h2>
+        <p>
+          Modul ini memetakan seluruh kegiatan monitoring lapangan dalam bentuk titik marker tematik di atas peta satelit beresolusi tinggi dengan poligon administratif 9 desa.
+        </p>
+
+        <div class="screenshot-card">
+          <img src="docs/screenshots/screenshot_02_gis_map.png" alt="Peta Web GIS Cikancung" onclick="openLightbox(this.src)">
+          <div class="screenshot-caption"><i class="fas fa-search-plus"></i> Gambar 6.1: Peta Satelit Interaktif dan Poligon Batas Desa</div>
+        </div>
+
+        <h3>Interaksi Marker dan Lembar Ringkasan Pop-up:</h3>
+        <p>
+          Setiap titik dapat diklik untuk menampilkan jendela pop-up interaktif berisi dokumentasi foto, anggaran, tanggal kunjungan, serta status kegiatan:
+        </p>
+
+        <div class="screenshot-card">
+          <img src="docs/screenshots/screenshot_03_gis_popup.png" alt="Popup Detail Kunjungan GIS" onclick="openLightbox(this.src)">
+          <div class="screenshot-caption"><i class="fas fa-search-plus"></i> Gambar 6.2: Pop-up Lembar Ringkasan Kunjungan Kerja Lapangan</div>
+        </div>
+      </section>
+
+      <!-- SECTION 7 -->
+      <section id="sec-dashboard" class="doc-section">
+        <h2><i class="fas fa-chart-pie"></i> 7. Modul 2: Monitoring Dashboard & Analitik Eksekutif</h2>
+        <p>
+          Menyajikan ringkasan indikator kinerja utama (KPI) kunjungan dan progres serapan anggaran di seluruh desa:
+        </p>
+
+        <div class="screenshot-card">
+          <img src="docs/screenshots/screenshot_04_dashboard_monev.png" alt="Monitoring Dashboard SIKUNCUNG" onclick="openLightbox(this.src)">
+          <div class="screenshot-caption"><i class="fas fa-search-plus"></i> Gambar 7.1: Metrik KPI dan Grafik Analitik Eksekutif</div>
+        </div>
+
+        <h3>Panel Analitik yang Tersedia:</h3>
+        <ul>
+          <li><strong>Total Kunjungan:</strong> Jumlah total kegiatan yang telah direkam.</li>
+          <li><strong>Total Anggaran:</strong> Akumulasi nilai dana kegiatan yang termonitor.</li>
+          <li><strong>Realisasi Fisik:</strong> Rata-rata persentase pengerjaan di lapangan.</li>
+          <li><strong>Grafik Tren Kunjungan:</strong> Fluktuasi kegiatan per bulan.</li>
+          <li><strong>Distribusi 4 Pilar:</strong> Persentase kegiatan berdasarkan fokus pembangunan BEDAS.</li>
+        </ul>
+      </section>
+
+      <!-- SECTION 8 -->
+      <section id="sec-data" class="doc-section">
+        <h2><i class="fas fa-table"></i> 8. Modul 3: Manajemen Data Kunjungan & Cetak Laporan</h2>
+        <p>
+          Menyediakan tabel kendali seluruh kegiatan kunjungan dengan fitur filter multi-kriteria serta ekspor dokumen:
+        </p>
+
+        <div class="screenshot-card">
+          <img src="docs/screenshots/screenshot_05_data_kunjungan.png" alt="Tabel Data Kunjungan" onclick="openLightbox(this.src)">
+          <div class="screenshot-caption"><i class="fas fa-search-plus"></i> Gambar 8.1: Tabel Data Kunjungan Lengkap dengan Tombol Ekspor</div>
+        </div>
+
+        <h3>Modal Rincian Lembar Kendali Kunjungan:</h3>
+        <p>
+          Klik tombol <strong>Detail (Ikon Mata)</strong> pada baris tabel untuk menampilkan berkas kendali lengkap:
+        </p>
+
+        <div class="screenshot-card">
+          <img src="docs/screenshots/screenshot_09_detail_modal.png" alt="Modal Rincian Kunjungan" onclick="openLightbox(this.src)">
+          <div class="screenshot-caption"><i class="fas fa-search-plus"></i> Gambar 8.2: Lembar Kendali Rincian Kunjungan Lengkap</div>
+        </div>
+      </section>
+
+      <!-- SECTION 9 -->
+      <section id="sec-input" class="doc-section">
+        <h2><i class="fas fa-plus-circle"></i> 9. Modul 4: Formulir Input Kunjungan Baru</h2>
+        <p>
+          Formulir cerdas untuk mendaftarkan kegiatan monitoring evaluasi lapangan yang baru dilaksanakan:
+        </p>
+
+        <div class="screenshot-card">
+          <img src="docs/screenshots/screenshot_06_input_kunjungan.png" alt="Formulir Input Kunjungan" onclick="openLightbox(this.src)">
+          <div class="screenshot-caption"><i class="fas fa-search-plus"></i> Gambar 9.1: Formulir Pendaftaran Kunjungan dengan Pemilih Koordinat Peta</div>
+        </div>
+
+        <h3>Panduan Pengisian:</h3>
+        <ol>
+          <li>Isi <strong>Judul Kegiatan</strong> secara spesifik.</li>
+          <li>Pilih <strong>Kategori 4 Pilar</strong> dan <strong>Desa Tujuan</strong>.</li>
+          <li>Tentukan <strong>Titik Koordinat</strong> dengan mengklik langsung pada peta mini yang tersedia.</li>
+          <li>Masukkan <strong>Daftar Rombongan</strong> dan <strong>Alokasi Anggaran (RAB)</strong>.</li>
+          <li>Tentukan <strong>Status Kegiatan</strong> dan <strong>Persentase Realisasi Fisik</strong>.</li>
+          <li>Unggah <strong>Foto Dokumentasi Lapangan</strong>.</li>
+          <li>Tuliskan <strong>Catatan Rekomendasi / Evaluasi</strong>, kemudian klik tombol hijau <strong>Simpan & Publikasikan Kunjungan</strong>.</li>
+        </ol>
+      </section>
+
+      <!-- SECTION 10 -->
+      <section id="sec-aspirasi" class="doc-section">
+        <h2><i class="fas fa-comments"></i> 10. Modul 5: Kanal Aspirasi & Aduan Warga</h2>
+        <p>
+          Saluran komunikasi dua arah masyarakat dengan pemerintah kecamatan untuk menyampaikan aspirasi dan pengaduan pembangunan:
+        </p>
+
+        <div class="screenshot-card">
+          <img src="docs/screenshots/screenshot_07_aspirasi_warga.png" alt="Kanal Aspirasi Warga" onclick="openLightbox(this.src)">
+          <div class="screenshot-caption"><i class="fas fa-search-plus"></i> Gambar 10.1: Feed Aspirasi Publik dan Formulir Pengaduan Masyarakat</div>
+        </div>
+      </section>
+
+      <!-- SECTION 11 -->
+      <section id="sec-faq" class="doc-section">
+        <h2><i class="fas fa-question-circle"></i> 11. FAQ & Pemecahan Masalah (Troubleshooting)</h2>
+        
+        <div class="callout callout-warning">
+          <div>
+            <strong>Peta satelit tidak tampil atau berwarna abu-abu?</strong><br>
+            Pastikan komputer Anda terhubung ke internet saat membuka aplikasi agar tile satelit dapat terunduh ke cache peramban web.
+          </div>
+        </div>
+
+        <div class="callout callout-info">
+          <div>
+            <strong>Bagaimana cara menyimpan dokumen laporan ke format PDF?</strong><br>
+            Buka Tab <em>Data Kunjungan</em>, klik tombol <em>Cetak Laporan PDF</em>, lalu ubah opsi printer menjadi <strong>Save as PDF</strong> (Simpan sebagai PDF).
+          </div>
+        </div>
+
+        <div class="callout callout-tip">
+          <div>
+            <strong>Apakah data yang dimasukkan tetap tersimpan jika browser ditutup?</strong><br>
+            Ya, SIKUNCUNG menggunakan sistem penyimpanan lokal persisten (*LocalStorage* peramban), sehingga semua data kunjungan dan aspirasi baru tetap tersimpan secara aman.
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Lightbox -->
+  <div id="lightbox" class="lightbox" onclick="this.classList.remove('active')">
+    <img id="lightbox-img" src="" alt="Zoom Screenshot">
+  </div>
+
+  <script>
+    function openLightbox(src) {
+      const lb = document.getElementById('lightbox');
+      const img = document.getElementById('lightbox-img');
+      img.src = src;
+      lb.classList.add('active');
+    }
+
+    // Active TOC link on scroll
+    const sections = document.querySelectorAll('.doc-section');
+    const navLinks = document.querySelectorAll('.toc-link');
+
+    window.addEventListener('scroll', () => {
+      let current = '';
+      sections.forEach(section => {
+        const sectionTop = section.offsetTop;
+        if (pageYOffset >= sectionTop - 120) {
+          current = section.getAttribute('id');
+        }
+      });
+
+      navLinks.forEach(link => {
+        link.classList.remove('active');
+        if (link.getAttribute('href') === '#' + current) {
+          link.classList.add('active');
+        }
+      });
+    });
+  </script>
+</body>
+</html>

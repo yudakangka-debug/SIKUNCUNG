@@ -1,0 +1,13 @@
+# Dependencies & Build Artifacts
+node_modules/
+npm-debug.log*
+
+# OS & Editor Files
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.tmp
+
+# Internal debug scripts (tidak diperlukan untuk GitHub Pages)
+scripts/extracted_live_script.js

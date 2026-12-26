@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Portal Login - SIKUNCUNG | Kabupaten Bandung BEDAS</title>
+  
+  <meta name="description" content="Portal Login Resmi SIKUNCUNG (Sistem Informasi Kunjungan Cikancung) Multi-User RBAC (Admin & Pengguna).">
+  <meta name="theme-color" content="#047857">
+  <link rel="icon" type="image/png" href="assets/img/favicon.png">
+  
+  <!-- FontAwesome 6 Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"/>
+  
+  <!-- Custom Styling -->
+  <link rel="stylesheet" href="css/style.css">
+
+  <style>
+    /* Styling Khusus Halaman Login */
+    .login-viewport-wrapper {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      position: relative;
+      z-index: 10;
+    }
+
+    .login-card-container {
+      background: rgba(12, 21, 36, 0.85);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--border-medium);
+      border-radius: var(--radius-xl);
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.7), 0 0 35px rgba(16, 185, 129, 0.25);
+      width: 100%;
+      max-width: 460px;
+      padding: 2.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+      position: relative;
+      overflow: hidden;
+      animation: fadeIn 0.4s ease-out;
+    }
+
+    .login-card-container::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: linear-gradient(90deg, var(--bedas-emerald-500), var(--bedas-gold-500), var(--bedas-emerald-400));
+    }
+
+    .login-brand-header {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .login-emblem-svg,
+    .login-emblem-img {
+      width: 76px;
+      height: 76px;
+      object-fit: contain;
+      filter: drop-shadow(0 0 18px rgba(16, 185, 129, 0.55));
+      transition: transform var(--transition-bounce), filter var(--transition-fast);
+    }
+
+    .login-emblem-svg:hover,
+    .login-emblem-img:hover {
+      transform: scale(1.08) rotate(3deg);
+      filter: drop-shadow(0 0 24px rgba(16, 185, 129, 0.8));
+    }
+
+    .login-title-h1 {
+      font-family: var(--font-heading);
+      font-size: 1.75rem;
+      font-weight: 800;
+      background: linear-gradient(135deg, #ffffff 40%, var(--bedas-emerald-300) 80%, var(--bedas-gold-400) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      line-height: 1.15;
+    }
+
+    .login-sub-motto {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      justify-content: center;
+    }
+
+    .login-form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+
+    .input-with-icon-wrapper {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .input-with-icon-wrapper i.leading-icon {
+      position: absolute;
+      left: 14px;
+      color: var(--bedas-emerald-400);
+      font-size: 0.95rem;
+      pointer-events: none;
+    }
+
+    .input-with-icon-wrapper input {
+      width: 100%;
+      padding: 0.75rem 2.5rem 0.75rem 2.65rem;
+      background: var(--bg-surface-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      color: var(--text-main);
+      font-family: var(--font-body);
+      font-size: 0.88rem;
+      outline: none;
+      transition: all var(--transition-fast);
+    }
+
+    .input-with-icon-wrapper input:focus {
+      border-color: var(--bedas-emerald-400);
+      box-shadow: 0 0 15px var(--bedas-emerald-glow);
+      background: var(--bg-surface);
+    }
+
+    .btn-toggle-eye {
+      position: absolute;
+      right: 12px;
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 0.9rem;
+      padding: 4px;
+    }
+
+    .btn-toggle-eye:hover {
+      color: var(--text-main);
+    }
+
+    .login-error-alert {
+      display: none;
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      color: #fca5a5;
+      padding: 0.65rem 0.85rem;
+      border-radius: var(--radius-md);
+      font-size: 0.8rem;
+      align-items: center;
+      gap: 0.5rem;
+      animation: shake 0.3s ease-in-out;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-6px); }
+      40%, 80% { transform: translateX(6px); }
+    }
+
+    /* Quick Demo Account Selector */
+    .demo-accounts-box {
+      background: var(--bg-surface-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 0.85rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .demo-accounts-title {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--bedas-gold-400);
+      letter-spacing: 0.05em;
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .demo-buttons-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.5rem;
+    }
+
+    .btn-demo-quick {
+      padding: 0.5rem 0.65rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-subtle);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-secondary);
+      font-family: var(--font-heading);
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      transition: all var(--transition-fast);
+      text-align: left;
+    }
+
+    .btn-demo-quick:hover {
+      background: rgba(16, 185, 129, 0.15);
+      border-color: var(--bedas-emerald-400);
+      color: #ffffff;
+      transform: translateY(-2px);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Ambient Glow Background Grid -->
+  <div class="bedas-ambient-bg"></div>
+  <div class="bedas-grid-overlay"></div>
+
+  <div class="login-viewport-wrapper">
+    <div class="login-card-container">
+      
+      <!-- Brand Header -->
+      <div class="login-brand-header">
+        <!-- Logo Resmi SIKUNCUNG -->
+        <img src="assets/img/sikuncung-emblem.png" alt="Logo SIKUNCUNG" class="login-emblem-img">
+
+        <div>
+          <h1 class="login-title-h1">PORTAL LOGIN</h1>
+          <p style="font-size:0.85rem; font-weight:700; color:var(--text-main); margin-top:2px;">
+            SIKUNCUNG &bull; KECAMATAN CIKANCUNG
+          </p>
+          <div class="login-sub-motto">
+            <span>Sistem Informasi Kunjungan 4 Pilar</span>
+            <span class="bedas-slogan"><i class="fas fa-gem"></i> BANDUNG BEDAS</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Error Alert Message -->
+      <div id="login-alert-box" class="login-error-alert">
+        <i class="fas fa-exclamation-circle"></i>
+        <span id="login-alert-msg">Username atau password tidak cocok!</span>
+      </div>
+
+      <!-- Main Login Form -->
+      <form id="form-login-portal" style="display:flex; flex-direction:column; gap:1.15rem;">
+        
+        <!-- Username Input -->
+        <div class="login-form-group">
+          <label class="form-label">Username Pengguna</label>
+          <div class="input-with-icon-wrapper">
+            <i class="fas fa-user-circle leading-icon"></i>
+            <input type="text" id="login-username" placeholder="admin / pengguna / camat" required autocomplete="username">
+          </div>
+        </div>
+
+        <!-- Password Input -->
+        <div class="login-form-group">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <label class="form-label" style="margin-bottom:0;">Kata Sandi (Password)</label>
+          </div>
+          <div class="input-with-icon-wrapper">
+            <i class="fas fa-lock leading-icon"></i>
+            <input type="password" id="login-password" placeholder="Masukkan password..." required autocomplete="current-password">
+            <button type="button" class="btn-toggle-eye" onclick="togglePasswordVisibility()" title="Lihat/Sembunyikan Password">
+              <i class="fas fa-eye" id="eye-icon"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Remember Me Checkbox -->
+        <div style="display:flex; align-items:center; justify-content:space-between; font-size:0.78rem;">
+          <label style="display:flex; align-items:center; gap:0.45rem; color:var(--text-secondary); cursor:pointer;">
+            <input type="checkbox" id="login-remember-me" checked style="accent-color:var(--bedas-emerald-500);">
+            <span>Ingat sesi masuk ini</span>
+          </label>
+        </div>
+
+        <!-- Submit Button -->
+        <button type="submit" class="btn-primary-bedas" style="width:100%; padding:0.8rem; font-size:0.95rem;">
+          <i class="fas fa-sign-in-alt"></i> Masuk ke SIKUNCUNG
+        </button>
+
+      </form>
+
+
+      <!-- Footer Info -->
+      <div style="text-align:center; font-size:0.72rem; color:var(--text-muted); display:flex; flex-direction:column; gap:6px; align-items:center;">
+        <div>Pemerintah Kecamatan Cikancung &bull; Kabupaten Bandung Bedas</div>
+        <div style="display:flex; gap:12px; align-items:center;">
+          <a href="index.html" style="color:var(--bedas-emerald-400); text-decoration:none; font-weight:600;">
+            Masuk sebagai Tamu Publik &rarr;
+          </a>
+          <span style="color:rgba(255,255,255,0.2);">&bull;</span>
+          <a href="manual-book.html" target="_blank" style="color:#93c5fd; text-decoration:none; font-weight:600;">
+            <i class="fas fa-book-open"></i> Buku Panduan (Manual)
+          </a>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Database & Scripts -->
+  <script src="js/config.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/database.js"></script>
+  <script src="js/sheets-api.js"></script>
+
+  <script>
+    // Cek jika sudah login, langsung ke index.html
+    document.addEventListener("DOMContentLoaded", () => {
+      const current = sikuncungDb.getCurrentUser();
+      if (current) {
+        window.location.href = "index.html";
+      }
+    });
+
+    function fillCredentials(user, pass) {
+      document.getElementById("login-username").value = user;
+      document.getElementById("login-password").value = pass;
+      document.getElementById("login-alert-box").style.display = "none";
+    }
+
+    function togglePasswordVisibility() {
+      const passInput = document.getElementById("login-password");
+      const eyeIcon = document.getElementById("eye-icon");
+      if (passInput.type === "password") {
+        passInput.type = "text";
+        eyeIcon.className = "fas fa-eye-slash";
+      } else {
+        passInput.type = "password";
+        eyeIcon.className = "fas fa-eye";
+      }
+    }
+
+    // Handle Form Submit (mendukung autentikasi lokal + sinkronisasi Google Spreadsheet)
+    document.getElementById("form-login-portal").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const username = document.getElementById("login-username").value.trim();
+      const password = document.getElementById("login-password").value;
+      const alertBox = document.getElementById("login-alert-box");
+      const alertMsg = document.getElementById("login-alert-msg");
+
+      let result = sikuncungDb.login(username, password);
+
+      // Jika gagal secara lokal tetapi Google Sheets aktif, coba verifikasi langsung ke tab Pengguna Google Sheets
+      if (!result.success && typeof window.sikuncungCloud !== "undefined" && window.sikuncungCloud.isConfigured()) {
+        alertBox.style.display = "flex";
+        alertBox.style.background = "rgba(59, 130, 246, 0.15)";
+        alertBox.style.borderColor = "rgba(59, 130, 246, 0.4)";
+        alertBox.style.color = "#93c5fd";
+        alertMsg.textContent = "Memverifikasi akun ke Google Spreadsheet...";
+
+        const cloudRes = await window.sikuncungCloud.login(username, password);
+        if (cloudRes && cloudRes.success && cloudRes.user) {
+          localStorage.setItem(DB_KEYS.SESSION, JSON.stringify(cloudRes.user));
+          result = { success: true, user: cloudRes.user };
+        }
+      } else if (result.success && typeof window.sikuncungCloud !== "undefined" && window.sikuncungCloud.isConfigured()) {
+        window.sikuncungCloud.login(username, password);
+      }
+
+      if (result.success) {
+        alertBox.style.display = "flex";
+        alertBox.style.background = "rgba(16, 185, 129, 0.2)";
+        alertBox.style.borderColor = "rgba(16, 185, 129, 0.5)";
+        alertBox.style.color = "#34d399";
+        alertBox.innerHTML = '<i class="fas fa-check-circle"></i> Berhasil masuk! Mengalihkan ke Command Center...';
+
+        setTimeout(() => {
+          window.location.href = "index.html";
+        }, 600);
+      } else {
+        alertBox.style.display = "flex";
+        alertBox.style.background = "rgba(239, 68, 68, 0.15)";
+        alertBox.style.borderColor = "rgba(239, 68, 68, 0.4)";
+        alertBox.style.color = "#fca5a5";
+        alertBox.innerHTML = '<i class="fas fa-exclamation-circle"></i> <span id="login-alert-msg"></span>';
+        const msgSpan = document.getElementById("login-alert-msg");
+        if (msgSpan) msgSpan.textContent = result.message;
+      }
+    });
+  </script>
+</body>
+</html>

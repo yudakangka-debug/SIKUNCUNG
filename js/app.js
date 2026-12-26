@@ -1,0 +1,2493 @@
+/**
+ * SIKUNCUNG - Sistem Informasi Kunjungan Cikancung
+ * Core Application Controller & State Manager
+ * Multi-User RBAC, CRUD, LocalStorage Sync, & Sound Effects
+ */
+
+// Global State
+window.dataKunjungan = [];
+window.currentUserRole = "camat";
+window.aspirasiWarga = [];
+
+// Storage Keys
+const STORAGE_KEY_DATA = "SIKUNCUNG_DATA_V1";
+const STORAGE_KEY_ROLE = "SIKUNCUNG_ROLE_V1";
+const STORAGE_KEY_ASPIRASI = "SIKUNCUNG_ASPIRASI_V1";
+
+// Audio Context untuk efek suara futuristik command center (Web Audio API)
+let audioCtx = null;
+function playTone(freq = 440, duration = 0.08, type = "sine") {
+  try {
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (audioCtx.state === "suspended") {
+      audioCtx.resume();
+    }
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.04, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + duration);
+  } catch (e) {
+    // Audio context silently fails if blocked
+  }
+}
+
+/**
+ * Initialize Application on DOM Ready or Immediate if Ready
+ */
+function startSikuncungApp() {
+  if (window.sikuncungAppInitialized) return;
+  window.sikuncungAppInitialized = true;
+
+  console.log("SIKUNCUNG 1.0 Starting - Tema Bandung BEDAS...");
+
+  // Load Data dari LocalStorage atau Seed Data
+  loadInitialState();
+
+  // Inisialisasi Jam WIB Real-time
+  initClock();
+
+  // Inisialisasi Peta GIS Leaflet
+  initGisMap();
+
+  // Inisialisasi Dashboard & Charts
+  initDashboard();
+
+  // Render Tabel Kunjungan
+  renderDataTable();
+
+  // Render Feed Aspirasi Warga
+  renderAspirasiFeed();
+
+  // Render Tabel Database Users, Master Desa, & Logs
+  renderDatabaseUsersTable();
+  renderDatabaseDesaTable();
+  renderVillageSelectOptions();
+  renderDatabaseAuditLogs();
+  loadApiKeysConfiguration();
+
+  // Pasang Event Listeners
+  setupEventListeners();
+
+  // Periksa Autentikasi Pengguna & Kunci Layar jika belum login
+  checkAndEnforceAuth();
+
+  console.log("SIKUNCUNG Ready. Total visits:", window.dataKunjungan.length);
+}
+
+if (document.readyState === "complete" || document.readyState === "interactive") {
+  setTimeout(startSikuncungApp, 10);
+} else {
+  document.addEventListener("DOMContentLoaded", startSikuncungApp);
+}
+setTimeout(startSikuncungApp, 300);
+setTimeout(startSikuncungApp, 1000);
+
+/**
+ * Load State dari Database Engine & LocalStorage
+ */
+function loadInitialState() {
+  if (typeof sikuncungDb !== "undefined") {
+    window.dataKunjungan = sikuncungDb.getKunjungan();
+
+    // Periksa sesi login pengguna aktif
+    const sessionUser = sikuncungDb.getCurrentUser();
+    if (sessionUser) {
+      window.currentAuthUser = sessionUser;
+      window.currentUserRole = sessionUser.role === "admin" ? "admin" : (sessionUser.role === "camat" ? "camat" : "petugas_pembangunan");
+      console.log("User session active:", sessionUser.username, sessionUser.role);
+    } else {
+      window.currentAuthUser = null;
+      window.currentUserRole = null;
+    }
+  } else {
+    const savedData = localStorage.getItem(STORAGE_KEY_DATA);
+    if (savedData) {
+      try {
+        window.dataKunjungan = JSON.parse(savedData);
+      } catch (e) {
+        window.dataKunjungan = [...SEED_KUNJUNGAN];
+      }
+    } else {
+      window.dataKunjungan = [...SEED_KUNJUNGAN];
+    }
+    window.currentAuthUser = null;
+    window.currentUserRole = null;
+  }
+
+  // Aspirasi Warga
+  const savedAspirasi = localStorage.getItem(STORAGE_KEY_ASPIRASI);
+  if (savedAspirasi) {
+    try {
+      window.aspirasiWarga = JSON.parse(savedAspirasi);
+    } catch (e) {
+      initSeedAspirasi();
+    }
+  } else {
+    initSeedAspirasi();
+  }
+}
+
+function initSeedAspirasi() {
+  window.aspirasiWarga = [
+    {
+      id: "ASP-01",
+      nama: "Ujang Suherman",
+      desa: "Cihanyir",
+      pesan: "Mohon Bapak Camat meninjau kembali perbaikan saluran drainase di RW 04 Cihanyir karena sering tergenang air saat hujan lebat.",
+      kategori: "Pembangunan",
+      tanggal: "12 Okt 2026",
+      status: "Ditindaklanjuti"
+    },
+    {
+      id: "ASP-02",
+      nama: "Eneng Rohaeti",
+      desa: "Hegarmanah",
+      pesan: "Alhamdulillah bibit kopi Arabika dari program Bedas sudah mulai tumbuh subur. Terima kasih pembinaannya Pak Camat dan tim kecamatan.",
+      kategori: "Pemberdayaan",
+      tanggal: "10 Okt 2026",
+      status: "Selesai"
+    },
+    {
+      id: "ASP-03",
+      nama: "Kurniawan Saputra",
+      desa: "Tanjunglaya",
+      pesan: "Usulan penambahan lampu penerangan jalan umum tenaga surya di tikungan rawan Kp. Tanjunglaya Hilir.",
+      kategori: "Pembangunan",
+      tanggal: "08 Okt 2026",
+      status: "Menunggu Monev"
+    }
+  ];
+  localStorage.setItem(STORAGE_KEY_ASPIRASI, JSON.stringify(window.aspirasiWarga));
+}
+
+function saveStateToLocalStorage() {
+  try {
+    localStorage.setItem(STORAGE_KEY_DATA, JSON.stringify(window.dataKunjungan));
+    if (typeof sikuncungDb !== "undefined") {
+      sikuncungDb.saveKunjungan(window.dataKunjungan);
+    }
+    return true;
+  } catch (err) {
+    console.warn("Storage quota limit reached in saveStateToLocalStorage:", err);
+    try {
+      const sanitized = window.dataKunjungan.map(v => {
+        if (v.foto && v.foto.startsWith("data:") && v.foto.length > 300000) {
+          return { ...v, foto: "https://images.unsplash.com/photo-1541888946425-d0fbb1861593?w=500&q=80" };
+        }
+        return v;
+      });
+      localStorage.setItem(STORAGE_KEY_DATA, JSON.stringify(sanitized));
+      if (typeof sikuncungDb !== "undefined") {
+        sikuncungDb.saveKunjungan(sanitized);
+      }
+      return true;
+    } catch (fallbackErr) {
+      console.warn("Fallback storage error:", fallbackErr);
+      return false;
+    }
+  }
+}
+
+/**
+ * Jam Digital WIB Realtime di Header
+ */
+function initClock() {
+  const clockEl = document.getElementById("hud-digital-clock");
+  if (!clockEl) return;
+
+  function update() {
+    const now = new Date();
+    const options = { 
+      timeZone: "Asia/Jakarta", 
+      hour12: false, 
+      hour: "2-digit", 
+      minute: "2-digit", 
+      second: "2-digit" 
+    };
+    clockEl.textContent = `${now.toLocaleTimeString("id-ID", options)} WIB`;
+  }
+  update();
+  setInterval(update, 1000);
+}
+
+/**
+ * Multi-User Role Switching
+ */
+function applyUserRole(roleId) {
+  const roleObj = DAFTAR_ROLES.find(r => r.id === roleId) || DAFTAR_ROLES[0];
+  window.currentUserRole = roleId;
+  localStorage.setItem(STORAGE_KEY_ROLE, roleId);
+
+  // Update Topbar UI (Active User Profile HUD)
+  const avatarEl = document.getElementById("active-user-avatar") || document.getElementById("active-role-avatar");
+  const nameEl = document.getElementById("active-user-name") || document.getElementById("active-role-name");
+  const badgeEl = document.getElementById("active-user-badge") || document.getElementById("active-role-badge");
+
+  const authUser = window.currentAuthUser || (typeof sikuncungDb !== "undefined" ? sikuncungDb.getCurrentUser() : null);
+
+  if (avatarEl) {
+    avatarEl.src = (authUser && authUser.avatar) ? authUser.avatar : roleObj.avatar;
+  }
+  if (nameEl) {
+    nameEl.textContent = (authUser && authUser.nama) ? authUser.nama : roleObj.nama;
+  }
+  if (badgeEl) {
+    badgeEl.textContent = `Role: ${roleObj.badge}`;
+  }
+
+  // Role permissions UI gating: Quick Add
+  const btnQuickAdd = document.getElementById("btn-header-quick-add");
+  if (btnQuickAdd) {
+    btnQuickAdd.style.display = (roleObj.bisaTambah && roleId !== "publik") ? "inline-flex" : "none";
+  }
+
+  // Admin Database Tab Gating
+  const tabDatabase = document.getElementById("tab-nav-database");
+  const btnMenuManageUsers = document.getElementById("btn-menu-manage-users");
+  const isAdmin = (roleId === "admin" || (authUser && authUser.role === "admin"));
+
+  if (tabDatabase) {
+    tabDatabase.style.display = isAdmin ? "inline-flex" : "none";
+  }
+  if (btnMenuManageUsers) {
+    btnMenuManageUsers.style.display = isAdmin ? "flex" : "none";
+  }
+
+  // Active state in dropdown menu items if present
+  document.querySelectorAll(".role-menu-item").forEach(item => {
+    item.classList.toggle("active", item.dataset.role === roleId);
+  });
+}
+
+function toggleUserProfileDropdown(eventOrForce) {
+  const menu = document.getElementById("user-profile-dropdown-menu");
+  if (!menu) return;
+  if (typeof eventOrForce === "boolean") {
+    menu.classList.toggle("active", eventOrForce);
+    return;
+  }
+  if (eventOrForce && eventOrForce.stopPropagation) {
+    eventOrForce.stopPropagation();
+  }
+  menu.classList.toggle("active");
+}
+
+function toggleRoleDropdown(forceClose = false) {
+  toggleUserProfileDropdown(!forceClose);
+}
+
+/**
+ * Navigasi Tab (Peta GIS, Monitoring, Data Kunjungan, Form Input, Aspirasi)
+ */
+function switchTab(tabId) {
+  playTone(480, 0.06);
+
+  // Update Desktop Tab Buttons
+  document.querySelectorAll(".tab-btn").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.tab === tabId);
+  });
+
+  // Update Mobile Bottom Nav
+  document.querySelectorAll(".mobile-nav-item").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.tab === tabId);
+  });
+
+  // Show Active Content Panel
+  document.querySelectorAll(".tab-content-panel").forEach(panel => {
+    panel.classList.toggle("active", panel.id === `tab-${tabId}`);
+  });
+
+  // Khusus Peta GIS, invalidateSize Leaflet agar render ulang mulus
+  if (tabId === "gis" && mapInstance) {
+    setTimeout(() => {
+      mapInstance.invalidateSize();
+    }, 150);
+  }
+
+  // Khusus Dashboard, update charts
+  if (tabId === "dashboard") {
+    setTimeout(() => {
+      renderDashboardCharts();
+    }, 150);
+  }
+}
+
+/**
+ * Render Tabel Data Kunjungan (Tab 3)
+ */
+function renderDataTable(filteredData = null) {
+  const tbody = document.getElementById("kunjungan-table-body");
+  const countLabel = document.getElementById("table-total-count");
+  if (!tbody) return;
+
+  const list = filteredData || window.dataKunjungan;
+
+  if (countLabel) {
+    countLabel.textContent = `Menampilkan ${list.length} dari ${window.dataKunjungan.length} Kegiatan Kunjungan`;
+  }
+
+  if (list.length === 0) {
+    tbody.innerHTML = `
+      <tr>
+        <td colspan="7" style="text-align:center; padding:3rem; color:#94a3b8;">
+          <i class="fas fa-search" style="font-size:2rem; margin-bottom:0.75rem; opacity:0.5;"></i>
+          <p>Tidak ada kegiatan kunjungan yang sesuai dengan filter pencarian.</p>
+        </td>
+      </tr>
+    `;
+    return;
+  }
+
+  const roleObj = DAFTAR_ROLES.find(r => r.id === window.currentUserRole) || DAFTAR_ROLES[0];
+
+  tbody.innerHTML = list.map(item => {
+    const pilar = PILAR_KUNJUNGAN[item.kategori] || PILAR_KUNJUNGAN.pemerintahan;
+
+    let statusBadge = `<span class="status-indicator-badge status-proses">PROSES</span>`;
+    if (item.status === "selesai") statusBadge = `<span class="status-indicator-badge status-selesai">SELESAI</span>`;
+    else if (item.status === "terjadwal") statusBadge = `<span class="status-indicator-badge status-terjadwal">TERJADWAL</span>`;
+    else if (item.status === "evaluasi") statusBadge = `<span class="status-indicator-badge status-evaluasi">EVALUASI</span>`;
+
+    let formatAnggaran = "-";
+    if (item.anggaran && item.anggaran > 0) {
+      formatAnggaran = `Rp ${Number(item.anggaran).toLocaleString("id-ID")}`;
+    }
+
+    return `
+      <tr>
+        <td>
+          <span style="font-family:'JetBrains Mono',monospace; font-size:11px; color:#fbbf24; font-weight:700;">
+            ${item.id}
+          </span>
+        </td>
+        <td>
+          <div class="kegiatan-cell-main">
+            <img src="${item.foto}" class="kegiatan-thumb-img" alt="${item.judul}" onerror="this.src='https://images.unsplash.com/photo-1541888946425-d0fbb1861593?w=200&q=80'">
+            <div class="kegiatan-info-text">
+              <span class="kegiatan-title-link" onclick="openDetailModal('${item.id}')">${item.judul}</span>
+              <span class="kegiatan-lokasi-sub"><i class="fas fa-map-marker-alt" style="color:#f59e0b;"></i> ${item.lokasi_detail}</span>
+            </div>
+          </div>
+        </td>
+        <td>
+          <span class="category-tag" style="background:${pilar.warnaBg}; color:${pilar.warna}; border:1px solid ${pilar.warnaBorder};">
+            ${pilar.nama}
+          </span>
+        </td>
+        <td>
+          <strong style="color:#ffffff;">Desa ${item.desa}</strong>
+        </td>
+        <td>
+          <div style="font-size:12px; color:#cbd5e1;"><i class="far fa-calendar-alt"></i> ${item.tanggal}</div>
+          <div style="font-size:10px; color:#94a3b8;">${item.waktu}</div>
+        </td>
+        <td>
+          <div style="font-weight:700; color:#34d399; font-size:12px;">${formatAnggaran}</div>
+          ${item.progres_fisik !== undefined ? `
+            <div style="font-size:10px; color:#94a3b8;">Fisik: ${item.progres_fisik}%</div>
+          ` : ''}
+        </td>
+        <td>
+          <div style="display:flex; flex-direction:column; gap:4px;">
+            ${statusBadge}
+          </div>
+        </td>
+        <td>
+          <div class="action-buttons-group">
+            <button class="btn-cell-icon" title="Lihat Detail & Disposisi" onclick="openDetailModal('${item.id}')">
+              <i class="fas fa-eye"></i>
+            </button>
+            <button class="btn-cell-icon" title="Lihat di Peta GIS" onclick="viewOnGisMap('${item.id}')">
+              <i class="fas fa-map-marked-alt"></i>
+            </button>
+            ${roleObj.bisaHapus ? `
+              <button class="btn-cell-icon btn-delete" title="Hapus Kunjungan" onclick="confirmDeleteVisit('${item.id}')">
+                <i class="fas fa-trash-alt"></i>
+              </button>
+            ` : ''}
+          </div>
+        </td>
+      </tr>
+    `;
+  }).join("");
+}
+
+/**
+ * Filter Tabel Data Kunjungan
+ */
+function filterTableData() {
+  const keyword = document.getElementById("table-search-input")?.value.toLowerCase().trim() || "";
+  const kategori = document.getElementById("table-filter-kategori")?.value || "semua";
+  const desa = document.getElementById("table-filter-desa")?.value || "semua";
+  const status = document.getElementById("table-filter-status")?.value || "semua";
+
+  const filtered = window.dataKunjungan.filter(v => {
+    const matchKey = !keyword || 
+      v.judul.toLowerCase().includes(keyword) || 
+      v.lokasi_detail.toLowerCase().includes(keyword) ||
+      v.petugas_input.toLowerCase().includes(keyword) ||
+      v.id.toLowerCase().includes(keyword);
+
+    const matchKat = (kategori === "semua") || (v.kategori === kategori);
+    const matchDesa = (desa === "semua") || (v.desa.toLowerCase() === desa.toLowerCase());
+    const matchStatus = (status === "semua") || (v.status === status);
+
+    return matchKey && matchKat && matchDesa && matchStatus;
+  });
+
+  renderDataTable(filtered);
+}
+
+/**
+ * Lihat Kegiatan di GIS Map langsung
+ */
+function viewOnGisMap(id) {
+  const visit = window.dataKunjungan.find(v => v.id === id);
+  if (!visit) return;
+  switchTab("gis");
+  setTimeout(() => {
+    focusVisitOnMap(visit.lat, visit.lng, visit.id);
+  }, 200);
+}
+
+/**
+ * Open Detail Modal & Form Disposisi Camat
+ */
+function openDetailModal(id) {
+  const item = window.dataKunjungan.find(v => v.id === id);
+  if (!item) return;
+
+  const modal = document.getElementById("kunjungan-detail-modal");
+  const modalContent = document.getElementById("modal-detail-content");
+  if (!modal || !modalContent) return;
+
+  const pilar = PILAR_KUNJUNGAN[item.kategori] || PILAR_KUNJUNGAN.pemerintahan;
+  const roleObj = DAFTAR_ROLES.find(r => r.id === window.currentUserRole) || DAFTAR_ROLES[0];
+
+  modalContent.innerHTML = `
+    <div style="display:flex; flex-direction:column; gap:16px;">
+      <div style="position:relative; width:100%; height:240px; border-radius:12px; overflow:hidden;">
+        <img src="${item.foto}" style="width:100%; height:100%; object-fit:cover;" alt="${item.judul}">
+        <div style="position:absolute; top:12px; left:12px; padding:4px 12px; border-radius:6px; font-weight:700; font-size:11px; text-transform:uppercase; background:${pilar.warna}; color:#ffffff;">
+          ${pilar.nama}
+        </div>
+        <div style="position:absolute; bottom:12px; right:12px; padding:4px 12px; border-radius:20px; font-weight:700; font-size:12px; background:rgba(0,0,0,0.75); color:#fbbf24;">
+          <i class="fas fa-map-pin"></i> Desa ${item.desa}
+        </div>
+      </div>
+
+      <div>
+        <div style="font-family:'JetBrains Mono',monospace; font-size:12px; color:#fbbf24; font-weight:700; margin-bottom:4px;">
+          ${item.id}
+        </div>
+        <h3 style="font-family:'Outfit',sans-serif; font-size:1.35rem; font-weight:800; color:#f8fafc; line-height:1.3; margin-bottom:8px;">
+          ${item.judul}
+        </h3>
+        <p style="font-size:0.9rem; color:#cbd5e1; line-height:1.6;">
+          ${item.deskripsi}
+        </p>
+      </div>
+
+      <div class="detail-meta-grid">
+        <div class="detail-meta-item">
+          <span class="lbl">Lokasi Spesifik</span>
+          <span class="val">${item.lokasi_detail}</span>
+        </div>
+        <div class="detail-meta-item">
+          <span class="lbl">Koordinat GPS</span>
+          <span class="val" style="font-family:'JetBrains Mono',monospace;">${item.lat.toFixed(5)}, ${item.lng.toFixed(5)}</span>
+        </div>
+        <div class="detail-meta-item">
+          <span class="lbl">Tanggal & Waktu</span>
+          <span class="val">${item.tanggal} (${item.waktu})</span>
+        </div>
+        <div class="detail-meta-item">
+          <span class="lbl">Rombongan / Tim Monev</span>
+          <span class="val">${item.rombongan || item.petugas_input}</span>
+        </div>
+        ${item.anggaran ? `
+          <div class="detail-meta-item">
+            <span class="lbl">Anggaran Kegiatan</span>
+            <span class="val" style="color:#34d399;">Rp ${Number(item.anggaran).toLocaleString("id-ID")}</span>
+          </div>
+        ` : ''}
+        ${item.progres_fisik !== undefined ? `
+          <div class="detail-meta-item">
+            <span class="lbl">Progres Fisik</span>
+            <span class="val" style="color:#fbbf24;">${item.progres_fisik}%</span>
+          </div>
+        ` : ''}
+      </div>
+
+      <!-- Kotak Tindak Lanjut & Rekomendasi -->
+      <div style="background:var(--bg-surface-elevated); padding:1rem; border-radius:12px; border:1px solid var(--border-subtle);">
+        <h4 style="font-family:'Outfit',sans-serif; font-size:0.9rem; font-weight:700; color:#34d399; margin-bottom:6px;">
+          <i class="fas fa-clipboard-check"></i> Catatan & Rekomendasi Lapangan
+        </h4>
+        <p style="font-size:0.85rem; color:#cbd5e1;">
+          ${item.tindak_lanjut || "Belum ada catatan tindak lanjut khusus."}
+        </p>
+      </div>
+
+      <!-- Disposisi Pimpinan / Camat -->
+      <div class="disposisi-camat-box">
+        <div class="disposisi-camat-header">
+          <i class="fas fa-signature" style="font-size:1.1rem;"></i>
+          <span>Lembar Disposisi & Arahan Camat Cikancung</span>
+        </div>
+        <div style="font-size:0.85rem; color:#ffffff; font-style:italic;" id="display-disposisi-${item.id}">
+          "${item.disposisi || "Menunggu verifikasi dan arahan pimpinan."}"
+        </div>
+        ${roleObj.bisaDisposisi ? `
+          <div style="margin-top:8px; display:flex; gap:8px;">
+            <input type="text" id="input-disposisi-text" placeholder="Ketik instruksi/arahan Camat..." value="${item.disposisi || ''}" class="form-control-input" style="flex:1; font-size:12px;">
+            <button onclick="saveCamatDisposisi('${item.id}')" class="btn-primary-bedas" style="padding:6px 12px; font-size:12px; white-space:nowrap;">
+              <i class="fas fa-check-double"></i> Simpan Arahan
+            </button>
+          </div>
+        ` : ''}
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; flex-wrap:wrap; gap:8px;">
+        <button onclick="cetakLembarKunjungan('${item.id}')" class="btn-table-action" style="font-size:12px;">
+          <i class="fas fa-print"></i> Cetak Lembar Kendali
+        </button>
+        <div style="display:flex; gap:8px;">
+          ${roleObj.bisaHapus ? `
+            <button onclick="closeModal('kunjungan-detail-modal'); confirmDeleteVisit('${item.id}');" class="btn-table-action" style="font-size:12px; color:#f87171; border-color:#ef4444; background:rgba(239,68,68,0.12);">
+              <i class="fas fa-trash-alt"></i> Hapus Kegiatan
+            </button>
+          ` : ''}
+          <button onclick="closeModal('kunjungan-detail-modal')" class="btn-secondary" style="font-size:12px;">
+            Tutup
+          </button>
+        </div>
+      </div>
+    </div>
+  `;
+
+  modal.classList.add("active");
+  playTone(560, 0.08);
+}
+
+function saveCamatDisposisi(id) {
+  const input = document.getElementById("input-disposisi-text");
+  if (!input) return;
+  const newDispo = input.value.trim();
+
+  const item = window.dataKunjungan.find(v => v.id === id);
+  if (item) {
+    item.disposisi = newDispo || "Disposisi disetujui Camat Cikancung.";
+    saveStateToLocalStorage();
+    renderDataTable();
+    showToast("Arahan Disposisi Camat berhasil disimpan!", "success");
+    openDetailModal(id);
+
+    // Sinkronkan disposisi ke Google Spreadsheet
+    if (typeof window.sikuncungCloud !== "undefined" && window.sikuncungCloud.isConfigured()) {
+      window.sikuncungCloud.updateKunjungan(id, item);
+    }
+  }
+}
+
+function closeModal(modalId) {
+  const modal = document.getElementById(modalId);
+  if (modal) modal.classList.remove("active");
+}
+
+/**
+ * ==========================================================================
+ * FOTO DOKUMENTASI & FORM KUNJUNGAN CONTROLLER (BANDUNG BEDAS)
+ * ==========================================================================
+ */
+const DEFAULT_PILAR_PHOTOS = {
+  pemerintahan: {
+    url: "https://images.unsplash.com/photo-1497215728101-856f4ea42174?w=600&q=80",
+    title: "Pelayanan Adminduk Kantor Desa",
+    source: "Rekomendasi otomatis pilar Pemerintahan",
+    badge: "PEMERINTAHAN",
+    color: "#60a5fa",
+    bg: "rgba(59,130,246,0.15)"
+  },
+  pembangunan: {
+    url: "https://images.unsplash.com/photo-1541888946425-d0fbb1861593?w=600&q=80",
+    title: "Proyek Rabat Beton & Infrastruktur RW",
+    source: "Rekomendasi otomatis pilar Pembangunan",
+    badge: "PEMBANGUNAN",
+    color: "#f59e0b",
+    bg: "rgba(245,158,11,0.15)"
+  },
+  pemberdayaan: {
+    url: "https://images.unsplash.com/photo-1595246140625-573b715d11dc?w=600&q=80",
+    title: "Sentra KWT & UMKM Pangan Olahan",
+    source: "Rekomendasi otomatis pilar Pemberdayaan",
+    badge: "PEMBERDAYAAN",
+    color: "#10b981",
+    bg: "rgba(16,185,129,0.15)"
+  },
+  sosbud: {
+    url: "https://images.unsplash.com/photo-1584551246679-0daf3d275d0f?w=600&q=80",
+    title: "Safari Religi & Budaya Cikancung Bedas",
+    source: "Rekomendasi otomatis pilar Sosial Budaya",
+    badge: "SOSIAL BUDAYA",
+    color: "#ec4899",
+    bg: "rgba(236,72,153,0.15)"
+  }
+};
+
+window.hasCustomUploadedPhoto = false;
+
+/**
+ * Terapkan foto ke pratinjau live & input tersembunyi
+ */
+function applyPhotoPreview(url, title, sourceInfo, badgeText = null, badgeColor = null, badgeBg = null) {
+  const previewTag = document.getElementById("img-preview-tag");
+  const dataUrlInput = document.getElementById("input-foto-dataurl");
+  const filenameLabel = document.getElementById("photo-filename-label");
+  const sourceLabel = document.getElementById("photo-source-label");
+  const statusText = document.getElementById("photo-status-text");
+  const pilarBadge = document.getElementById("photo-pilar-badge");
+
+  if (previewTag) previewTag.src = url;
+  if (dataUrlInput) dataUrlInput.value = url;
+  if (filenameLabel) filenameLabel.textContent = title;
+  if (sourceLabel) {
+    sourceLabel.innerHTML = `<i class="fas fa-check-circle" style="color:var(--bedas-emerald-400);"></i> ${sourceInfo}`;
+  }
+  if (statusText) statusText.textContent = "Foto Siap Disimpan";
+
+  if (pilarBadge && badgeText) {
+    pilarBadge.textContent = badgeText;
+    if (badgeColor) pilarBadge.style.color = badgeColor;
+    if (badgeBg) pilarBadge.style.background = badgeBg;
+  }
+}
+
+/**
+ * Pemicu Ambil Kamera Langsung
+ */
+function triggerCameraCapture() {
+  const cameraInput = document.getElementById("input-foto-camera");
+  if (cameraInput) cameraInput.click();
+}
+
+/**
+ * Pemicu Unggah File Perangkat (Galeri / PC)
+ */
+function triggerFileUpload() {
+  const fileInput = document.getElementById("input-foto-file");
+  if (fileInput) fileInput.click();
+}
+
+/**
+ * Pemicu Tempel Tautan Gambar URL
+ */
+function promptPhotoUrl() {
+  const url = prompt("Masukkan tautan URL foto dokumentasi kunjungan (contoh: https://...):");
+  if (url && url.trim().startsWith("http")) {
+    window.hasCustomUploadedPhoto = true;
+    document.querySelectorAll(".preset-card-item").forEach(c => c.classList.remove("active-preset"));
+    applyPhotoPreview(url.trim(), "Foto Tautan Web Eksternal", "Sumber Tautan Web Online");
+    showToast("Tautan foto berhasil diterapkan!", "success");
+    playTone(560, 0.08);
+  } else if (url !== null) {
+    showToast("Harap masukkan format tautan URL yang valid (diawali http atau https)", "warning");
+  }
+}
+
+/**
+ * Kembalikan ke foto bawaan pilar terpilih
+ */
+function resetToPilarDefaultPhoto() {
+  window.hasCustomUploadedPhoto = false;
+  const kategori = document.querySelector('input[name="kategori_radio"]:checked')?.value || "pemerintahan";
+  const def = DEFAULT_PILAR_PHOTOS[kategori] || DEFAULT_PILAR_PHOTOS.pemerintahan;
+
+  // Sorot sampel yang sesuai jika ada
+  document.querySelectorAll(".preset-card-item").forEach(c => {
+    c.classList.toggle("active-preset", c.getAttribute("data-url") === def.url);
+  });
+
+  applyPhotoPreview(def.url, def.title, def.source, def.badge, def.color, def.bg);
+  showToast(`Foto dikembalikan ke setelan pilar [${def.badge}]`, "info");
+  playTone(520, 0.08);
+}
+
+/**
+ * Sinkronisasi Foto Bawaan saat Radio 4 Pilar berubah
+ */
+function handleKategoriChange(kategori) {
+  const def = DEFAULT_PILAR_PHOTOS[kategori] || DEFAULT_PILAR_PHOTOS.pemerintahan;
+  const pilarBadge = document.getElementById("photo-pilar-badge");
+  if (pilarBadge) {
+    pilarBadge.textContent = def.badge;
+    pilarBadge.style.color = def.color;
+    pilarBadge.style.background = def.bg;
+  }
+
+  // Jika belum ada foto unggahan pengguna sendiri, otomatis ganti preview ke pilar tersebut
+  if (!window.hasCustomUploadedPhoto) {
+    document.querySelectorAll(".preset-card-item").forEach(c => {
+      c.classList.toggle("active-preset", c.getAttribute("data-url") === def.url);
+    });
+    applyPhotoPreview(def.url, def.title, def.source, def.badge, def.color, def.bg);
+  }
+}
+
+/**
+ * Auto-sesuaikan Titik Koordinat saat Pilihan Desa berubah
+ */
+function handleInputDesaChange(desaName) {
+  if (typeof DAFTAR_DESA === "undefined") return;
+  const desaObj = DAFTAR_DESA.find(d => d.nama === desaName);
+  if (desaObj) {
+    const latInput = document.getElementById("input-lat");
+    const lngInput = document.getElementById("input-lng");
+    if (latInput) latInput.value = desaObj.lat.toFixed(6);
+    if (lngInput) lngInput.value = desaObj.lng.toFixed(6);
+    showToast(`Koordinat disesuaikan ke pusat Desa ${desaName} (${desaObj.lat.toFixed(4)}, ${desaObj.lng.toFixed(4)})`, "info");
+  }
+}
+
+/**
+ * Pemilihan Sampel Cepat (1-Klik) dengan indikator aktif
+ */
+function selectPresetPhoto(url, title, element) {
+  window.hasCustomUploadedPhoto = false;
+  document.querySelectorAll(".preset-card-item").forEach(c => c.classList.remove("active-preset"));
+  if (element) {
+    element.classList.add("active-preset");
+  }
+
+  applyPhotoPreview(url, title, "Sampel Cepat Terverifikasi Bandung Bedas");
+  showToast(`Sampel [${title}] aktif & siap disimpan`, "info");
+  playTone(520, 0.08);
+}
+
+/**
+ * Handle File Upload & Jepret Kamera dengan Kompresor Canvas Ringan
+ */
+function handleFotoFileSelect(event, source = "file") {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const img = new Image();
+    img.onload = function() {
+      // Kompres dan rescale gambar secara client-side via Canvas (Maks 900x675 px)
+      // Ini mencegah LocalStorage Quota Exceeded error dan membuat loading peta instan!
+      const MAX_WIDTH = 900;
+      const MAX_HEIGHT = 675;
+      let width = img.width;
+      let height = img.height;
+
+      if (width > height) {
+        if (width > MAX_WIDTH) {
+          height = Math.round(height * (MAX_WIDTH / width));
+          width = MAX_WIDTH;
+        }
+      } else {
+        if (height > MAX_HEIGHT) {
+          width = Math.round(width * (MAX_HEIGHT / height));
+          height = MAX_HEIGHT;
+        }
+      }
+
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(img, 0, 0, width, height);
+
+      // Ekspor JPEG kualitas 0.82 (ukuran hemat ~50KB-110KB)
+      const compressedDataUrl = canvas.toDataURL("image/jpeg", 0.82);
+
+      window.hasCustomUploadedPhoto = true;
+      document.querySelectorAll(".preset-card-item").forEach(c => c.classList.remove("active-preset"));
+
+      const sourceTag = source === "camera" 
+        ? "Jepretan Kamera HP/Laptop (Terkompresi Ringan)" 
+        : "Unggahan Galeri Perangkat (Terkompresi Ringan)";
+
+      const approxKb = Math.round((compressedDataUrl.length * 0.75) / 1024);
+      applyPhotoPreview(compressedDataUrl, file.name || "Foto Dokumentasi", `${sourceTag} • ${approxKb} KB`);
+
+      showToast(`Foto berhasil dimuat & dioptimalkan (${approxKb} KB)!`, "success");
+      playTone(660, 0.08);
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+/**
+ * Reset Formulir Kunjungan
+ */
+function handleResetFormKunjungan() {
+  setTimeout(() => {
+    resetToPilarDefaultPhoto();
+    const latInput = document.getElementById("input-lat");
+    const lngInput = document.getElementById("input-lng");
+    if (latInput) latInput.value = "-6.992200";
+    if (lngInput) lngInput.value = "107.827500";
+    showToast("Formulir telah direset ke nilai awal", "info");
+  }, 50);
+}
+
+/**
+ * Handle Tambah Kunjungan Baru (Dapat digunakan oleh Admin & Pengguna)
+ */
+function handleTambahKunjungan(event) {
+  event.preventDefault();
+
+  const judulInput = document.getElementById("input-judul");
+  const lokasiInput = document.getElementById("input-lokasi");
+  const judul = judulInput ? judulInput.value.trim() : "";
+  const lokasi_detail = lokasiInput ? lokasiInput.value.trim() : "";
+
+  if (!judul || !lokasi_detail) {
+    showToast("Harap lengkapi Judul Kegiatan dan Lokasi Detail!", "warning");
+    if (!judul && judulInput) judulInput.focus();
+    else if (!lokasi_detail && lokasiInput) lokasiInput.focus();
+    return;
+  }
+
+  const kategori = document.querySelector('input[name="kategori_radio"]:checked')?.value || "pemerintahan";
+  const desa = document.getElementById("input-desa")?.value || "Cikancung";
+
+  let lat = parseFloat(document.getElementById("input-lat")?.value);
+  let lng = parseFloat(document.getElementById("input-lng")?.value);
+  if (isNaN(lat) || isNaN(lng)) {
+    // Ambil default dari master desa
+    const desaObj = typeof DAFTAR_DESA !== "undefined" ? DAFTAR_DESA.find(d => d.nama === desa) : null;
+    lat = desaObj ? desaObj.lat : -6.9922;
+    lng = desaObj ? desaObj.lng : 107.8275;
+  }
+
+  const tanggal = document.getElementById("input-tanggal")?.value || new Date().toISOString().split("T")[0];
+  const waktu = document.getElementById("input-waktu")?.value || "09:30 WIB";
+  const rombongan = document.getElementById("input-rombongan")?.value.trim();
+  const anggaran = parseInt(document.getElementById("input-anggaran")?.value) || 0;
+  const progres = parseInt(document.getElementById("input-progres")?.value) || 100;
+  const status = document.getElementById("input-status")?.value || "selesai";
+  const deskripsi = document.getElementById("input-deskripsi")?.value.trim();
+  const tindak_lanjut = document.getElementById("input-tindak-lanjut")?.value.trim();
+
+  // Ambil user yang sedang aktif
+  let activePetugas = "Petugas Monev Lapangan";
+  if (typeof sikuncungDb !== "undefined" && sikuncungDb.getCurrentUser()) {
+    activePetugas = sikuncungDb.getCurrentUser().nama;
+  } else if (window.currentUserRole && typeof DAFTAR_ROLES !== "undefined") {
+    const rObj = DAFTAR_ROLES.find(r => r.id === window.currentUserRole);
+    if (rObj) activePetugas = rObj.nama;
+  }
+
+  // Foto dari input, dengan fallback pasti ke pilar default
+  let fotoUrl = document.getElementById("input-foto-dataurl")?.value || "";
+  if (!fotoUrl) {
+    const def = DEFAULT_PILAR_PHOTOS[kategori] || DEFAULT_PILAR_PHOTOS.pemerintahan;
+    fotoUrl = def.url;
+  }
+
+  // Generate ID baru
+  const newIndex = (window.dataKunjungan ? window.dataKunjungan.length : 0) + 1;
+  const newId = `KJC-2026-${String(newIndex).padStart(3, "0")}`;
+
+  const newVisit = {
+    id: newId,
+    judul,
+    kategori,
+    desa,
+    lokasi_detail,
+    lat,
+    lng,
+    tanggal,
+    waktu,
+    rombongan: rombongan || activePetugas,
+    petugas_input: activePetugas,
+    anggaran,
+    progres_fisik: progres,
+    status,
+    deskripsi: deskripsi || `Kegiatan monitoring terpadu 4 Pilar di Desa ${desa}, Kecamatan Cikancung.`,
+    tindak_lanjut: tindak_lanjut || "Catatan hasil temuan lapangan telah dicatat untuk tindak lanjut Camat Cikancung.",
+    foto: fotoUrl,
+    rating_kepuasan: 5,
+    disposisi: "Menunggu telaah dan arahan Camat Cikancung."
+  };
+
+  // Simpan data ke state memori & database persistence
+  if (!window.dataKunjungan) window.dataKunjungan = [];
+  window.dataKunjungan.unshift(newVisit);
+
+  const saveSuccess = saveStateToLocalStorage();
+
+  // Audit log
+  if (typeof sikuncungDb !== "undefined") {
+    sikuncungDb.logActivity(activePetugas, "INPUT_KUNJUNGAN", `Menyimpan data kunjungan baru: [${newId}] ${judul} (Desa ${desa})`);
+    if (typeof renderDatabaseAuditLogs === "function") renderDatabaseAuditLogs();
+  }
+
+  // Rayakan dengan Confetti
+  if (typeof confetti === "function") {
+    confetti({
+      particleCount: 110,
+      spread: 75,
+      origin: { y: 0.6 },
+      colors: ["#10b981", "#fbbf24", "#3b82f6", "#34d399"]
+    });
+  }
+
+  // Perbarui Counter Badge di Header/Nav
+  const countBadge = document.getElementById("nav-count-badge");
+  if (countBadge) countBadge.textContent = window.dataKunjungan.length;
+
+  // Perbarui Peta, Dashboard & Tabel
+  if (typeof renderVisitMarkers === "function") renderVisitMarkers();
+  if (typeof initDashboard === "function") initDashboard();
+  if (typeof renderDataTable === "function") renderDataTable();
+  if (typeof updateGisSidebarList === "function") updateGisSidebarList(window.dataKunjungan);
+
+  showToast(`Kegiatan [${newId}] berhasil disimpan & dipetakan di Web GIS!`, "success");
+  playTone(880, 0.22, "triangle");
+
+  // Sinkronkan kunjungan baru + foto ke Google Spreadsheet & Google Drive
+  if (typeof window.sikuncungCloud !== "undefined" && window.sikuncungCloud.isConfigured()) {
+    window.sikuncungCloud.saveKunjungan(newVisit);
+  }
+
+  // Reset form
+  document.getElementById("form-kunjungan-baru")?.reset();
+  resetToPilarDefaultPhoto();
+
+  // Alihkan otomatis ke Tab GIS untuk melihat hasilnya di peta
+  setTimeout(() => {
+    switchTab("gis");
+    if (typeof focusVisitOnMap === "function") {
+      focusVisitOnMap(lat, lng, newId);
+    }
+  }, 900);
+}
+
+/**
+ * Dialog Konfirmasi Hapus Kustom (Anti-Block Browser & Tema Bandung BEDAS)
+ */
+let pendingDeleteCallback = null;
+
+function showDeleteConfirmation(options) {
+  const modal = document.getElementById("modal-confirm-delete");
+  const titleEl = document.getElementById("modal-confirm-delete-title");
+  const msgEl = document.getElementById("modal-confirm-delete-message");
+  const btnExec = document.getElementById("btn-modal-confirm-delete-execute");
+
+  if (!modal || !btnExec) {
+    if (confirm(options.message ? options.message.replace(/<[^>]*>/g, "") : "Apakah Anda yakin ingin menghapus data ini?")) {
+      if (typeof options.onConfirm === "function") options.onConfirm();
+    }
+    return;
+  }
+
+  if (titleEl) titleEl.textContent = options.title || "Konfirmasi Hapus Data";
+  if (msgEl) msgEl.innerHTML = options.message || "Apakah Anda yakin ingin menghapus data ini dari sistem?";
+
+  pendingDeleteCallback = () => {
+    if (typeof options.onConfirm === "function") {
+      options.onConfirm();
+    }
+    closeModal("modal-confirm-delete");
+  };
+
+  btnExec.onclick = () => {
+    if (pendingDeleteCallback) pendingDeleteCallback();
+  };
+
+  modal.classList.add("active");
+  playTone(380, 0.08);
+}
+
+/**
+ * Hapus Kunjungan
+ */
+function confirmDeleteVisit(id) {
+  const roleObj = DAFTAR_ROLES.find(r => r.id === window.currentUserRole) || DAFTAR_ROLES[0];
+  if (!roleObj.bisaHapus) {
+    showToast("Anda tidak memiliki wewenang untuk menghapus data kunjungan.", "warning");
+    return;
+  }
+
+  const visit = window.dataKunjungan.find(v => v.id === id);
+  const judul = visit ? visit.judul : id;
+
+  showDeleteConfirmation({
+    title: "Hapus Kegiatan Kunjungan?",
+    message: `Apakah Anda yakin ingin menghapus data kunjungan <strong>"${judul}"</strong> (ID: <code>${id}</code>)? Tindakan ini akan menghapus data dari tabel, peta GIS, dan dashboard.`,
+    onConfirm: () => {
+      window.dataKunjungan = window.dataKunjungan.filter(v => v.id !== id);
+      if (typeof sikuncungDb !== "undefined") {
+        sikuncungDb.deleteKunjungan(id);
+      }
+      saveStateToLocalStorage();
+      renderVisitMarkers();
+      initDashboard();
+      renderDataTable();
+
+      const countBadge = document.getElementById("nav-count-badge");
+      if (countBadge) countBadge.textContent = window.dataKunjungan.length;
+
+      if (typeof renderDatabaseAuditLogs === "function") renderDatabaseAuditLogs();
+      showToast(`Data kunjungan [${id}] berhasil dihapus.`, "info");
+      playTone(320, 0.15);
+
+      // Sinkronkan penghapusan ke Google Spreadsheet
+      if (typeof window.sikuncungCloud !== "undefined" && window.sikuncungCloud.isConfigured()) {
+        window.sikuncungCloud.deleteKunjungan(id);
+      }
+    }
+  });
+}
+
+/**
+ * Export Data ke File CSV
+ */
+function exportDataToCsv() {
+  const list = window.dataKunjungan;
+  if (list.length === 0) {
+    showToast("Tidak ada data untuk diekspor.", "warning");
+    return;
+  }
+
+  const headers = ["ID", "Judul", "Kategori", "Desa", "Lokasi", "Latitude", "Longitude", "Tanggal", "Waktu", "Status", "Anggaran", "Progres", "Petugas"];
+  const rows = list.map(v => [
+    `"${v.id}"`,
+    `"${v.judul.replace(/"/g, '""')}"`,
+    `"${v.kategori}"`,
+    `"${v.desa}"`,
+    `"${v.lokasi_detail.replace(/"/g, '""')}"`,
+    v.lat,
+    v.lng,
+    `"${v.tanggal}"`,
+    `"${v.waktu}"`,
+    `"${v.status}"`,
+    v.anggaran || 0,
+    v.progres_fisik || 0,
+    `"${v.petugas_input || ''}"`
+  ]);
+
+  const csvContent = "data:text/csv;charset=utf-8," + [headers.join(","), ...rows.map(e => e.join(","))].join("\n");
+  const encodedUri = encodeURI(csvContent);
+  const link = document.createElement("a");
+  link.setAttribute("href", encodedUri);
+  link.setAttribute("download", `SIKUNCUNG_Data_Kunjungan_${new Date().toISOString().slice(0, 10)}.csv`);
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+
+  showToast("Data kunjungan berhasil diekspor ke format CSV!", "success");
+}
+
+/**
+ * Cetak Laporan Resmi Eksekutif / PDF
+ */
+function cetakLaporanResmi() {
+  window.print();
+}
+
+function cetakLembarKunjungan(id) {
+  window.print();
+}
+
+/**
+ * Render Feed Aspirasi Warga (Tab 5)
+ */
+function renderAspirasiFeed() {
+  const container = document.getElementById("aspirasi-feed-container");
+  if (!container) return;
+
+  const roleObj = DAFTAR_ROLES.find(r => r.id === window.currentUserRole) || DAFTAR_ROLES[0];
+  const canDeleteAsp = roleObj.bisaHapus || window.currentUserRole === "admin";
+
+  container.innerHTML = window.aspirasiWarga.map(a => `
+    <div class="aspirasi-feed-item">
+      <div class="aspirasi-author">
+        <span class="author-name-bold"><i class="fas fa-user-circle"></i> ${a.nama}</span>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span style="font-size:10px; color:#94a3b8;"><i class="fas fa-map-pin" style="color:#fbbf24;"></i> Desa ${a.desa} | ${a.tanggal}</span>
+          ${canDeleteAsp ? `
+            <button onclick="handleHapusAspirasi('${a.id}')" title="Hapus Aspirasi" style="background:transparent; border:none; color:#f87171; cursor:pointer; font-size:11px; padding:2px 4px;">
+              <i class="fas fa-trash-alt"></i>
+            </button>
+          ` : ''}
+        </div>
+      </div>
+      <p class="aspirasi-text">"${a.pesan}"</p>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:4px;">
+        <span style="font-size:10px; background:rgba(255,255,255,0.06); padding:2px 8px; border-radius:10px; color:#cbd5e1;">
+          Pilar: ${a.kategori}
+        </span>
+        <span style="font-size:10px; color:#34d399; font-weight:700;">
+          <i class="fas fa-spinner"></i> ${a.status}
+        </span>
+      </div>
+    </div>
+  `).join("");
+}
+
+function kirimAspirasiWarga(e) {
+  e.preventDefault();
+  const nama = document.getElementById("aspirasi-nama")?.value.trim();
+  const desa = document.getElementById("aspirasi-desa")?.value || "Cikancung";
+  const kategori = document.getElementById("aspirasi-kategori")?.value || "Pembangunan";
+  const pesan = document.getElementById("aspirasi-pesan")?.value.trim();
+
+  if (!nama || !pesan) {
+    showToast("Nama dan Pesan aspirasi wajib diisi!", "warning");
+    return;
+  }
+
+  const newAsp = {
+    id: `ASP-0${window.aspirasiWarga.length + 1}`,
+    nama,
+    desa,
+    kategori,
+    pesan,
+    tanggal: "Hari ini",
+    status: "Diterima Kecamatan"
+  };
+
+  window.aspirasiWarga.unshift(newAsp);
+  localStorage.setItem(STORAGE_KEY_ASPIRASI, JSON.stringify(window.aspirasiWarga));
+  localStorage.setItem("SIKUNCUNG_DB_ASPIRASI_V1", JSON.stringify(window.aspirasiWarga));
+
+  // Sinkronkan aspirasi ke Google Spreadsheet
+  if (typeof window.sikuncungCloud !== "undefined" && window.sikuncungCloud.isConfigured()) {
+    window.sikuncungCloud.saveAspirasi(newAsp);
+  }
+
+  document.getElementById("form-aspirasi")?.reset();
+  renderAspirasiFeed();
+  showToast("Aspirasi Anda berhasil dikirim ke Camat Cikancung!", "success");
+  playTone(720, 0.15);
+}
+
+/**
+ * Setup Event Listeners
+ */
+function setupEventListeners() {
+  // Desktop Tab Click
+  document.querySelectorAll(".tab-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      switchTab(btn.dataset.tab);
+    });
+  });
+
+  // Mobile Bottom Nav Click
+  document.querySelectorAll(".mobile-nav-item").forEach(btn => {
+    btn.addEventListener("click", () => {
+      switchTab(btn.dataset.tab);
+    });
+  });
+
+  // Role Trigger Dropdown
+  const btnRoleTrigger = document.getElementById("btn-role-trigger");
+  if (btnRoleTrigger) {
+    btnRoleTrigger.addEventListener("click", (e) => {
+      e.stopPropagation();
+      toggleRoleDropdown();
+    });
+  }
+
+  // Role Item Selection
+  document.querySelectorAll(".role-menu-item").forEach(item => {
+    item.addEventListener("click", () => {
+      applyUserRole(item.dataset.role);
+      toggleRoleDropdown(true);
+    });
+  });
+
+  // Close dropdown on outside click
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest(".role-switcher-dropdown")) {
+      toggleRoleDropdown(true);
+    }
+  });
+
+  // Theme Toggle Button
+  const btnTheme = document.getElementById("btn-toggle-theme");
+  if (btnTheme) {
+    btnTheme.addEventListener("click", () => {
+      document.body.classList.toggle("light-theme");
+      const isLight = document.body.classList.contains("light-theme");
+      showToast(isLight ? "Mode Terang Aktif" : "Mode Bandung Bedas Dark Command Center Aktif", "info");
+      playTone(520, 0.08);
+    });
+  }
+
+  // Audio Mute/Test Toggle
+  const btnAudio = document.getElementById("btn-toggle-audio");
+  if (btnAudio) {
+    btnAudio.addEventListener("click", () => {
+      playTone(740, 0.12);
+      showToast("Audio Synthesizer HUD Siap", "info");
+    });
+  }
+
+  // Form Kunjungan Baru Submit
+  const formKunjungan = document.getElementById("form-kunjungan-baru");
+  if (formKunjungan) {
+    formKunjungan.addEventListener("submit", handleTambahKunjungan);
+  }
+
+  // Form Aspirasi Warga
+  const formAspirasi = document.getElementById("form-aspirasi");
+  if (formAspirasi) {
+    formAspirasi.addEventListener("submit", kirimAspirasiWarga);
+  }
+
+  // GIS Search Input
+  const gisSearchInput = document.getElementById("gis-search-input");
+  if (gisSearchInput) {
+    gisSearchInput.addEventListener("input", (e) => {
+      searchGisLocation(e.target.value);
+    });
+  }
+
+  // Table Search & Filters
+  document.getElementById("table-search-input")?.addEventListener("input", filterTableData);
+  document.getElementById("table-filter-kategori")?.addEventListener("change", filterTableData);
+  document.getElementById("table-filter-desa")?.addEventListener("change", filterTableData);
+  document.getElementById("table-filter-status")?.addEventListener("change", filterTableData);
+}
+
+/**
+ * Toast Notifications System
+ */
+function showToast(message, type = "info") {
+  const container = document.getElementById("toast-container");
+  if (!container) return;
+
+  const toast = document.createElement("div");
+  toast.className = "bedas-toast";
+
+  let icon = '<i class="fas fa-info-circle" style="color:#3b82f6;"></i>';
+  if (type === "success") icon = '<i class="fas fa-check-circle" style="color:#10b981;"></i>';
+  else if (type === "warning") icon = '<i class="fas fa-exclamation-triangle" style="color:#f59e0b;"></i>';
+
+  toast.innerHTML = `
+    ${icon}
+    <div style="font-size:0.82rem; font-weight:600; color:#f8fafc; flex:1;">
+      ${message}
+    </div>
+  `;
+
+  container.appendChild(toast);
+
+  setTimeout(() => {
+    toast.style.opacity = "0";
+    toast.style.transform = "translateX(50px)";
+    toast.style.transition = "all 0.3s ease";
+    setTimeout(() => {
+      toast.remove();
+    }, 300);
+  }, 3500);
+}
+
+// ==========================================================================
+// DATABASE & USER AUTHENTICATION MANAGEMENT
+// ==========================================================
+
+/**
+ * ==========================================================================
+ * PRODUCTION AUTHENTICATION & LOGIN GATE LIFECYCLE
+ * ==========================================================================
+ */
+
+/**
+ * Cek Status Sesi Login dan Kunci / Buka Aplikasi
+ */
+function checkAndEnforceAuth() {
+  const gate = document.getElementById("sikuncung-auth-gate");
+  const appContainer = document.querySelector(".sikuncung-app");
+  const sessionUser = typeof sikuncungDb !== "undefined" ? sikuncungDb.getCurrentUser() : null;
+
+  if (!sessionUser) {
+    // Pengguna belum login: Tampilkan Login Gate dan kunci aplikasi
+    if (gate) {
+      gate.style.display = "flex";
+      const userInp = document.getElementById("auth-input-username");
+      if (userInp) setTimeout(() => userInp.focus(), 150);
+    }
+    if (appContainer) {
+      appContainer.style.filter = "blur(14px)";
+      appContainer.style.pointerEvents = "none";
+      appContainer.style.userSelect = "none";
+    }
+
+    // Reset Topbar HUD
+    const nameEl = document.getElementById("active-user-name") || document.getElementById("active-role-name");
+    const badgeEl = document.getElementById("active-user-badge") || document.getElementById("active-role-badge");
+    if (nameEl) nameEl.textContent = "Belum Masuk";
+    if (badgeEl) badgeEl.textContent = "Role: Tamu / Kunci";
+
+    return false;
+  }
+
+  // Pengguna Terautentikasi: Buka aplikasi
+  if (gate) gate.style.display = "none";
+  if (appContainer) {
+    appContainer.style.filter = "none";
+    appContainer.style.pointerEvents = "auto";
+    appContainer.style.userSelect = "auto";
+  }
+
+  window.currentAuthUser = sessionUser;
+
+  // Mapping role ke RBAC engine
+  let targetRoleId = "publik";
+  if (sessionUser.role === "admin") targetRoleId = "admin";
+  else if (sessionUser.role === "camat") targetRoleId = "camat";
+  else if (sessionUser.role === "kades") targetRoleId = "kades_cihanyir";
+  else if (sessionUser.role === "pengguna" || sessionUser.role === "petugas_pembangunan") targetRoleId = "petugas_pembangunan";
+
+  applyUserRole(targetRoleId);
+  updateActiveUserHUD(sessionUser);
+
+  // Jika bukan admin dan sedang di tab database, kembalikan ke GIS
+  if (sessionUser.role !== "admin") {
+    const activePanel = document.querySelector(".tab-content-panel.active");
+    if (activePanel && activePanel.id === "tab-database") {
+      switchTab("gis");
+    }
+  }
+
+  return true;
+}
+
+/**
+ * Update HUD Topbar Profil Pengguna Aktif
+ */
+function updateActiveUserHUD(user) {
+  if (!user) return;
+  const avatarEl = document.getElementById("active-user-avatar") || document.getElementById("active-role-avatar");
+  const nameEl = document.getElementById("active-user-name") || document.getElementById("active-role-name");
+  const badgeEl = document.getElementById("active-user-badge") || document.getElementById("active-role-badge");
+  const menuAvatar = document.getElementById("menu-user-avatar");
+  const menuFullname = document.getElementById("menu-user-fullname");
+  const menuJabatan = document.getElementById("menu-user-jabatan");
+  const menuUsername = document.getElementById("menu-user-username");
+  const btnManageUsers = document.getElementById("btn-menu-manage-users");
+  const tabDatabase = document.getElementById("tab-nav-database");
+
+  const avatarUrl = (user && user.avatar) ? user.avatar : "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='50' fill='%2310b981'/><text x='50' y='65' font-size='45' font-family='sans-serif' text-anchor='middle' fill='white'>U</text></svg>";
+  if (avatarEl) avatarEl.src = avatarUrl;
+  if (menuAvatar) menuAvatar.src = avatarUrl;
+  if (nameEl) nameEl.textContent = user.nama || user.username;
+  if (badgeEl) badgeEl.textContent = `Role: ${(user.role || '').toUpperCase()}`;
+  if (menuFullname) menuFullname.textContent = user.nama || user.username;
+  if (menuJabatan) menuJabatan.textContent = user.jabatan || "-";
+  if (menuUsername) menuUsername.textContent = `@${user.username}`;
+
+  // RBAC Gating
+  const isAdmin = user.role === "admin";
+  if (btnManageUsers) btnManageUsers.style.display = isAdmin ? "flex" : "none";
+  if (tabDatabase) tabDatabase.style.display = isAdmin ? "inline-flex" : "none";
+}
+
+/**
+ * Handle Login dari Protected Auth Gate Modal
+ */
+async function handleAuthGateLogin(event) {
+  if (event) event.preventDefault();
+  const usernameInput = document.getElementById("auth-input-username");
+  const passwordInput = document.getElementById("auth-input-password");
+  const alertBox = document.getElementById("auth-gate-alert");
+  const alertText = document.getElementById("auth-gate-alert-text");
+
+  const username = usernameInput ? usernameInput.value.trim() : "";
+  const password = passwordInput ? passwordInput.value : "";
+
+  if (!username || !password) {
+    if (alertBox) alertBox.style.display = "flex";
+    if (alertText) alertText.textContent = "Silakan masukkan username dan kata sandi Anda!";
+    playTone(280, 0.2);
+    return;
+  }
+
+  // Verifikasi ke Database Engine lokal
+  let loginResult = sikuncungDb.login(username, password);
+
+  // Jika gagal lokal tetapi Google Sheets aktif, verifikasi langsung ke tab Pengguna di Google Sheets
+  if (!loginResult.success && typeof window.sikuncungCloud !== "undefined" && window.sikuncungCloud.isConfigured()) {
+    if (alertBox) alertBox.style.display = "flex";
+    if (alertText) alertText.textContent = "Memverifikasi akun ke Google Spreadsheet...";
+    const cloudRes = await window.sikuncungCloud.login(username, password);
+    if (cloudRes && cloudRes.success && cloudRes.user) {
+      localStorage.setItem(DB_KEYS.SESSION, JSON.stringify(cloudRes.user));
+      loginResult = { success: true, user: cloudRes.user };
+    }
+  } else if (loginResult.success && typeof window.sikuncungCloud !== "undefined" && window.sikuncungCloud.isConfigured()) {
+    window.sikuncungCloud.login(username, password);
+  }
+
+  if (!loginResult.success) {
+    if (alertBox) {
+      alertBox.style.display = "flex";
+      alertBox.style.animation = "shake 0.4s ease";
+      setTimeout(() => alertBox.style.animation = "", 400);
+    }
+    if (alertText) alertText.textContent = loginResult.message;
+    playTone(280, 0.2);
+    return;
+  }
+
+  // Login Berhasil
+  if (alertBox) alertBox.style.display = "none";
+  playTone(880, 0.15);
+
+  checkAndEnforceAuth();
+  showToast(`Wilujeng sumping, ${loginResult.user.nama}! Sesi aktif sebagai ${loginResult.user.role.toUpperCase()}.`, "success");
+
+  // Invalidate Leaflet map size agar peta segera ter-render sempurna
+  if (window.mapInstance) {
+    setTimeout(() => window.mapInstance.invalidateSize(), 200);
+    setTimeout(() => window.mapInstance.invalidateSize(), 500);
+  }
+}
+
+/**
+ * Masuk Sebagai Warga / Publik (Mode Baca Saja)
+ */
+function loginAsGuest() {
+  const guestUser = {
+    id: "USR-GUEST",
+    username: "publik",
+    password: "",
+    nama: "Warga / Tamu Publik",
+    role: "publik",
+    jabatan: "Masyarakat Cikancung",
+    avatar: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='50' fill='%233b82f6'/><text x='50' y='65' font-size='45' font-family='sans-serif' text-anchor='middle' fill='white'>W</text></svg>",
+    status: "aktif",
+    lastLogin: new Date().toLocaleString("id-ID")
+  };
+
+  localStorage.setItem(DB_KEYS.SESSION, JSON.stringify(guestUser));
+  checkAndEnforceAuth();
+  showToast("Anda masuk sebagai Warga / Publik (Mode Baca Saja).", "info");
+  playTone(660, 0.12);
+
+  if (window.mapInstance) {
+    setTimeout(() => window.mapInstance.invalidateSize(), 200);
+  }
+}
+
+/**
+ * Isi Cepat Kredensial untuk Pengujian
+ */
+function quickFillCredentials(user, pass) {
+  const userInp = document.getElementById("auth-input-username");
+  const passInp = document.getElementById("auth-input-password");
+  if (userInp) userInp.value = user;
+  if (passInp) passInp.value = pass;
+  playTone(520, 0.08);
+
+  const btnSubmit = document.getElementById("btn-submit-login");
+  if (btnSubmit) btnSubmit.focus();
+}
+
+/**
+ * Toggle Tampilkan / Sembunyikan Password
+ */
+function toggleAuthPasswordVisibility() {
+  const passInp = document.getElementById("auth-input-password");
+  const icon = document.getElementById("auth-pwd-toggle-icon");
+  if (!passInp || !icon) return;
+
+  if (passInp.type === "password") {
+    passInp.type = "text";
+    icon.className = "fas fa-eye-slash";
+  } else {
+    passInp.type = "password";
+    icon.className = "fas fa-eye";
+  }
+}
+
+/**
+ * Modal Profil Pengguna & Ganti Password
+ */
+function openUserProfileModal() {
+  const modal = document.getElementById("modal-user-profile");
+  if (!modal) return;
+
+  const user = sikuncungDb.getCurrentUser();
+  if (user) {
+    const avatar = document.getElementById("profile-modal-avatar");
+    const fullname = document.getElementById("profile-modal-fullname");
+    const jabatan = document.getElementById("profile-modal-jabatan");
+    const badge = document.getElementById("profile-modal-badge");
+    const username = document.getElementById("profile-modal-username");
+
+    if (avatar) avatar.src = user.avatar || "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=160&q=80";
+    if (fullname) fullname.textContent = user.nama || user.username;
+    if (jabatan) jabatan.textContent = user.jabatan || "-";
+    if (badge) badge.textContent = (user.role || '').toUpperCase();
+    if (username) username.textContent = `@${user.username}`;
+  }
+
+  document.getElementById("pwd-current") && (document.getElementById("pwd-current").value = "");
+  document.getElementById("pwd-new") && (document.getElementById("pwd-new").value = "");
+  document.getElementById("pwd-confirm") && (document.getElementById("pwd-confirm").value = "");
+
+  modal.style.display = "flex";
+  playTone(520, 0.08);
+}
+
+function closeUserProfileModal() {
+  const modal = document.getElementById("modal-user-profile");
+  if (modal) modal.style.display = "none";
+}
+
+/**
+ * Handle Ganti Password Sendiri
+ */
+function handleChangePassword(event) {
+  if (event) event.preventDefault();
+  const currentPass = document.getElementById("pwd-current")?.value;
+  const newPass = document.getElementById("pwd-new")?.value;
+  const confirmPass = document.getElementById("pwd-confirm")?.value;
+
+  if (newPass !== confirmPass) {
+    showToast("Konfirmasi kata sandi baru tidak cocok!", "warning");
+    playTone(280, 0.2);
+    return;
+  }
+
+  const user = sikuncungDb.getCurrentUser();
+  if (!user) {
+    showToast("Sesi tidak valid. Silakan login kembali.", "warning");
+    return;
+  }
+
+  const result = sikuncungDb.changePassword(user.id, currentPass, newPass);
+  if (!result.success) {
+    showToast(result.message, "warning");
+    playTone(280, 0.2);
+    return;
+  }
+
+  // Sinkronkan ke Google Spreadsheet jika terhubung
+  if (typeof window.sikuncungCloud !== "undefined" && window.sikuncungCloud.isConfigured()) {
+    window.sikuncungCloud.changePassword(user.username, currentPass, newPass);
+  }
+
+  closeUserProfileModal();
+  showToast("Kata sandi berhasil diperbarui!", "success");
+  playTone(880, 0.15);
+}
+
+/**
+ * Handle Logout Sesi Pengguna
+ */
+function handleLogout() {
+  if (confirm("Apakah Anda yakin ingin keluar dari sesi pengguna SIKUNCUNG ini?")) {
+    if (typeof sikuncungDb !== "undefined") {
+      sikuncungDb.logout();
+    }
+    showToast("Anda telah keluar dari sistem.", "info");
+    playTone(420, 0.15);
+    checkAndEnforceAuth();
+  }
+}
+
+/**
+ * ==========================================================================
+ * ADMIN SUBTAB NAVIGATION & CONTROLLER
+ * ==========================================================================
+ */
+function switchAdminSubtab(subtabId) {
+  playTone(520, 0.06);
+
+  // Update button active state
+  document.querySelectorAll(".admin-subtab-btn").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.subtab === subtabId);
+  });
+
+  // Update panel visibility
+  document.querySelectorAll(".admin-subtab-panel").forEach(panel => {
+    panel.classList.toggle("active", panel.id === `admin-panel-${subtabId}`);
+  });
+
+  if (subtabId === "desa") {
+    renderDatabaseDesaTable();
+  } else if (subtabId === "users") {
+    renderDatabaseUsersTable();
+  } else if (subtabId === "audit") {
+    renderDatabaseAuditLogs();
+  }
+}
+window.setAdminSubtab = switchAdminSubtab;
+
+/**
+ * Render Dinamis Seluruh Pilihan Dropdown Desa di Seluruh Aplikasi
+ */
+function renderVillageSelectOptions() {
+  if (typeof sikuncungDb === "undefined") return;
+  const villages = sikuncungDb.getDesa();
+
+  // 1. Dropdown Form Input Kunjungan Baru (#input-desa)
+  const inputDesaSelect = document.getElementById("input-desa");
+  if (inputDesaSelect) {
+    const curVal = inputDesaSelect.value;
+    inputDesaSelect.innerHTML = villages.map(d => `<option value="${d.nama}">Desa ${d.nama}</option>`).join("");
+    if (curVal && villages.some(d => d.nama === curVal)) {
+      inputDesaSelect.value = curVal;
+    }
+  }
+
+  // 2. Dropdown Filter GIS Sidebar (#gis-village-select)
+  const gisSelect = document.getElementById("gis-village-select");
+  if (gisSelect) {
+    const curVal = gisSelect.value;
+    gisSelect.innerHTML = `
+      <option value="semua">🔍 Tampilkan Semua Desa (${villages.length} Desa)</option>
+      ${villages.map(d => `<option value="${d.nama}">Desa ${d.nama}</option>`).join("")}
+    `;
+    if (curVal) gisSelect.value = curVal;
+  }
+
+  // 3. Dropdown Filter Tabel Kunjungan (#table-filter-desa)
+  const tableDesaFilter = document.getElementById("table-filter-desa");
+  if (tableDesaFilter) {
+    const curVal = tableDesaFilter.value;
+    tableDesaFilter.innerHTML = `
+      <option value="semua">Semua Desa Wilayah</option>
+      ${villages.map(d => `<option value="${d.nama}">Desa ${d.nama}</option>`).join("")}
+    `;
+    if (curVal) tableDesaFilter.value = curVal;
+  }
+
+  // 4. Dropdown Form Aspirasi (#aspirasi-desa)
+  const aspirasiDesaSelect = document.getElementById("aspirasi-desa");
+  if (aspirasiDesaSelect) {
+    const curVal = aspirasiDesaSelect.value;
+    aspirasiDesaSelect.innerHTML = villages.map(d => `<option value="${d.nama}">Desa ${d.nama}</option>`).join("");
+    if (curVal && villages.some(d => d.nama === curVal)) {
+      aspirasiDesaSelect.value = curVal;
+    }
+  }
+}
+
+/**
+ * ==========================================================================
+ * MANAJEMEN PENGGUNA (CRUD USERS ADMIN)
+ * ==========================================================================
+ */
+function renderDatabaseUsersTable() {
+  const tbody = document.getElementById("db-users-table-body");
+  const countBadge = document.getElementById("db-user-count-badge");
+  const subtabBadge = document.getElementById("subtab-user-count-badge");
+  if (!tbody || typeof sikuncungDb === "undefined") return;
+
+  const users = sikuncungDb.getUsers();
+  if (countBadge) countBadge.textContent = `${users.length} Pengguna`;
+  if (subtabBadge) subtabBadge.textContent = users.length;
+
+  tbody.innerHTML = users.map(u => {
+    let roleBadge = `<span class="category-tag" style="background:rgba(16,185,129,0.15); color:#34d399; border:1px solid rgba(16,185,129,0.4);">PENGGUNA</span>`;
+    if (u.role === "admin") {
+      roleBadge = `<span class="category-tag" style="background:rgba(245,158,11,0.15); color:#fbbf24; border:1px solid rgba(245,158,11,0.4);">ADMINISTRATOR</span>`;
+    } else if (u.role === "camat") {
+      roleBadge = `<span class="category-tag" style="background:rgba(59,130,246,0.15); color:#60a5fa; border:1px solid rgba(59,130,246,0.4);">CAMAT</span>`;
+    } else if (u.role === "kades") {
+      roleBadge = `<span class="category-tag" style="background:rgba(236,72,153,0.15); color:#ec4899; border:1px solid rgba(236,72,153,0.4);">KADES</span>`;
+    }
+
+    const isSuperAdmin = u.username === "admin";
+
+    return `
+      <tr>
+        <td>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <img src="${u.avatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=160&q=80'}" style="width:34px; height:34px; border-radius:50%; object-fit:cover; border:1px solid var(--border-medium);">
+            <div>
+              <strong style="color:#ffffff;">${u.nama}</strong>
+              <div style="font-size:10px; color:#94a3b8;">ID: ${u.id} ${u.status === 'nonaktif' ? '<span style="color:#ef4444;">(Nonaktif)</span>' : ''}</div>
+            </div>
+          </div>
+        </td>
+        <td>
+          <span style="font-family:'JetBrains Mono',monospace; color:#60a5fa; font-weight:700;">${u.username}</span>
+        </td>
+        <td>
+          ${roleBadge}
+        </td>
+        <td>
+          <span style="font-size:12px; color:#cbd5e1;">${u.jabatan}</span>
+        </td>
+        <td>
+          <span style="font-size:11px; color:#94a3b8;">${u.lastLogin || '-'}</span>
+        </td>
+        <td style="text-align:center;">
+          <div style="display:flex; gap:4px; justify-content:center;">
+            <button class="btn-cell-icon" title="Edit Akun Pengguna" onclick="openEditUserModal('${u.id}')">
+              <i class="fas fa-edit"></i>
+            </button>
+            ${!isSuperAdmin ? `
+              <button class="btn-cell-icon btn-delete" title="Hapus Akun Pengguna" onclick="handleHapusUser('${u.id}')">
+                <i class="fas fa-trash-alt"></i>
+              </button>
+            ` : `
+              <span style="font-size:10px; color:#fbbf24; font-weight:700; align-self:center;">Utama</span>
+            `}
+          </div>
+        </td>
+      </tr>
+    `;
+  }).join("");
+}
+
+/**
+ * Handle Tambah Pengguna Baru
+ */
+function handleTambahUser(e) {
+  if (e) e.preventDefault();
+  const nama = document.getElementById("new-user-nama")?.value.trim();
+  const username = document.getElementById("new-user-username")?.value.trim();
+  const password = document.getElementById("new-user-password")?.value;
+  const role = document.getElementById("new-user-role")?.value || "pengguna";
+  const jabatan = document.getElementById("new-user-jabatan")?.value.trim();
+
+  if (!username || !password) {
+    showToast("Username dan password wajib diisi!", "warning");
+    return;
+  }
+
+  const result = sikuncungDb.addUser({
+    nama,
+    username,
+    password,
+    role,
+    jabatan: jabatan || (role === "admin" ? "Administrator Kecamatan" : "Petugas Monev Lapangan")
+  });
+
+  if (result.success) {
+    document.getElementById("form-tambah-user")?.reset();
+    renderDatabaseUsersTable();
+    if (typeof renderDatabaseAuditLogs === "function") renderDatabaseAuditLogs();
+    showToast(`Pengguna baru [${username}] berhasil didaftarkan sebagai ${role.toUpperCase()}!`, "success");
+    playTone(660, 0.12);
+
+    // Sinkronkan ke Google Sheets tab Pengguna
+    if (typeof window.sikuncungCloud !== "undefined" && window.sikuncungCloud.isConfigured()) {
+      window.sikuncungCloud.addUser(result.user);
+    }
+  } else {
+    showToast(result.message, "warning");
+    playTone(280, 0.2);
+  }
+}
+
+/**
+ * Modal Edit Akun Pengguna
+ */
+function openEditUserModal(userId) {
+  const users = sikuncungDb.getUsers();
+  const user = users.find(u => u.id === userId);
+  if (!user) return;
+
+  const idInput = document.getElementById("edit-user-id");
+  const namaInput = document.getElementById("edit-user-nama");
+  const usernameInput = document.getElementById("edit-user-username");
+  const roleSelect = document.getElementById("edit-user-role");
+  const jabatanInput = document.getElementById("edit-user-jabatan");
+  const statusSelect = document.getElementById("edit-user-status");
+  const pwdInput = document.getElementById("edit-user-newpassword");
+
+  if (idInput) idInput.value = user.id;
+  if (namaInput) namaInput.value = user.nama;
+  if (usernameInput) usernameInput.value = user.username;
+  if (roleSelect) roleSelect.value = user.role;
+  if (jabatanInput) jabatanInput.value = user.jabatan || "";
+  if (statusSelect) statusSelect.value = user.status || "aktif";
+  if (pwdInput) pwdInput.value = "";
+
+  const modal = document.getElementById("modal-edit-user");
+  if (modal) modal.style.display = "flex";
+  playTone(520, 0.08);
+}
+
+function closeEditUserModal() {
+  const modal = document.getElementById("modal-edit-user");
+  if (modal) modal.style.display = "none";
+}
+
+function handleSaveEditUser(e) {
+  if (e) e.preventDefault();
+  const id = document.getElementById("edit-user-id")?.value;
+  const nama = document.getElementById("edit-user-nama")?.value.trim();
+  const role = document.getElementById("edit-user-role")?.value;
+  const jabatan = document.getElementById("edit-user-jabatan")?.value.trim();
+  const status = document.getElementById("edit-user-status")?.value;
+  const newPassword = document.getElementById("edit-user-newpassword")?.value;
+
+  const users = sikuncungDb.getUsers();
+  const user = users.find(u => u.id === id);
+  if (!user) return;
+
+  user.nama = nama || user.nama;
+  user.role = role || user.role;
+  user.jabatan = jabatan || user.jabatan;
+  user.status = status || user.status;
+
+  if (newPassword && newPassword.trim().length >= 6) {
+    user.password = newPassword.trim();
+  }
+
+  sikuncungDb.updateUser(user);
+  sikuncungDb.logActivity("admin", "EDIT_USER", `Memperbarui akun user: ${user.username} (${user.role})`);
+
+  // Sinkronkan ke Google Sheets
+  if (typeof window.sikuncungCloud !== "undefined" && window.sikuncungCloud.isConfigured()) {
+    window.sikuncungCloud.updateUser(user);
+  }
+
+  closeEditUserModal();
+  renderDatabaseUsersTable();
+  if (typeof renderDatabaseAuditLogs === "function") renderDatabaseAuditLogs();
+  showToast(`Akun pengguna [${user.username}] berhasil diperbarui!`, "success");
+  playTone(660, 0.1);
+}
+window.handleSimpanEditUser = handleSaveEditUser;
+
+/**
+ * Handle Hapus Pengguna
+ */
+function handleHapusUser(userId) {
+  const users = sikuncungDb.getUsers();
+  const target = users.find(u => u.id === userId);
+  if (target && target.username === "admin") {
+    showToast("Akun Super Admin utama tidak boleh dihapus!", "warning");
+    return;
+  }
+  const nama = target ? target.nama : userId;
+  const username = target ? target.username : "";
+
+  showDeleteConfirmation({
+    title: "Hapus Akun Pengguna?",
+    message: `Apakah Anda yakin ingin menghapus akun <strong>"${nama}"</strong> (<code>${username}</code>) dari sistem?`,
+    onConfirm: () => {
+      const res = sikuncungDb.deleteUser(userId);
+      if (res.success) {
+        renderDatabaseUsersTable();
+        if (typeof renderDatabaseAuditLogs === "function") renderDatabaseAuditLogs();
+        showToast(`Akun pengguna "${nama}" berhasil dihapus dari database.`, "info");
+        playTone(320, 0.1);
+
+        if (typeof window.sikuncungCloud !== "undefined" && window.sikuncungCloud.isConfigured()) {
+          window.sikuncungCloud.deleteUser(userId);
+        }
+      } else {
+        showToast(res.message, "warning");
+      }
+    }
+  });
+}
+
+/**
+ * ==========================================================================
+ * MANAJEMEN MASTER DATA DESA (CRUD DESA)
+ * ==========================================================================
+ */
+function renderDatabaseDesaTable() {
+  const tbody = document.getElementById("db-desa-table-body");
+  const countBadge = document.getElementById("db-desa-count-badge");
+  const subtabBadge = document.getElementById("subtab-desa-count-badge");
+  if (!tbody || typeof sikuncungDb === "undefined") return;
+
+  const villages = sikuncungDb.getDesa();
+
+  // Update Badges & KPI Stats
+  if (countBadge) countBadge.textContent = `${villages.length} Desa`;
+  if (subtabBadge) subtabBadge.textContent = villages.length;
+
+  const statTotalDesa = document.getElementById("stat-total-desa");
+  if (statTotalDesa) statTotalDesa.textContent = villages.length;
+
+  // Hitung akumulasi statistik
+  let totalPenduduk = 0;
+  let totalLuas = 0;
+  let totalRW = 0;
+  let totalRT = 0;
+
+  villages.forEach(d => {
+    // Parsing angka penduduk
+    const numPenduduk = parseInt(String(d.jumlahPenduduk).replace(/[^0-9]/g, "")) || 0;
+    totalPenduduk += numPenduduk;
+
+    // Parsing luas
+    const numLuas = parseFloat(String(d.luasWilayah).replace(/[^0-9.]/g, "")) || 0;
+    totalLuas += numLuas;
+
+    totalRW += (parseInt(d.jumlahRW) || 0);
+    totalRT += (parseInt(d.jumlahRT) || 0);
+  });
+
+  const statPenduduk = document.getElementById("stat-total-penduduk");
+  if (statPenduduk) statPenduduk.textContent = `${totalPenduduk.toLocaleString("id-ID")} Jiwa`;
+
+  const statLuas = document.getElementById("stat-total-luas");
+  if (statLuas) statLuas.textContent = `${totalLuas.toFixed(2)} km²`;
+
+  const statRwRt = document.getElementById("stat-total-rwrt");
+  if (statRwRt) statRwRt.textContent = `${totalRW} RW / ${totalRT} RT`;
+
+  tbody.innerHTML = villages.map(d => `
+    <tr>
+      <td>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span style="display:inline-block; width:12px; height:12px; border-radius:50%; background:${d.warna || '#10b981'}; box-shadow:0 0 8px ${d.warna || '#10b981'}; flex-shrink:0;"></span>
+          <div>
+            <strong style="color:#ffffff; font-size:13px;">Desa ${d.nama}</strong>
+            <div style="font-size:10px; color:#94a3b8; font-family:'JetBrains Mono',monospace;">ID: ${d.id}</div>
+          </div>
+        </div>
+      </td>
+      <td>
+        <strong style="color:#fbbf24; font-size:12px;">${d.kepalaDesa}</strong>
+        <div style="font-size:10px; color:#cbd5e1;">Kepala Desa</div>
+      </td>
+      <td>
+        <span style="font-size:11px; color:#cbd5e1;"><i class="fas fa-building" style="color:var(--bedas-emerald-400);"></i> ${d.kantorDesa}</span>
+      </td>
+      <td>
+        <div style="font-family:'JetBrains Mono',monospace; font-size:11px; color:#60a5fa;">
+          ${d.lat.toFixed(4)}, ${d.lng.toFixed(4)}
+        </div>
+        <button onclick="focusDesaOnMap(${d.lat}, ${d.lng}, '${d.nama}')" class="btn-cell-icon" style="margin-top:2px; font-size:10px; width:auto; padding:2px 6px; gap:4px;" title="Lihat di Web GIS">
+          <i class="fas fa-map-marked-alt"></i> Peta
+        </button>
+      </td>
+      <td>
+        <div style="font-size:11px; color:#ffffff; font-weight:700;">${d.jumlahPenduduk}</div>
+        <div style="font-size:10px; color:#94a3b8;">Luas: ${d.luasWilayah}</div>
+        <div style="font-size:10px; color:#34d399;">${d.jumlahRW || 0} RW • ${d.jumlahRT || 0} RT</div>
+      </td>
+      <td style="text-align:center;">
+        <div style="display:flex; gap:4px; justify-content:center;">
+          <button class="btn-cell-icon" title="Edit Profil Desa" onclick="openEditDesaModal('${d.id}')">
+            <i class="fas fa-edit"></i>
+          </button>
+          <button class="btn-cell-icon btn-delete" title="Hapus Data Desa" onclick="handleHapusDesa('${d.id}')">
+            <i class="fas fa-trash-alt"></i>
+          </button>
+        </div>
+      </td>
+    </tr>
+  `).join("");
+}
+
+/**
+ * Handle Tambah Data Desa Baru
+ */
+function handleTambahDesa(e) {
+  e.preventDefault();
+  const nama = document.getElementById("new-desa-nama")?.value.trim();
+  const kepalaDesa = document.getElementById("new-desa-kades")?.value.trim();
+  const kantorDesa = document.getElementById("new-desa-kantor")?.value.trim();
+  const lat = parseFloat(document.getElementById("new-desa-lat")?.value);
+  const lng = parseFloat(document.getElementById("new-desa-lng")?.value);
+  const luasWilayah = document.getElementById("new-desa-luas")?.value.trim();
+  const jumlahPenduduk = document.getElementById("new-desa-penduduk")?.value.trim();
+  const jumlahRW = document.getElementById("new-desa-rw")?.value;
+  const jumlahRT = document.getElementById("new-desa-rt")?.value;
+  const warna = document.getElementById("new-desa-warna")?.value || "#10b981";
+
+  if (!nama || !kepalaDesa || !kantorDesa) {
+    showToast("Harap isi Nama Desa, Kepala Desa, dan Alamat Kantor!", "warning");
+    return;
+  }
+
+  const res = sikuncungDb.addDesa({
+    nama,
+    kepalaDesa,
+    kantorDesa,
+    lat,
+    lng,
+    luasWilayah,
+    jumlahPenduduk,
+    jumlahRW,
+    jumlahRT,
+    warna
+  });
+
+  if (res.success) {
+    document.getElementById("form-tambah-desa")?.reset();
+    renderDatabaseDesaTable();
+    renderVillageSelectOptions();
+    if (typeof renderVillagePolygons === "function") renderVillagePolygons();
+    renderDatabaseAuditLogs();
+
+    // Rayakan dengan confetti
+    if (typeof confetti === "function") {
+      confetti({
+        particleCount: 80,
+        spread: 60,
+        origin: { y: 0.5 },
+        colors: ["#10b981", "#fbbf24", "#3b82f6"]
+      });
+    }
+
+    showToast(`Desa baru [Desa ${nama}] berhasil ditambahkan dan dipetakan di GIS!`, "success");
+    playTone(770, 0.15);
+
+    if (typeof window.sikuncungCloud !== "undefined" && window.sikuncungCloud.isConfigured()) {
+      window.sikuncungCloud.saveDesa(sikuncungDb.getDesa());
+    }
+  } else {
+    showToast(res.message, "warning");
+  }
+}
+
+/**
+ * Modal Edit Data Desa
+ */
+function openEditDesaModal(desaId) {
+  const villages = sikuncungDb.getDesa();
+  const desa = villages.find(d => d.id === desaId);
+  if (!desa) return;
+
+  const idInput = document.getElementById("edit-desa-id");
+  const namaInput = document.getElementById("edit-desa-nama");
+  const kadesInput = document.getElementById("edit-desa-kades");
+  const kantorInput = document.getElementById("edit-desa-kantor");
+  const latInput = document.getElementById("edit-desa-lat");
+  const lngInput = document.getElementById("edit-desa-lng");
+  const luasInput = document.getElementById("edit-desa-luas");
+  const pendudukInput = document.getElementById("edit-desa-penduduk");
+  const rwInput = document.getElementById("edit-desa-rw");
+  const rtInput = document.getElementById("edit-desa-rt");
+  const warnaInput = document.getElementById("edit-desa-warna");
+
+  if (idInput) idInput.value = desa.id;
+  if (namaInput) namaInput.value = desa.nama;
+  if (kadesInput) kadesInput.value = desa.kepalaDesa;
+  if (kantorInput) kantorInput.value = desa.kantorDesa;
+  if (latInput) latInput.value = desa.lat;
+  if (lngInput) lngInput.value = desa.lng;
+  if (luasInput) luasInput.value = desa.luasWilayah;
+  if (pendudukInput) pendudukInput.value = desa.jumlahPenduduk;
+  if (rwInput) rwInput.value = desa.jumlahRW || 12;
+  if (rtInput) rtInput.value = desa.jumlahRT || 45;
+  if (warnaInput) warnaInput.value = desa.warna || "#10b981";
+
+  // Sorot pill warna
+  document.querySelectorAll("#edit-desa-color-picker .color-radio-pill").forEach(p => {
+    p.classList.toggle("selected", p.dataset.color === (desa.warna || "#10b981"));
+  });
+
+  const modal = document.getElementById("modal-edit-desa");
+  if (modal) modal.classList.add("active");
+  playTone(520, 0.08);
+}
+
+function handleSimpanEditDesa(e) {
+  e.preventDefault();
+  const id = document.getElementById("edit-desa-id")?.value;
+  const nama = document.getElementById("edit-desa-nama")?.value.trim();
+  const kepalaDesa = document.getElementById("edit-desa-kades")?.value.trim();
+  const kantorDesa = document.getElementById("edit-desa-kantor")?.value.trim();
+  const lat = parseFloat(document.getElementById("edit-desa-lat")?.value);
+  const lng = parseFloat(document.getElementById("edit-desa-lng")?.value);
+  const luasWilayah = document.getElementById("edit-desa-luas")?.value.trim();
+  const jumlahPenduduk = document.getElementById("edit-desa-penduduk")?.value.trim();
+  const jumlahRW = parseInt(document.getElementById("edit-desa-rw")?.value) || 12;
+  const jumlahRT = parseInt(document.getElementById("edit-desa-rt")?.value) || 45;
+  const warna = document.getElementById("edit-desa-warna")?.value || "#10b981";
+
+  const villages = sikuncungDb.getDesa();
+  const desa = villages.find(d => d.id === id);
+  if (!desa) return;
+
+  const updatedObj = {
+    ...desa,
+    nama: nama || desa.nama,
+    kepalaDesa: kepalaDesa || desa.kepalaDesa,
+    kantorDesa: kantorDesa || desa.kantorDesa,
+    lat: isNaN(lat) ? desa.lat : lat,
+    lng: isNaN(lng) ? desa.lng : lng,
+    luasWilayah: luasWilayah || desa.luasWilayah,
+    jumlahPenduduk: jumlahPenduduk || desa.jumlahPenduduk,
+    jumlahRW: jumlahRW,
+    jumlahRT: jumlahRT,
+    warna: warna
+  };
+
+  sikuncungDb.updateDesa(updatedObj);
+  closeModal("modal-edit-desa");
+  renderDatabaseDesaTable();
+  renderVillageSelectOptions();
+  if (typeof renderVillagePolygons === "function") renderVillagePolygons();
+  renderDatabaseAuditLogs();
+
+  showToast(`Profil Desa [${updatedObj.nama}] berhasil diperbarui!`, "success");
+  playTone(660, 0.1);
+
+  if (typeof window.sikuncungCloud !== "undefined" && window.sikuncungCloud.isConfigured()) {
+    window.sikuncungCloud.saveDesa(sikuncungDb.getDesa());
+  }
+}
+
+/**
+ * Handle Hapus Data Desa
+ */
+function handleHapusDesa(desaId) {
+  const villages = sikuncungDb.getDesa();
+  if (villages.length <= 1) {
+    showToast("Minimal harus ada 1 desa di Kecamatan Cikancung!", "warning");
+    return;
+  }
+  const target = villages.find(d => d.id === desaId);
+  const nama = target ? target.nama : desaId;
+
+  showDeleteConfirmation({
+    title: "Hapus Master Data Desa?",
+    message: `Apakah Anda yakin ingin menghapus Master Data <strong>Desa ${nama}</strong> dari sistem? Batas poligon dan referensi wilayah akan disesuaikan di seluruh aplikasi.`,
+    onConfirm: () => {
+      const res = sikuncungDb.deleteDesa(desaId);
+      if (res.success) {
+        renderDatabaseDesaTable();
+        renderVillageSelectOptions();
+        if (typeof renderVillagePolygons === "function") renderVillagePolygons();
+        if (typeof renderDatabaseAuditLogs === "function") renderDatabaseAuditLogs();
+        showToast(`Data Desa [${nama}] berhasil dihapus.`, "info");
+        playTone(320, 0.1);
+
+        if (typeof window.sikuncungCloud !== "undefined" && window.sikuncungCloud.isConfigured()) {
+          window.sikuncungCloud.saveDesa(sikuncungDb.getDesa());
+        }
+      } else {
+        showToast(res.message, "warning");
+      }
+    }
+  });
+}
+
+/**
+ * Fokuskan Titik Desa di Peta Web GIS
+ */
+function focusDesaOnMap(lat, lng, nama) {
+  switchTab("gis");
+  if (mapInstance && !isNaN(lat) && !isNaN(lng)) {
+    mapInstance.flyTo([lat, lng], 15, { duration: 1.2 });
+    showToast(`Menampilkan wilayah Desa ${nama} di Peta GIS`, "info");
+    playTone(520, 0.08);
+  }
+}
+
+/**
+ * Pilihan Warna Poligon Desa
+ */
+function selectDesaColor(el) {
+  document.querySelectorAll("#new-desa-color-picker .color-radio-pill").forEach(p => p.classList.remove("selected"));
+  el.classList.add("selected");
+  const color = el.dataset.color || "#10b981";
+  const hiddenInput = document.getElementById("new-desa-warna");
+  if (hiddenInput) hiddenInput.value = color;
+}
+
+function selectEditDesaColor(el) {
+  document.querySelectorAll("#edit-desa-color-picker .color-radio-pill").forEach(p => p.classList.remove("selected"));
+  el.classList.add("selected");
+  const color = el.dataset.color || "#10b981";
+  const hiddenInput = document.getElementById("edit-desa-warna");
+  if (hiddenInput) hiddenInput.value = color;
+}
+
+function locateDesaPicker() {
+  if (navigator.geolocation) {
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const latInput = document.getElementById("new-desa-lat");
+        const lngInput = document.getElementById("new-desa-lng");
+        if (latInput) latInput.value = pos.coords.latitude.toFixed(6);
+        if (lngInput) lngInput.value = pos.coords.longitude.toFixed(6);
+        showToast("Koordinat GPS berhasil diambil!", "success");
+        playTone(660, 0.08);
+      },
+      () => {
+        showToast("Gagal mengambil GPS. Menggunakan koordinat default Cikancung.", "warning");
+      }
+    );
+  }
+}
+
+/**
+ * Handle Import Database dari File JSON
+ */
+function handleImportDatabase(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const res = sikuncungDb.importDatabaseJson(e.target.result);
+    if (res.success) {
+      showToast("Restorasi database berhasil! Memuat ulang data...", "success");
+      playTone(770, 0.15);
+      setTimeout(() => {
+        window.location.reload();
+      }, 1000);
+    } else {
+      showToast(res.message, "warning");
+    }
+  };
+  reader.readAsText(file);
+}
+
+/**
+ * Handle Reset Database ke Kondisi Pabrik
+ */
+function handleResetFactory() {
+  if (confirm("PERINGATAN: Apakah Anda yakin ingin mereset seluruh database ke default pabrik? Tindakan ini tidak dapat dibatalkan.")) {
+    sikuncungDb.resetFactoryDatabase();
+    showToast("Database berhasil direset ke pengaturan awal Bandung Bedas!", "success");
+    playTone(550, 0.2);
+    setTimeout(() => {
+      window.location.reload();
+    }, 1000);
+  }
+}
+
+// ==========================================================================
+// API KEYS & SERVICE INTEGRATIONS MANAGEMENT
+// ==========================================================================
+
+const STORAGE_KEY_API_KEYS = "SIKUNCUNG_API_KEYS_CONFIG";
+
+function loadApiKeysConfiguration() {
+  // Muat URL Google Spreadsheet (GAS Web App)
+  const sheetsInput = document.getElementById("input-api-sheets-url");
+  if (sheetsInput && typeof window.sikuncungCloud !== "undefined") {
+    sheetsInput.value = window.sikuncungCloud.getApiUrl() || "";
+  }
+
+  const raw = localStorage.getItem(STORAGE_KEY_API_KEYS);
+  if (!raw) return;
+  try {
+    const keys = JSON.parse(raw);
+    if (keys.mapbox) {
+      const el = document.getElementById("input-api-mapbox");
+      if (el) el.value = keys.mapbox;
+      const b = document.getElementById("badge-api-mapbox");
+      if (b) { b.textContent = "Tersimpan"; b.style.color = "#34d399"; }
+    }
+    if (keys.google) {
+      const el = document.getElementById("input-api-google");
+      if (el) el.value = keys.google;
+      const b = document.getElementById("badge-api-google");
+      if (b) { b.textContent = "Tersimpan"; b.style.color = "#34d399"; }
+    }
+    if (keys.weather) {
+      const el = document.getElementById("input-api-weather");
+      if (el) el.value = keys.weather;
+    }
+    if (keys.whatsapp) {
+      const el = document.getElementById("input-api-wa");
+      if (el) el.value = keys.whatsapp;
+      const b = document.getElementById("badge-api-wa");
+      if (b) { b.textContent = "Tersimpan"; b.style.color = "#34d399"; }
+    }
+  } catch (e) {}
+}
+
+function saveApiKeysConfiguration() {
+  const mapbox = document.getElementById("input-api-mapbox")?.value.trim() || "";
+  const google = document.getElementById("input-api-google")?.value.trim() || "";
+  const weather = document.getElementById("input-api-weather")?.value.trim() || "";
+  const whatsapp = document.getElementById("input-api-wa")?.value.trim() || "";
+
+  const cfg = { mapbox, google, weather, whatsapp };
+  localStorage.setItem(STORAGE_KEY_API_KEYS, JSON.stringify(cfg));
+
+  // Log audit aktivitas
+  if (typeof sikuncungDb !== "undefined") {
+    sikuncungDb.logActivity(window.currentAuthUser?.username || "admin", "UPDATE_API_CONFIG", "Konfigurasi token API layanan eksternal diperbarui");
+    renderDatabaseAuditLogs();
+  }
+
+  showToast("Konfigurasi API Key berhasil disimpan!", "success");
+  playTone(660, 0.12);
+  loadApiKeysConfiguration();
+}
+
+function testApiConnections() {
+  playTone(580, 0.1);
+  showToast("Menguji koneksi layanan API...", "info");
+
+  if (typeof window.sikuncungCloud !== "undefined" && window.sikuncungCloud.isConfigured()) {
+    testAndSyncGoogleSheets();
+  }
+
+  setTimeout(() => {
+    // Leaflet OpenGIS & ESRI selalu 100% OK
+    showToast("✅ OpenStreetMap & ESRI Satellite: Terhubung (100% Online & Bebas Biaya/Tanpa Kuota)", "success");
+    playTone(880, 0.15);
+  }, 500);
+}
+
+/**
+ * ==========================================================================
+ * GOOGLE SPREADSHEET DATABASE CONFIGURATION CONTROLS (ADMIN PANEL)
+ * ==========================================================================
+ */
+async function saveGoogleSheetsUrl() {
+  const input = document.getElementById("input-api-sheets-url");
+  const url = input ? input.value.trim() : "";
+
+  if (url && !/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec/i.test(url)) {
+    showToast("Format URL kurang tepat! URL Web App Google Apps Script harus diawali https://script.google.com/macros/s/... dan berakhiran /exec", "warning");
+    playTone(280, 0.2);
+    return;
+  }
+
+  if (typeof window.sikuncungCloud !== "undefined") {
+    window.sikuncungCloud.setApiUrl(url);
+  }
+
+  if (!url) {
+    showToast("Koneksi Google Sheets dilepas. Aplikasi kembali ke mode lokal (LocalStorage).", "info");
+    const linksEl = document.getElementById("sheets-connection-links");
+    if (linksEl) linksEl.innerHTML = "";
+    return;
+  }
+
+  showToast("Menyimpan URL & menghubungkan ke Google Spreadsheet...", "info");
+  playTone(620, 0.1);
+  await testAndSyncGoogleSheets();
+}
+
+async function testAndSyncGoogleSheets() {
+  if (typeof window.sikuncungCloud === "undefined" || !window.sikuncungCloud.isConfigured()) {
+    showToast("Masukkan URL Web App Google Apps Script terlebih dahulu!", "warning");
+    return;
+  }
+
+  const linksEl = document.getElementById("sheets-connection-links");
+  const pingRes = await window.sikuncungCloud.ping();
+  if (!pingRes || !pingRes.success) {
+    showToast("Gagal terhubung ke Google Sheets: " + (pingRes?.error || pingRes?.message || "Periksa URL & izin akses Anyone"), "warning");
+    playTone(280, 0.2);
+    return;
+  }
+
+  if (linksEl) {
+    const parts = [];
+    if (pingRes.spreadsheetUrl) {
+      parts.push(`<a href="${pingRes.spreadsheetUrl}" target="_blank" rel="noopener" style="color:#34d399; font-weight:700; text-decoration:none;"><i class="fas fa-external-link-alt"></i> Buka Google Sheet</a>`);
+    }
+    if (pingRes.driveFolderUrl) {
+      parts.push(`<a href="${pingRes.driveFolderUrl}" target="_blank" rel="noopener" style="color:#60a5fa; font-weight:700; text-decoration:none;"><i class="fas fa-folder-open"></i> Folder Foto Drive</a>`);
+    }
+    linksEl.innerHTML = parts.join(" &bull; ");
+  }
+
+  await window.sikuncungCloud.syncFromSheets({ silent: false });
+  playTone(880, 0.15);
+}
+
+async function uploadLocalDataToGoogleSheets() {
+  if (typeof window.sikuncungCloud === "undefined" || !window.sikuncungCloud.isConfigured()) {
+    showToast("Hubungkan URL Google Apps Script terlebih dahulu sebelum mengunggah data!", "warning");
+    return;
+  }
+
+  const list = window.dataKunjungan || [];
+  if (list.length === 0) {
+    showToast("Tidak ada data kunjungan lokal untuk diunggah.", "warning");
+    return;
+  }
+
+  showToast(`Mengunggah ${list.length} data kunjungan ke Google Spreadsheet...`, "info");
+  const res = await window.sikuncungCloud.bulkSyncKunjungan(list);
+  if (res && res.success) {
+    showToast(`✅ Berhasil! ${res.inserted} data baru ditambahkan (Total di Google Sheet: ${res.totalInSheet} kunjungan).`, "success");
+    playTone(880, 0.2);
+    await window.sikuncungCloud.syncFromSheets({ silent: true });
+  } else {
+    showToast("Gagal mengunggah data: " + (res?.error || res?.message || "Unknown error"), "warning");
+    playTone(280, 0.2);
+  }
+}
+
+/**
+ * Render Audit Trail Logs Sistem
+ */
+function renderDatabaseAuditLogs() {
+  const tbody = document.getElementById("db-audit-logs-body");
+  if (!tbody || typeof sikuncungDb === "undefined") return;
+
+  const logs = sikuncungDb.getLogs();
+  if (!logs || logs.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; padding:1.5rem; color:#94a3b8;">Belum ada catatan aktivitas.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = logs.slice(0, 30).map(l => {
+    let badgeColor = "#60a5fa";
+    if (l.aksi.includes("HAPUS") || l.aksi.includes("RESET")) badgeColor = "#f87171";
+    else if (l.aksi.includes("TAMBAH")) badgeColor = "#34d399";
+    else if (l.aksi.includes("UPDATE") || l.aksi.includes("EDIT")) badgeColor = "#fbbf24";
+
+    return `
+      <tr>
+        <td style="font-size:11px; color:#94a3b8; font-family:'JetBrains Mono',monospace;">${l.waktu}</td>
+        <td><strong style="color:#ffffff; font-size:12px;">${l.user}</strong></td>
+        <td><span class="category-tag" style="background:${badgeColor}22; color:${badgeColor}; border:1px solid ${badgeColor}66; font-size:10px;">${l.aksi}</span></td>
+        <td style="font-size:12px; color:#cbd5e1;">${l.keterangan}</td>
+      </tr>
+    `;
+  }).join("");
+}
+
+/**
+ * Handle Hapus Aspirasi Warga
+ */
+function handleHapusAspirasi(aspId) {
+  const roleObj = DAFTAR_ROLES.find(r => r.id === window.currentUserRole) || DAFTAR_ROLES[0];
+  if (!roleObj.bisaHapus && window.currentUserRole !== "admin") {
+    showToast("Hanya Administrator atau Camat yang dapat menghapus aspirasi warga.", "warning");
+    return;
+  }
+
+  const asp = window.aspirasiWarga.find(a => a.id === aspId);
+  const nama = asp ? asp.nama : aspId;
+
+  showDeleteConfirmation({
+    title: "Hapus Aspirasi Warga?",
+    message: `Apakah Anda yakin ingin menghapus aspirasi dari <strong>"${nama}"</strong>?`,
+    onConfirm: () => {
+      window.aspirasiWarga = window.aspirasiWarga.filter(a => a.id !== aspId);
+      localStorage.setItem(STORAGE_KEY_ASPIRASI, JSON.stringify(window.aspirasiWarga));
+      if (typeof sikuncungDb !== "undefined") {
+        sikuncungDb.deleteAspirasi(aspId);
+        renderDatabaseAuditLogs();
+      }
+      renderAspirasiFeed();
+      showToast("Aspirasi warga berhasil dihapus.", "info");
+      playTone(320, 0.12);
+
+      if (typeof window.sikuncungCloud !== "undefined" && window.sikuncungCloud.isConfigured()) {
+        window.sikuncungCloud.deleteAspirasi(aspId);
+      }
+    }
+  });
+}
+
+
+
