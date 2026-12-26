@@ -9,6 +9,7 @@ const DB_KEYS = {
   USERS: "SIKUNCUNG_DB_USERS_V1",
   KUNJUNGAN: "SIKUNCUNG_DB_KUNJUNGAN_V1",
   DESA: "SIKUNCUNG_DB_DESA_V1",
+  PEJABAT: "SIKUNCUNG_DB_PEJABAT_V1",
   ASPIRASI: "SIKUNCUNG_DB_ASPIRASI_V1",
   LOGS: "SIKUNCUNG_DB_LOGS_V1",
   SESSION: "SIKUNCUNG_AUTH_SESSION_V1"
@@ -89,6 +90,12 @@ class SikuncungDatabase {
     if (!localStorage.getItem(DB_KEYS.DESA)) {
       const initialDesa = (typeof DAFTAR_DESA !== "undefined") ? DAFTAR_DESA : [];
       localStorage.setItem(DB_KEYS.DESA, JSON.stringify(initialDesa));
+    }
+
+    // 3b. Inisialisasi Profil Pejabat Struktural
+    if (!localStorage.getItem(DB_KEYS.PEJABAT)) {
+      const initialPejabat = (typeof PROFIL_PEJABAT_KECAMATAN !== "undefined") ? PROFIL_PEJABAT_KECAMATAN : [];
+      localStorage.setItem(DB_KEYS.PEJABAT, JSON.stringify(initialPejabat));
     }
 
     // 4. Inisialisasi Aspirasi
@@ -412,6 +419,79 @@ class SikuncungDatabase {
   }
 
   // ==========================================
+  // PEJABAT STRUKTURAL KECAMATAN CRUD
+  // ==========================================
+
+  getPejabat() {
+    try {
+      const stored = localStorage.getItem(DB_KEYS.PEJABAT);
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+      const initial = (typeof PROFIL_PEJABAT_KECAMATAN !== "undefined") ? PROFIL_PEJABAT_KECAMATAN : [];
+      localStorage.setItem(DB_KEYS.PEJABAT, JSON.stringify(initial));
+      return initial;
+    } catch (e) {
+      return (typeof PROFIL_PEJABAT_KECAMATAN !== "undefined") ? PROFIL_PEJABAT_KECAMATAN : [];
+    }
+  }
+
+  savePejabat(list) {
+    try {
+      localStorage.setItem(DB_KEYS.PEJABAT, JSON.stringify(list));
+      if (typeof PROFIL_PEJABAT_KECAMATAN !== "undefined") {
+        PROFIL_PEJABAT_KECAMATAN.length = 0;
+        PROFIL_PEJABAT_KECAMATAN.push(...list);
+      }
+      return true;
+    } catch (e) {
+      console.warn("Error saving pejabat:", e);
+      return false;
+    }
+  }
+
+  addPejabat(data) {
+    const list = this.getPejabat();
+    const newItem = {
+      id: data.id || `pejabat-${Date.now()}`,
+      level: parseFloat(data.level) || 3,
+      jabatan: (data.jabatan || "").trim() || "Pejabat Struktural",
+      nama: (data.nama || "").trim() || "Belum Diisi",
+      pangkat: (data.pangkat || "").trim(),
+      bidang: (data.bidang || "").trim() || "Kecamatan Cikancung",
+      warna: data.warna || "#10b981",
+      icon: data.icon || "fa-user-tie",
+      avatar: data.avatar || "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80",
+      tupoksi: (data.tupoksi || "").trim()
+    };
+    list.push(newItem);
+    this.savePejabat(list);
+    this.logActivity("admin", "TAMBAH_PEJABAT", `Menambahkan pejabat struktural: ${newItem.jabatan} (${newItem.nama})`);
+    return { success: true, pejabat: newItem };
+  }
+
+  updatePejabat(updated) {
+    let list = this.getPejabat();
+    list = list.map(p => String(p.id) === String(updated.id) ? { ...p, ...updated } : p);
+    this.savePejabat(list);
+    this.logActivity("admin", "UPDATE_PEJABAT", `Memperbarui profil pejabat: ${updated.jabatan} (${updated.nama})`);
+    return { success: true };
+  }
+
+  deletePejabat(pejabatId) {
+    let list = this.getPejabat();
+    if (list.length <= 1) {
+      return { success: false, message: "Minimal harus ada 1 data pejabat struktural!" };
+    }
+    const target = list.find(p => String(p.id) === String(pejabatId));
+    list = list.filter(p => String(p.id) !== String(pejabatId));
+    this.savePejabat(list);
+    this.logActivity("admin", "HAPUS_PEJABAT", `Menghapus pejabat struktural: ${target ? target.jabatan : pejabatId}`);
+    return { success: true };
+  }
+
+  // ==========================================
   // KUNJUNGAN CRUD
   // ==========================================
 
@@ -505,6 +585,7 @@ class SikuncungDatabase {
         users: this.getUsers(),
         kunjungan: this.getKunjungan(),
         desa: JSON.parse(localStorage.getItem(DB_KEYS.DESA) || "[]"),
+        pejabat: this.getPejabat(),
         aspirasi: JSON.parse(localStorage.getItem(DB_KEYS.ASPIRASI) || "[]"),
         logs: this.getLogs()
       }
@@ -534,6 +615,7 @@ class SikuncungDatabase {
       if (data.tables.users) localStorage.setItem(DB_KEYS.USERS, JSON.stringify(data.tables.users));
       if (data.tables.kunjungan) this.saveKunjungan(data.tables.kunjungan);
       if (data.tables.desa) localStorage.setItem(DB_KEYS.DESA, JSON.stringify(data.tables.desa));
+      if (data.tables.pejabat) this.savePejabat(data.tables.pejabat);
       if (data.tables.aspirasi) localStorage.setItem(DB_KEYS.ASPIRASI, JSON.stringify(data.tables.aspirasi));
 
       this.logActivity("admin", "IMPORT_DATABASE", "Restorasi database dari file JSON berhasil");

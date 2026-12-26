@@ -12,6 +12,7 @@ var CONFIG = {
   DRIVE_FOLDER_NAME: "SIKUNCUNG_DOKUMENTASI_KUNJUNGAN",
   SHEET_KUNJUNGAN: "Kunjungan",
   SHEET_DESA: "Master_Desa",
+  SHEET_PEJABAT: "Pejabat_Struktural",
   SHEET_ASPIRASI: "Aspirasi",
   SHEET_USERS: "Pengguna",
   SHEET_LOGS: "Audit_Logs"
@@ -87,6 +88,8 @@ function doPost(e) {
       result = apiBulkSyncKunjungan(body.data);
     } else if (action === 'saveDesa') {
       result = apiSaveDesa(body.data);
+    } else if (action === 'savePejabat') {
+      result = apiSavePejabat(body.data);
     } else if (action === 'saveAspirasi') {
       result = apiSaveAspirasi(body.data);
     } else if (action === 'updateAspirasiStatus') {
@@ -178,6 +181,7 @@ function setupSikuncungDatabaseAndDrive() {
   /*  3. Inisialisasi Tiap Sheet */
   initSheetKunjungan(ss);
   initSheetDesa(ss);
+  initSheetPejabat(ss);
   initSheetAspirasi(ss);
   initSheetUsers(ss);
   initSheetLogs(ss);
@@ -328,6 +332,14 @@ function initSheetDesa(ss) {
       ["tanjunglaya", "Tanjunglaya", "Cecep Suryana", "Jl. Raya Tanjunglaya No. 101", -6.9780, 107.8240, "3.10 km²", "13.200 Jiwa", 15, 56, "#2dd4bf", JSON.stringify([[-6.968,107.816],[-6.969,107.832],[-6.988,107.833],[-6.987,107.817],[-6.968,107.816]])]
     ];
     sheet.getRange(2, 1, defaultDesa.length, defaultDesa[0].length).setValues(defaultDesa);
+  }
+}
+
+function initSheetPejabat(ss) {
+  var sheet = ss.getSheetByName(CONFIG.SHEET_PEJABAT) || ss.insertSheet(CONFIG.SHEET_PEJABAT);
+  var headers = ["id", "level", "jabatan", "nama", "pangkat", "bidang", "warna", "icon", "avatar", "tupoksi"];
+  if (sheet.getLastRow() === 0) {
+    formatSheetHeader(sheet, headers);
   }
 }
 
@@ -490,10 +502,33 @@ function apiGetInitialData() {
       }
     }
 
+    /*  5b. Pejabat Struktural */
+    var sPejabat = ss.getSheetByName(CONFIG.SHEET_PEJABAT);
+    var pejabat = [];
+    if (sPejabat && sPejabat.getLastRow() > 1) {
+      var pData = sPejabat.getRange(2, 1, sPejabat.getLastRow() - 1, sPejabat.getLastColumn()).getValues();
+      for (var p = 0; p < pData.length; p++) {
+        var pRow = pData[p];
+        pejabat.push({
+          id: String(pRow[0] || ''),
+          level: parseFloat(pRow[1]) || 3,
+          jabatan: String(pRow[2] || ''),
+          nama: String(pRow[3] || ''),
+          pangkat: String(pRow[4] || ''),
+          bidang: String(pRow[5] || ''),
+          warna: String(pRow[6] || '#10b981'),
+          icon: String(pRow[7] || 'fa-user-tie'),
+          avatar: String(pRow[8] || ''),
+          tupoksi: String(pRow[9] || '')
+        });
+      }
+    }
+
     return {
       success: true,
       kunjungan: kunjungan,
       desa: desa,
+      pejabat: pejabat,
       aspirasi: aspirasi,
       users: users,
       logs: logs
@@ -700,6 +735,51 @@ function apiSaveDesa(desaList) {
     }
     apiLogActivity('admin', 'UPDATE_MASTER_DESA', 'Memperbarui master profil 9 Desa Cikancung');
     return { success: true };
+  } catch (err) {
+    return { success: false, error: err.toString() };
+  }
+}
+
+function apiSavePejabat(pejabatList) {
+  try {
+    if (!Array.isArray(pejabatList)) return { success: false, message: 'Format daftar pejabat tidak valid' };
+    var ss = getDatabaseSpreadsheet();
+    var sheet = ss.getSheetByName(CONFIG.SHEET_PEJABAT);
+    if (!sheet) {
+      initSheetPejabat(ss);
+      sheet = ss.getSheetByName(CONFIG.SHEET_PEJABAT);
+    }
+
+    if (sheet.getLastRow() > 1) {
+      sheet.deleteRows(2, sheet.getLastRow() - 1);
+    }
+
+    var rows = [];
+    for (var i = 0; i < pejabatList.length; i++) {
+      var p = pejabatList[i];
+      var avatarUrl = p.avatar || '';
+      if (typeof avatarUrl === 'string' && avatarUrl.startsWith('data:image')) {
+        avatarUrl = uploadPhotoToDrive(avatarUrl, 'pejabat_' + (p.id || i));
+      }
+      rows.push([
+        p.id || ('pejabat-' + i),
+        parseFloat(p.level) || 3,
+        p.jabatan || '',
+        p.nama || '',
+        p.pangkat || '',
+        p.bidang || '',
+        p.warna || '#10b981',
+        p.icon || 'fa-user-tie',
+        avatarUrl,
+        p.tupoksi || ''
+      ]);
+    }
+
+    if (rows.length > 0) {
+      sheet.getRange(2, 1, rows.length, rows[0].length).setValues(rows);
+    }
+    apiLogActivity('admin', 'UPDATE_PEJABAT', 'Memperbarui daftar ' + rows.length + ' Pejabat Struktural Kecamatan Cikancung');
+    return { success: true, count: rows.length };
   } catch (err) {
     return { success: false, error: err.toString() };
   }

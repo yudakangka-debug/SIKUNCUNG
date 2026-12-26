@@ -185,6 +185,7 @@
           <button class="tab-btn" data-tab="data" onclick="switchTab('data')">
             <i class="fas fa-table-list"></i>
             <span>Data Kunjungan</span>
+            <span class="tab-badge" id="nav-count-badge">20</span>
             <span class="tab-badge" id="nav-count-badge">0</span>
           </button>
           <button class="tab-btn" data-tab="input" onclick="switchTab('input')">
@@ -228,6 +229,7 @@
         </div>
         <div class="warga-banner-stats">
           <div class="warga-mini-stat">
+            <span class="num" id="warga-stat-kunjungan">22</span>
             <span class="num" id="warga-stat-kunjungan">0</span>
             <span class="lbl">Kegiatan 9 Desa</span>
           </div>
@@ -347,6 +349,7 @@
                 <i class="fas fa-map-pin" style="color:var(--bedas-emerald-400);"></i>
                 <span>Titik Kunjungan</span>
               </div>
+              <span id="gis-counter-badge" class="sidebar-count-badge">20 Titik</span>
               <span id="gis-counter-badge" class="sidebar-count-badge">0 Titik</span>
             </div>
 
@@ -399,6 +402,7 @@
             </div>
             <div class="hero-right-action">
               <div class="hero-stat-highlight">
+                <div class="big-num" id="hero-kunjungan-count">20</div>
                 <div class="big-num" id="hero-kunjungan-count">0</div>
                 <div class="stat-lbl">Total Agenda Terpantau</div>
               </div>
@@ -413,6 +417,7 @@
             <div class="kpi-card">
               <div class="kpi-content">
                 <span class="kpi-label">Total Kunjungan</span>
+                <span class="kpi-value" id="kpi-total-kunjungan">20</span>
                 <span class="kpi-value" id="kpi-total-kunjungan">0</span>
                 <span class="kpi-footer-sub"><i class="fas fa-check-double"></i> 9 Desa Terjangkau</span>
               </div>
@@ -424,6 +429,7 @@
             <div class="kpi-card kpi-gold">
               <div class="kpi-content">
                 <span class="kpi-label">Penyelesaian Monev</span>
+                <span class="kpi-value" id="kpi-persen-selesai">75%</span>
                 <span class="kpi-value" id="kpi-persen-selesai">0%</span>
                 <span class="kpi-footer-sub" style="color:var(--bedas-gold-400);"><i class="fas fa-spinner"></i> On
                   Progress Verifikasi</span>
@@ -436,6 +442,7 @@
             <div class="kpi-card kpi-blue">
               <div class="kpi-content">
                 <span class="kpi-label">Anggaran Terpantau</span>
+                <span class="kpi-value" id="kpi-total-anggaran">Rp 1.48 M</span>
                 <span class="kpi-value" id="kpi-total-anggaran">Rp 0 Jt</span>
                 <span class="kpi-footer-sub" style="color:#60a5fa;"><i class="fas fa-coins"></i> Alokasi DD & ADD
                   2026</span>
@@ -448,6 +455,7 @@
             <div class="kpi-card kpi-pink">
               <div class="kpi-content">
                 <span class="kpi-label">Kunjungan Bulan Ini</span>
+                <span class="kpi-value" id="kpi-bulan-ini">14</span>
                 <span class="kpi-value" id="kpi-bulan-ini">0</span>
                 <span class="kpi-footer-sub" style="color:#f472b6;"><i class="fas fa-calendar-check"></i> Periode
                   Oktober 2026</span>
@@ -1106,6 +1114,9 @@
                 <p>Kenali pejabat dan tugas pokok masing-masing bidang untuk memudahkan layanan dan koordinasi warga.
                 </p>
               </div>
+              <button type="button" id="btn-profil-tambah-pejabat" class="btn-primary-bedas" onclick="openTambahPejabatModal()" style="display:none; font-size:0.78rem; padding:0.45rem 0.9rem;">
+                <i class="fas fa-user-plus"></i> Tambah Pejabat
+              </button>
             </div>
 
             <div id="pejabat-cards-grid" class="pejabat-cards-grid">
@@ -1288,6 +1299,12 @@
               <span>Master Data Desa</span>
               <span class="tab-badge" id="subtab-desa-count-badge"
                 style="margin-left:4px; background:rgba(16,185,129,0.3); color:#34d399;">9</span>
+            </button>
+            <button class="admin-subtab-btn" data-subtab="pejabat" onclick="switchAdminSubtab('pejabat')">
+              <i class="fas fa-user-tie" style="color:#fbbf24;"></i>
+              <span>Pejabat Struktural</span>
+              <span class="tab-badge" id="subtab-pejabat-count-badge"
+                style="margin-left:4px; background:rgba(245,158,11,0.25); color:#fbbf24;">9</span>
             </button>
             <button class="admin-subtab-btn" data-subtab="api" onclick="switchAdminSubtab('api')">
               <i class="fas fa-key" style="color:var(--bedas-gold-400);"></i>
@@ -1575,6 +1592,48 @@
                 </form>
               </div>
 
+            </div>
+          </div>
+
+          <!-- ================================================================
+               PANEL 2B: MANAJEMEN PEJABAT STRUKTURAL & SOTK KECAMATAN
+               ================================================================ -->
+          <div id="admin-panel-pejabat" class="admin-subtab-panel">
+            <div class="data-table-wrapper">
+              <div class="table-toolbar-box" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem;">
+                <div>
+                  <div style="font-family:var(--font-heading); font-size:1rem; font-weight:700; color:#ffffff; display:flex; align-items:center; gap:0.5rem;">
+                    <i class="fas fa-user-tie" style="color:#fbbf24;"></i>
+                    <span>Kelola Profil Pejabat Struktural &amp; Struktur Organisasi (SOTK)</span>
+                  </div>
+                  <p style="font-size:0.74rem; color:#94a3b8; margin:3px 0 0 0;">
+                    Ubah nama, gelar, jabatan, pangkat, foto, tupoksi, maupun posisi bagan SOTK (Camat, Sekcam, Kasubbag Kesekretariatan, atau Kasi).
+                  </p>
+                </div>
+                <div style="display:flex; gap:0.5rem; align-items:center;">
+                  <span class="tab-badge" id="db-pejabat-count-badge">9 Pejabat</span>
+                  <button type="button" class="btn-primary-bedas" onclick="openTambahPejabatModal()" style="font-size:0.78rem; padding:0.45rem 0.9rem;">
+                    <i class="fas fa-plus-circle"></i> Tambah Pejabat
+                  </button>
+                </div>
+              </div>
+
+              <div class="table-responsive-container">
+                <table class="sikuncung-data-table">
+                  <thead>
+                    <tr>
+                      <th>Pejabat</th>
+                      <th>Jabatan &amp; Pangkat</th>
+                      <th>Posisi SOTK</th>
+                      <th>Bidang / Pilar</th>
+                      <th style="text-align:center;">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody id="db-pejabat-table-body">
+                    <!-- Rendered via JS -->
+                  </tbody>
+                </table>
+              </div>
             </div>
           </div>
 
@@ -1943,6 +2002,100 @@
       </section>
 
     </main>
+
+    <!-- ======================================================================
+         MODAL EDIT / TAMBAH PEJABAT STRUKTURAL (ADMINISTRATOR)
+         ====================================================================== -->
+    <div id="modal-edit-pejabat" class="modal-overlay">
+      <div class="modal-dialog-box" style="max-width:600px;">
+        <div class="modal-dialog-header">
+          <div class="modal-dialog-title">
+            <i class="fas fa-user-tie" style="color:#fbbf24;"></i>
+            <span id="modal-pejabat-title">Edit Pejabat Struktural</span>
+          </div>
+          <button class="btn-modal-close" onclick="closeModal('modal-edit-pejabat')">
+            <i class="fas fa-times"></i>
+          </button>
+        </div>
+        <form id="form-edit-pejabat" class="modal-dialog-body" onsubmit="handleSimpanPejabat(event)">
+          <input type="hidden" id="edit-pejabat-id">
+          <div style="display:flex; flex-direction:column; gap:0.85rem;">
+            <!-- Preview & Upload Foto Pejabat -->
+            <div style="display:flex; align-items:center; gap:1rem; padding:0.8rem; background:rgba(255,255,255,0.03); border:1px solid var(--border-subtle); border-radius:12px;">
+              <img id="edit-pejabat-avatar-preview" src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200&q=80" alt="Foto Pejabat" style="width:68px; height:68px; border-radius:50%; object-fit:cover; border:2px solid #34d399; flex-shrink:0;">
+              <div style="flex:1; display:flex; flex-direction:column; gap:0.45rem;">
+                <label class="form-label" style="margin:0;">Foto Pejabat (Upload dari HP/PC atau Tempel URL)</label>
+                <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+                  <button type="button" class="btn-table-action" onclick="document.getElementById('edit-pejabat-avatar-file').click()" style="font-size:0.75rem; color:#34d399; border-color:rgba(16,185,129,0.45);">
+                    <i class="fas fa-upload"></i> Upload Foto
+                  </button>
+                  <input type="file" id="edit-pejabat-avatar-file" accept="image/*" style="display:none;" onchange="handlePejabatPhotoUpload(event)">
+                  <input type="text" id="edit-pejabat-avatar-url" class="form-control-input" placeholder="Atau tempel URL foto https://..." style="flex:1; min-width:160px; font-size:0.76rem; padding:0.4rem 0.65rem;" oninput="if(this.value.trim()) document.getElementById('edit-pejabat-avatar-preview').src = this.value.trim()">
+                </div>
+              </div>
+            </div>
+
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:0.75rem;">
+              <div>
+                <label class="form-label">Nama Lengkap &amp; Gelar <span class="req">*</span></label>
+                <input type="text" id="edit-pejabat-nama" class="form-control-input" placeholder="Contoh: Dr. H. Aep Kurnia, M.Si" required>
+              </div>
+              <div>
+                <label class="form-label">Jabatan Struktural <span class="req">*</span></label>
+                <input type="text" id="edit-pejabat-jabatan" class="form-control-input" placeholder="Contoh: Kepala Seksi Trantibum" required>
+              </div>
+            </div>
+
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:0.75rem;">
+              <div>
+                <label class="form-label">Posisi di Bagan SOTK <span class="req">*</span></label>
+                <select id="edit-pejabat-level" class="form-control-select">
+                  <option value="1">Tingkat 1 — Camat (Puncak Pimpinan)</option>
+                  <option value="2">Cabang Kiri — Sekcam (Kesekretariatan)</option>
+                  <option value="2.5">Cabang Kiri — Kasubbag (Di bawah Sekcam)</option>
+                  <option value="3">Cabang Kanan — Kepala Seksi / Kasi (Direct ke Camat)</option>
+                </select>
+              </div>
+              <div>
+                <label class="form-label">Pangkat / Golongan / NIP</label>
+                <input type="text" id="edit-pejabat-pangkat" class="form-control-input" placeholder="Contoh: Pembina Tk. I (IV/b)">
+              </div>
+            </div>
+
+            <div style="display:grid; grid-template-columns: 2fr 1fr; gap:0.75rem;">
+              <div>
+                <label class="form-label">Bidang / Pilar</label>
+                <input type="text" id="edit-pejabat-bidang" class="form-control-input" placeholder="Contoh: Pilar Trantibum">
+              </div>
+              <div>
+                <label class="form-label">Warna Aksen</label>
+                <select id="edit-pejabat-warna" class="form-control-select">
+                  <option value="#fbbf24">Emas (Camat)</option>
+                  <option value="#10b981">Emerald (Sekcam / Pemberdayaan)</option>
+                  <option value="#34d399">Mint (Kasubbag)</option>
+                  <option value="#3b82f6">Biru (Pemerintahan)</option>
+                  <option value="#f59e0b">Oranye (Pembangunan)</option>
+                  <option value="#ec4899">Pink (Sosial Budaya)</option>
+                  <option value="#ef4444">Merah (Trantibum)</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label class="form-label">Ringkasan Tugas Pokok &amp; Fungsi (Tupoksi)</label>
+              <textarea id="edit-pejabat-tupoksi" rows="3" class="form-control-textarea" placeholder="Jelaskan secara singkat bidang pelayanan pejabat..."></textarea>
+            </div>
+
+            <div style="display:flex; justify-content:flex-end; gap:0.75rem; margin-top:0.5rem;">
+              <button type="button" class="btn-secondary" onclick="closeModal('modal-edit-pejabat')">Batal</button>
+              <button type="submit" class="btn-primary-bedas">
+                <i class="fas fa-save"></i> Simpan Profil Pejabat
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
 
     <!-- ======================================================================
          MODAL EDIT DATA KUNJUNGAN (UPDATE LANGSUNG KE GOOGLE SPREADSHEET)

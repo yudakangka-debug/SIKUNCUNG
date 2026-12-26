@@ -66,6 +66,7 @@
         else if (action === "deleteKunjungan") runner.apiDeleteKunjungan(payload.id);
         else if (action === "bulkSyncKunjungan") runner.apiBulkSyncKunjungan(payload.data);
         else if (action === "saveDesa") runner.apiSaveDesa(payload.data);
+        else if (action === "savePejabat") runner.apiSavePejabat(payload.data);
         else if (action === "saveAspirasi") runner.apiSaveAspirasi(payload.data);
         else if (action === "updateAspirasiStatus") runner.apiUpdateAspirasiStatus(payload.id, payload.status);
         else if (action === "deleteAspirasi") runner.apiDeleteAspirasi(payload.id);
@@ -252,6 +253,15 @@
         }
       }
 
+      // 2b. Profil Pejabat Struktural (jika tersedia di Google Sheets)
+      if (Array.isArray(res.pejabat) && res.pejabat.length > 0) {
+        if (typeof sikuncungDb !== "undefined" && typeof sikuncungDb.savePejabat === "function") {
+          sikuncungDb.savePejabat(res.pejabat);
+        } else {
+          localStorage.setItem("SIKUNCUNG_DB_PEJABAT_V1", JSON.stringify(res.pejabat));
+        }
+      }
+
       // 3. Aspirasi
       if (Array.isArray(res.aspirasi) && res.aspirasi.length > 0) {
         window.aspirasiWarga = res.aspirasi;
@@ -287,6 +297,7 @@
       if (typeof renderAspirasiFeed === "function") renderAspirasiFeed();
       if (typeof renderDatabaseUsersTable === "function") renderDatabaseUsersTable();
       if (typeof renderDatabaseDesaTable === "function") renderDatabaseDesaTable();
+      if (typeof renderDatabasePejabatTable === "function") renderDatabasePejabatTable();
       if (typeof renderVillageSelectOptions === "function") renderVillageSelectOptions();
       if (typeof renderDatabaseAuditLogs === "function") renderDatabaseAuditLogs();
       if (typeof renderProfilPejabatDanStruktur === "function") renderProfilPejabatDanStruktur();
@@ -427,6 +438,27 @@
     }
   }
 
+  async function savePejabat(pejabatList) {
+    if (!isConfigured()) return { success: false, offline: true };
+    updateCloudStatusPill("syncing", "SIMPAN PEJABAT...");
+    try {
+      const res = await callApi("savePejabat", { data: pejabatList }, "POST");
+      if (res && res.success) {
+        updateCloudStatusPill("connected", "SHEETS ONLINE");
+        if (typeof showToast === "function") {
+          showToast("✅ Profil Pejabat Struktural tersimpan di Google Spreadsheet!", "success");
+        }
+      } else {
+        updateCloudStatusPill("connected", "SHEETS ONLINE");
+      }
+      return res;
+    } catch (err) {
+      console.warn("[SIKUNCUNG Cloud] savePejabat error:", err);
+      updateCloudStatusPill("connected", "SHEETS ONLINE");
+      return { success: false, error: err.message };
+    }
+  }
+
   async function saveAspirasi(aspirasiData) {
     if (!isConfigured()) return { success: false, offline: true };
     updateCloudStatusPill("syncing", "KIRIM ASPIRASI...");
@@ -561,6 +593,7 @@
     deleteKunjungan,
     bulkSyncKunjungan,
     saveDesa,
+    savePejabat,
     saveAspirasi,
     updateAspirasiStatus,
     deleteAspirasi,

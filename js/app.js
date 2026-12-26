@@ -66,9 +66,10 @@ function startSikuncungApp() {
   // Render Feed Aspirasi Warga
   renderAspirasiFeed();
 
-  // Render Tabel Database Users, Master Desa, & Logs
+  // Render Tabel Database Users, Master Desa, Pejabat, & Logs
   renderDatabaseUsersTable();
   renderDatabaseDesaTable();
+  renderDatabasePejabatTable();
   renderVillageSelectOptions();
   renderDatabaseAuditLogs();
   renderProfilPejabatDanStruktur();
@@ -411,8 +412,9 @@ function applyWargaAndPengaduanMode() {
     }
   }
 
-  // Render ulang tabel data kunjungan & feed pengaduan agar tombol aksi sesuai hak akses role terbaru
+  // Render ulang tabel data kunjungan, profil pejabat, & feed pengaduan agar tombol aksi sesuai hak akses role terbaru
   renderDataTable();
+  renderProfilPejabatDanStruktur();
   renderAspirasiFeed();
 
   // Sinkronkan posisi glider navigasi setelah tab tampil/tersembunyi sesuai role
@@ -1796,12 +1798,16 @@ function showToast(message, type = "info") {
  * Render Profil Pejabat & Bagan Struktur Organisasi Kecamatan Cikancung (Tab Profil)
  */
 function renderProfilPejabatDanStruktur() {
-  const pejabatList = (typeof PROFIL_PEJABAT_KECAMATAN !== "undefined" && Array.isArray(PROFIL_PEJABAT_KECAMATAN))
-    ? PROFIL_PEJABAT_KECAMATAN
-    : [];
+  const pejabatList = (typeof sikuncungDb !== "undefined" && typeof sikuncungDb.getPejabat === "function")
+    ? sikuncungDb.getPejabat()
+    : ((typeof PROFIL_PEJABAT_KECAMATAN !== "undefined" && Array.isArray(PROFIL_PEJABAT_KECAMATAN)) ? PROFIL_PEJABAT_KECAMATAN : []);
   const desaList = (typeof sikuncungDb !== "undefined")
     ? sikuncungDb.getDesa()
     : (typeof DAFTAR_DESA !== "undefined" ? DAFTAR_DESA : []);
+  const isAdmin = Boolean(window.currentAuthUser && window.currentAuthUser.role === "admin");
+
+  const btnTambahProfil = document.getElementById("btn-profil-tambah-pejabat");
+  if (btnTambahProfil) btnTambahProfil.style.display = isAdmin ? "inline-flex" : "none";
 
   // 1. Render Bagan Struktur Organisasi Visual
   const orgContainer = document.getElementById("org-chart-container");
@@ -1893,11 +1899,16 @@ function renderProfilPejabatDanStruktur() {
       <div class="pejabat-profile-card" style="border-top:3px solid ${p.warna};">
         <div class="pejabat-card-head">
           <img src="${p.avatar}" alt="${p.nama}" class="pejabat-card-avatar" style="border-color:${p.warna};">
-          <div class="pejabat-card-meta">
+          <div class="pejabat-card-meta" style="flex:1; min-width:0;">
             <h4>${p.nama}</h4>
             <div class="pejabat-card-jabatan" style="color:${p.warna};">${p.jabatan}</div>
             <div class="pejabat-card-pangkat">${p.pangkat || ""}</div>
           </div>
+          ${isAdmin ? `
+            <button type="button" class="btn-cell-icon" title="Edit Pejabat Struktural" onclick="openEditPejabatModal('${p.id}')" style="color:#fbbf24; flex-shrink:0;">
+              <i class="fas fa-pen-to-square"></i>
+            </button>
+          ` : ""}
         </div>
         <div>
           <span style="font-size:0.7rem; font-weight:700; padding:3px 9px; border-radius:999px; background:${p.warna}22; color:${p.warna}; border:1px solid ${p.warna}55; display:inline-flex; align-items:center; gap:5px;">
@@ -2287,6 +2298,8 @@ function switchAdminSubtab(subtabId) {
 
   if (subtabId === "desa") {
     renderDatabaseDesaTable();
+  } else if (subtabId === "pejabat") {
+    renderDatabasePejabatTable();
   } else if (subtabId === "users") {
     renderDatabaseUsersTable();
   } else if (subtabId === "audit") {
@@ -2294,6 +2307,203 @@ function switchAdminSubtab(subtabId) {
   } else if (subtabId === "security") {
     renderAdminCyberSecurityPanel();
   }
+}
+
+/**
+ * ==========================================================================
+ * MANAJEMEN PEJABAT STRUKTURAL & SOTK KECAMATAN (ADMIN CRUD)
+ * ==========================================================================
+ */
+function renderDatabasePejabatTable() {
+  const tbody = document.getElementById("db-pejabat-table-body");
+  const countBadge = document.getElementById("db-pejabat-count-badge");
+  const subtabBadge = document.getElementById("subtab-pejabat-count-badge");
+  if (!tbody || typeof sikuncungDb === "undefined") return;
+
+  const list = sikuncungDb.getPejabat();
+  if (countBadge) countBadge.textContent = `${list.length} Pejabat`;
+  if (subtabBadge) subtabBadge.textContent = list.length;
+
+  const levelLabels = {
+    "1": "Puncak — Camat",
+    "2": "Kesekretariatan — Sekcam",
+    "2.5": "Kesekretariatan — Kasubbag",
+    "3": "Direct Camat — Kepala Seksi (Kasi)"
+  };
+
+  tbody.innerHTML = list.map(p => `
+    <tr>
+      <td>
+        <div style="display:flex; align-items:center; gap:10px;">
+          <img src="${p.avatar}" alt="${p.nama}" style="width:38px; height:38px; border-radius:50%; object-fit:cover; border:2px solid ${p.warna || '#10b981'};">
+          <div>
+            <strong style="color:#ffffff; font-size:13px;">${p.nama}</strong>
+            <div style="font-size:10px; color:#94a3b8;">ID: ${p.id}</div>
+          </div>
+        </div>
+      </td>
+      <td>
+        <strong style="color:${p.warna || '#34d399'}; font-size:12px;">${p.jabatan}</strong>
+        <div style="font-size:10.5px; color:#cbd5e1;">${p.pangkat || "-"}</div>
+      </td>
+      <td>
+        <span style="font-size:11px; color:#e2e8f0;">${levelLabels[String(p.level)] || "Kepala Seksi (Kasi)"}</span>
+      </td>
+      <td>
+        <span class="category-tag" style="background:${p.warna}22; color:${p.warna}; border:1px solid ${p.warna}55; font-size:10.5px;">
+          ${p.bidang}
+        </span>
+      </td>
+      <td style="text-align:center;">
+        <div style="display:flex; gap:5px; justify-content:center;">
+          <button class="btn-cell-icon" title="Edit Pejabat" onclick="openEditPejabatModal('${p.id}')" style="color:#fbbf24;">
+            <i class="fas fa-pen-to-square"></i>
+          </button>
+          <button class="btn-cell-icon btn-delete" title="Hapus Pejabat" onclick="handleHapusPejabat('${p.id}')">
+            <i class="fas fa-trash-alt"></i>
+          </button>
+        </div>
+      </td>
+    </tr>
+  `).join("");
+}
+
+function openTambahPejabatModal() {
+  document.getElementById("modal-pejabat-title").textContent = "Tambah Pejabat Struktural Baru";
+  document.getElementById("edit-pejabat-id").value = "";
+  document.getElementById("edit-pejabat-nama").value = "";
+  document.getElementById("edit-pejabat-jabatan").value = "";
+  document.getElementById("edit-pejabat-level").value = "3";
+  document.getElementById("edit-pejabat-pangkat").value = "";
+  document.getElementById("edit-pejabat-bidang").value = "";
+  document.getElementById("edit-pejabat-warna").value = "#10b981";
+  document.getElementById("edit-pejabat-tupoksi").value = "";
+  const defaultImg = "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80";
+  document.getElementById("edit-pejabat-avatar-url").value = defaultImg;
+  document.getElementById("edit-pejabat-avatar-preview").src = defaultImg;
+
+  const modal = document.getElementById("modal-edit-pejabat");
+  if (modal) modal.classList.add("active");
+  playTone(540, 0.08);
+}
+
+function openEditPejabatModal(pejabatId) {
+  if (typeof sikuncungDb === "undefined") return;
+  const list = sikuncungDb.getPejabat();
+  const p = list.find(item => String(item.id) === String(pejabatId));
+  if (!p) return;
+
+  document.getElementById("modal-pejabat-title").textContent = `Edit Pejabat: ${p.jabatan}`;
+  document.getElementById("edit-pejabat-id").value = p.id;
+  document.getElementById("edit-pejabat-nama").value = p.nama || "";
+  document.getElementById("edit-pejabat-jabatan").value = p.jabatan || "";
+  document.getElementById("edit-pejabat-level").value = String(p.level || 3);
+  document.getElementById("edit-pejabat-pangkat").value = p.pangkat || "";
+  document.getElementById("edit-pejabat-bidang").value = p.bidang || "";
+  document.getElementById("edit-pejabat-warna").value = p.warna || "#10b981";
+  document.getElementById("edit-pejabat-tupoksi").value = p.tupoksi || "";
+  document.getElementById("edit-pejabat-avatar-url").value = p.avatar || "";
+  document.getElementById("edit-pejabat-avatar-preview").src = p.avatar || "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200&q=80";
+
+  const modal = document.getElementById("modal-edit-pejabat");
+  if (modal) modal.classList.add("active");
+  playTone(540, 0.08);
+}
+
+function handlePejabatPhotoUpload(event) {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const img = new Image();
+    img.onload = function() {
+      const MAX = 360;
+      let w = img.width;
+      let h = img.height;
+      if (w > h && w > MAX) { h = Math.round(h * (MAX / w)); w = MAX; }
+      else if (h >= w && h > MAX) { w = Math.round(w * (MAX / h)); h = MAX; }
+      const canvas = document.createElement("canvas");
+      canvas.width = w;
+      canvas.height = h;
+      canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+      const dataUrl = canvas.toDataURL("image/jpeg", 0.82);
+      document.getElementById("edit-pejabat-avatar-url").value = dataUrl;
+      document.getElementById("edit-pejabat-avatar-preview").src = dataUrl;
+      showToast("Foto pejabat berhasil dimuat & dioptimalkan!", "success");
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function handleSimpanPejabat(event) {
+  if (event) event.preventDefault();
+  const id = document.getElementById("edit-pejabat-id")?.value.trim();
+  const level = parseFloat(document.getElementById("edit-pejabat-level")?.value) || 3;
+  const nama = document.getElementById("edit-pejabat-nama")?.value.trim();
+  const jabatan = document.getElementById("edit-pejabat-jabatan")?.value.trim();
+  const pangkat = document.getElementById("edit-pejabat-pangkat")?.value.trim();
+  const bidang = document.getElementById("edit-pejabat-bidang")?.value.trim() || jabatan;
+  const warna = document.getElementById("edit-pejabat-warna")?.value || "#10b981";
+  const avatar = document.getElementById("edit-pejabat-avatar-url")?.value.trim();
+  const tupoksi = document.getElementById("edit-pejabat-tupoksi")?.value.trim();
+
+  if (!nama || !jabatan) {
+    showToast("Nama dan Jabatan Struktural wajib diisi!", "warning");
+    return;
+  }
+
+  let icon = "fa-user-tie";
+  if (level === 1) icon = "fa-crown";
+  else if (level === 2) icon = "fa-building-columns";
+  else if (level === 2.5) icon = "fa-folder-open";
+  else if (bidang.toLowerCase().includes("trantibum")) icon = "fa-shield-halved";
+  else if (bidang.toLowerCase().includes("pembangunan")) icon = "fa-hard-hat";
+  else if (bidang.toLowerCase().includes("pemberdayaan")) icon = "fa-seedling";
+  else if (bidang.toLowerCase().includes("sosial")) icon = "fa-users";
+  else if (bidang.toLowerCase().includes("pemerintahan")) icon = "fa-landmark";
+
+  if (id) {
+    sikuncungDb.updatePejabat({ id, level, nama, jabatan, pangkat, bidang, warna, icon, avatar, tupoksi });
+    showToast(`Profil [${jabatan}] berhasil diperbarui!`, "success");
+  } else {
+    sikuncungDb.addPejabat({ level, nama, jabatan, pangkat, bidang, warna, icon, avatar, tupoksi });
+    showToast(`Pejabat baru [${jabatan}] berhasil ditambahkan ke Struktur Organisasi!`, "success");
+  }
+
+  closeModal("modal-edit-pejabat");
+  renderDatabasePejabatTable();
+  renderProfilPejabatDanStruktur();
+  if (typeof renderDatabaseAuditLogs === "function") renderDatabaseAuditLogs();
+  playTone(760, 0.14);
+
+  if (typeof window.sikuncungCloud !== "undefined" && window.sikuncungCloud.isConfigured()) {
+    window.sikuncungCloud.savePejabat(sikuncungDb.getPejabat());
+  }
+}
+
+function handleHapusPejabat(pejabatId) {
+  const list = sikuncungDb.getPejabat();
+  const target = list.find(p => String(p.id) === String(pejabatId));
+  showDeleteConfirmation({
+    title: "Hapus Pejabat Struktural?",
+    message: `Apakah Anda yakin ingin menghapus <strong>${target ? target.jabatan + " (" + target.nama + ")" : pejabatId}</strong> dari Struktur Organisasi?`,
+    onConfirm: () => {
+      const res = sikuncungDb.deletePejabat(pejabatId);
+      if (res.success) {
+        renderDatabasePejabatTable();
+        renderProfilPejabatDanStruktur();
+        if (typeof renderDatabaseAuditLogs === "function") renderDatabaseAuditLogs();
+        showToast("Data pejabat struktural berhasil dihapus.", "info");
+        playTone(320, 0.12);
+        if (typeof window.sikuncungCloud !== "undefined" && window.sikuncungCloud.isConfigured()) {
+          window.sikuncungCloud.savePejabat(sikuncungDb.getPejabat());
+        }
+      } else {
+        showToast(res.message, "warning");
+      }
+    }
+  });
 }
 
 /**
