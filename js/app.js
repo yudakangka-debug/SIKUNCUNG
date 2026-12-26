@@ -415,6 +415,7 @@ function applyWargaAndPengaduanMode() {
   // Render ulang tabel data kunjungan, profil pejabat, & feed pengaduan agar tombol aksi sesuai hak akses role terbaru
   renderDataTable();
   renderProfilPejabatDanStruktur();
+  syncAspirasiDeleteConfigUI();
   renderAspirasiFeed();
 
   // Sinkronkan posisi glider navigasi setelah tab tampil/tersembunyi sesuai role
@@ -1437,6 +1438,241 @@ function cetakLembarKunjungan(id) {
 }
 
 /**
+ * ==========================================================================
+ * SKALA PRIORITAS, DETEKSI OTOMATIS URGENT, NOTIFIKASI & PENGATURAN HAPUS PENGADUAN
+ * ==========================================================================
+ */
+const STORAGE_KEY_ASP_DEL_CFG = "SIKUNCUNG_ASPIRASI_DELETE_CFG_V1";
+const URGENT_KEYWORDS = [
+  "darurat", "urgent", "segera", "banjir", "longsor", "kebakaran", "ambruk",
+  "roboh", "jebol", "meluap", "putus", "tumbang", "bahaya", "korban", "bencana",
+  "tawuran", "keributan", "listrik putus", "jalan putus", "rawan"
+];
+
+function getAspirasiDeleteConfig() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY_ASP_DEL_CFG);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return {
+        allowAdminDelete: parsed.allowAdminDelete !== false,
+        allowKasiDelete: Boolean(parsed.allowKasiDelete),
+        requireConfirm: parsed.requireConfirm !== false
+      };
+    }
+  } catch (e) {}
+  return { allowAdminDelete: true, allowKasiDelete: false, requireConfirm: true };
+}
+
+function saveAspirasiDeleteConfig() {
+  const cfg = {
+    allowAdminDelete: Boolean(document.getElementById("cfg-allow-admin-delete-asp")?.checked),
+    allowKasiDelete: Boolean(document.getElementById("cfg-allow-kasi-delete-asp")?.checked),
+    requireConfirm: Boolean(document.getElementById("cfg-confirm-delete-asp")?.checked)
+  };
+  localStorage.setItem(STORAGE_KEY_ASP_DEL_CFG, JSON.stringify(cfg));
+  renderAspirasiFeed();
+  showToast("Pengaturan hapus pengaduan diperbarui!", "success");
+  playTone(620, 0.08);
+}
+
+function syncAspirasiDeleteConfigUI() {
+  const bar = document.getElementById("aspirasi-admin-delete-bar");
+  const isAdmin = Boolean(window.currentAuthUser && window.currentAuthUser.role === "admin");
+  if (bar) bar.style.display = isAdmin ? "flex" : "none";
+
+  const cfg = getAspirasiDeleteConfig();
+  const cAdmin = document.getElementById("cfg-allow-admin-delete-asp");
+  const cKasi = document.getElementById("cfg-allow-kasi-delete-asp");
+  const cConf = document.getElementById("cfg-confirm-delete-asp");
+  if (cAdmin) cAdmin.checked = cfg.allowAdminDelete;
+  if (cKasi) cKasi.checked = cfg.allowKasiDelete;
+  if (cConf) cConf.checked = cfg.requireConfirm;
+}
+
+function canCurrentUserDeleteAspirasi() {
+  const cfg = getAspirasiDeleteConfig();
+  const authUser = window.currentAuthUser || (typeof sikuncungDb !== "undefined" ? sikuncungDb.getCurrentUser() : null);
+  if (!authUser || !authUser.role || authUser.role === "publik") return false;
+  if (authUser.role === "admin") return cfg.allowAdminDelete;
+  const mode = getPengaduanRoleMode();
+  if (mode === "kasi") return cfg.allowKasiDelete;
+  return false;
+}
+
+function detectUrgentKeyword(text) {
+  const lower = String(text || "").toLowerCase();
+  return URGENT_KEYWORDS.some(kw => lower.includes(kw));
+}
+
+function parseAspirasiPriority(item) {
+  const rawKat = String((item && item.kategori) || "Umum").trim();
+  const match = rawKat.match(/^\[(URGENT|TINGGI|SEDANG|BIASA)\]\s*(.*)$/i);
+  let priority = match ? match[1].toUpperCase() : "";
+  const cleanKategori = match ? (match[2] || "Umum").trim() : rawKat;
+
+  // Auto-detect urgent dari isi pesan jika belum diberi tag eksplisit
+  if (!priority) {
+    if (detectUrgentKeyword(item && item.pesan)) {
+      priority = "URGENT";
+    } else {
+      priority = "BIASA";
+    }
+  }
+
+  const metaMap = {
+    URGENT: { rank: 4, label: "URGENT / DARURAT", cssClass: "prio-urgent", cardClass: "priority-urgent", icon: "fa-triangle-exclamation" },
+    TINGGI: { rank: 3, label: "PRIORITAS TINGGI", cssClass: "prio-tinggi", cardClass: "priority-tinggi", icon: "fa-fire" },
+    SEDANG: { rank: 2, label: "PRIORITAS SEDANG", cssClass: "prio-sedang", cardClass: "", icon: "fa-bolt" },
+    BIASA:  { rank: 1, label: "BIASA", cssClass: "prio-biasa", cardClass: "", icon: "fa-circle-info" }
+  };
+
+  return {
+    priority,
+    cleanKategori,
+    ...(metaMap[priority] || metaMap.BIASA)
+  };
+}
+
+function playUrgentAlertTone() {
+  playTone(880, 0.14, "sawtooth");
+  setTimeout(() => playTone(660, 0.14, "sawtooth"), 160);
+  setTimeout(() => playTone(980, 0.2, "sawtooth"), 320);
+}
+
+function togglePengaduanNotifDropdown(eventOrForce) {
+  const menu = document.getElementById("pengaduan-notif-dropdown");
+  if (!menu) return;
+  if (typeof eventOrForce === "boolean") {
+    menu.classList.toggle("active", eventOrForce);
+    return;
+  }
+  if (eventOrForce && eventOrForce.stopPropagation) {
+    eventOrForce.stopPropagation();
+  }
+  menu.classList.toggle("active");
+  if (menu.classList.contains("active")) {
+    updatePengaduanNotifications(false);
+  }
+}
+
+function enableBrowserNotifPermission() {
+  if (!("Notification" in window)) {
+    showToast("Browser ini tidak mendukung notifikasi desktop.", "warning");
+    return;
+  }
+  Notification.requestPermission().then(perm => {
+    if (perm === "granted") {
+      showToast("✅ Notifikasi darurat pengaduan berhasil diaktifkan!", "success");
+      playTone(760, 0.12);
+    } else {
+      showToast("Izin notifikasi browser ditolak. Notifikasi dalam aplikasi tetap aktif.", "info");
+    }
+  });
+}
+
+function filterOnlyUrgentPengaduan() {
+  const sel = document.getElementById("aspirasi-filter-prioritas");
+  if (sel) sel.value = "URGENT";
+  renderAspirasiFeed();
+  showToast("Menampilkan khusus pengaduan prioritas URGENT / DARURAT.", "warning");
+}
+
+function updatePengaduanNotifications(triggerUrgentPopup = false) {
+  const list = window.aspirasiWarga || [];
+  const activeItems = list.filter(a => {
+    const st = parseAspirasiStatus(a.status).statusLabel.toLowerCase();
+    return st !== "selesai";
+  });
+  const urgentActive = activeItems.filter(a => parseAspirasiPriority(a).priority === "URGENT");
+
+  // 1. Update Lonceng Notifikasi Topbar
+  const bellBadge = document.getElementById("notif-bell-badge");
+  if (bellBadge) {
+    if (activeItems.length > 0) {
+      bellBadge.style.display = "inline-flex";
+      bellBadge.textContent = urgentActive.length > 0 ? `!${urgentActive.length}` : String(activeItems.length);
+      bellBadge.classList.toggle("is-urgent", urgentActive.length > 0);
+    } else {
+      bellBadge.style.display = "none";
+      bellBadge.classList.remove("is-urgent");
+    }
+  }
+
+  // 2. Update Badge pada Tab Pengaduan
+  const navBadge = document.getElementById("nav-aspirasi-badge");
+  if (navBadge) {
+    if (activeItems.length > 0) {
+      navBadge.style.display = "inline-flex";
+      navBadge.textContent = urgentActive.length > 0 ? `${urgentActive.length} Urgent` : String(activeItems.length);
+    } else {
+      navBadge.style.display = "none";
+    }
+  }
+
+  // 3. Update Banner Peringatan Darurat di Tab Pengaduan
+  const urgentBar = document.getElementById("aspirasi-urgent-alert-bar");
+  const urgentTitle = document.getElementById("urgent-alert-title");
+  const urgentDesc = document.getElementById("urgent-alert-desc");
+  if (urgentBar) {
+    if (urgentActive.length > 0) {
+      urgentBar.style.display = "flex";
+      if (urgentTitle) {
+        urgentTitle.textContent = `🚨 ${urgentActive.length} PENGADUAN PRIORITAS URGENT / DARURAT MENUNGGU TINDAK LANJUT!`;
+      }
+      if (urgentDesc) {
+        const first = urgentActive[0];
+        urgentDesc.textContent = `Terbaru dari Desa ${first.desa} (${first.nama}): "${String(first.pesan || "").slice(0, 95)}${(first.pesan || "").length > 95 ? "..." : ""}"`;
+      }
+    } else {
+      urgentBar.style.display = "none";
+    }
+  }
+
+  // 4. Render Isi Dropdown Lonceng Notifikasi
+  const notifListEl = document.getElementById("pengaduan-notif-list");
+  if (notifListEl) {
+    const esc = typeof window.escapeHtml === "function" ? window.escapeHtml : (s) => String(s || "");
+    if (activeItems.length === 0) {
+      notifListEl.innerHTML = `<div style="text-align:center; padding:1rem; font-size:0.76rem; color:#94a3b8;">Tidak ada pengaduan aktif yang menunggu tindak lanjut.</div>`;
+    } else {
+      const sortedNotif = [...activeItems].sort((a, b) => parseAspirasiPriority(b).rank - parseAspirasiPriority(a).rank);
+      notifListEl.innerHTML = sortedNotif.slice(0, 8).map(a => {
+        const pr = parseAspirasiPriority(a);
+        const st = parseAspirasiStatus(a.status);
+        return `
+          <div class="notif-dropdown-item ${pr.priority === "URGENT" ? "is-urgent" : ""}" onclick="switchTab('aspirasi'); togglePengaduanNotifDropdown(false);">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:3px;">
+              <span class="priority-pill ${pr.cssClass}" style="font-size:9.5px; padding:1px 7px;">
+                <i class="fas ${pr.icon}"></i> ${pr.label}
+              </span>
+              <span style="font-size:10px; color:#94a3b8;">Desa ${esc(a.desa)}</span>
+            </div>
+            <div style="font-size:0.75rem; color:#f1f5f9; font-weight:600; line-height:1.35;">"${esc(String(a.pesan || "").slice(0, 72))}${String(a.pesan || "").length > 72 ? "..." : ""}"</div>
+            <div style="font-size:10px; color:#34d399; margin-top:3px;">${esc(a.nama)} &bull; ${esc(st.statusLabel)}</div>
+          </div>
+        `;
+      }).join("");
+    }
+  }
+
+  // 5. Picu Notifikasi Suara & Toast/Browser saat ada pengaduan URGENT baru
+  if (triggerUrgentPopup && urgentActive.length > 0) {
+    const latest = urgentActive[0];
+    playUrgentAlertTone();
+    showToast(`🚨 PENGADUAN URGENT dari Desa ${latest.desa} (${latest.nama}): "${String(latest.pesan || "").slice(0, 60)}..."`, "warning");
+    if ("Notification" in window && Notification.permission === "granted") {
+      try {
+        new Notification("🚨 PENGADUAN URGENT - SIKUNCUNG", {
+          body: `Desa ${latest.desa} (${latest.nama}): ${latest.pesan}`,
+          icon: "assets/img/favicon.png"
+        });
+      } catch (e) {}
+    }
+  }
+}
+
+/**
  * Parse status + catatan tindak lanjut Kasi yang tersimpan di kolom status Google Sheets
  */
 function parseAspirasiStatus(rawStatus) {
@@ -1452,26 +1688,31 @@ function parseAspirasiStatus(rawStatus) {
 }
 
 /**
- * Render Feed Pengaduan Warga (Tab 5) sesuai Role:
- * - Warga     : Lihat daftar + status + catatan tindak lanjut Kasi
- * - Perangkat : Hanya Melihat (monitoring murni)
- * - Kasi      : Ada panel Tindak Lanjut (ubah status + isi catatan tindak lanjut)
+ * Render Feed Pengaduan Warga (Tab 5) dengan Skala Prioritas, Notif Urgent & Pengaturan Hapus
  */
 function renderAspirasiFeed() {
   const container = document.getElementById("aspirasi-feed-container");
   if (!container) return;
 
   updateWargaSimpleStats();
+  syncAspirasiDeleteConfigUI();
+  updatePengaduanNotifications(false);
 
   const mode = getPengaduanRoleMode();
+  const canDelete = canCurrentUserDeleteAspirasi();
+  const filterPrio = document.getElementById("aspirasi-filter-prioritas")?.value || "semua";
   const filterPilar = document.getElementById("aspirasi-filter-pilar")?.value || "semua";
   const filterStatus = document.getElementById("aspirasi-filter-status")?.value || "semua";
 
-  const list = (window.aspirasiWarga || []).filter(a => {
+  const filtered = (window.aspirasiWarga || []).filter(a => {
     const parsed = parseAspirasiStatus(a.status);
+    const pr = parseAspirasiPriority(a);
     const stLower = parsed.statusLabel.toLowerCase();
 
-    if (filterPilar !== "semua" && String(a.kategori || "").toLowerCase() !== filterPilar.toLowerCase()) {
+    if (filterPrio !== "semua" && pr.priority !== filterPrio) {
+      return false;
+    }
+    if (filterPilar !== "semua" && pr.cleanKategori.toLowerCase() !== filterPilar.toLowerCase()) {
       return false;
     }
     if (filterStatus === "belum") {
@@ -1480,6 +1721,14 @@ function renderAspirasiFeed() {
       if (stLower !== filterStatus.toLowerCase()) return false;
     }
     return true;
+  });
+
+  // Urutkan otomatis: Pengaduan belum selesai prioritas tertinggi (URGENT) selalu di paling atas!
+  const list = [...filtered].sort((a, b) => {
+    const stA = parseAspirasiStatus(a.status).statusLabel.toLowerCase() === "selesai" ? 0 : 1;
+    const stB = parseAspirasiStatus(b.status).statusLabel.toLowerCase() === "selesai" ? 0 : 1;
+    if (stB !== stA) return stB - stA;
+    return parseAspirasiPriority(b).rank - parseAspirasiPriority(a).rank;
   });
 
   if (list.length === 0) {
@@ -1496,6 +1745,7 @@ function renderAspirasiFeed() {
 
   container.innerHTML = list.map(a => {
     const parsed = parseAspirasiStatus(a.status);
+    const pr = parseAspirasiPriority(a);
     const stLower = parsed.statusLabel.toLowerCase();
 
     let statusColor = "#fbbf24";
@@ -1515,7 +1765,7 @@ function renderAspirasiFeed() {
     const safeDesa = esc(a.desa);
     const safeTanggal = esc(a.tanggal);
     const safePesan = esc(a.pesan);
-    const safeKategori = esc(a.kategori);
+    const safeKategori = esc(pr.cleanKategori);
     const safeStatusLabel = esc(parsed.statusLabel);
     const safeNoteDisplay = esc(parsed.catatanKasi);
     const safeNoteInput = esc(parsed.catatanKasi);
@@ -1524,12 +1774,24 @@ function renderAspirasiFeed() {
       ? "Selesai"
       : (stLower === "ditindaklanjuti" ? "Ditindaklanjuti" : "Menunggu Monev");
 
+    const cardPriorityClass = stLower === "selesai" ? "" : pr.cardClass;
+
     return `
-      <div class="aspirasi-feed-item">
+      <div class="aspirasi-feed-item ${cardPriorityClass}">
         <div class="aspirasi-author">
-          <span class="author-name-bold"><i class="fas fa-user-circle"></i> ${safeNama}</span>
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span class="author-name-bold"><i class="fas fa-user-circle"></i> ${safeNama}</span>
+            <span class="priority-pill ${pr.cssClass}">
+              <i class="fas ${pr.icon}"></i> ${pr.label}
+            </span>
+          </div>
           <div style="display:flex; align-items:center; gap:8px;">
             <span style="font-size:10px; color:#94a3b8;"><i class="fas fa-map-pin" style="color:#fbbf24;"></i> Desa ${safeDesa} | ${safeTanggal}</span>
+            ${canDelete ? `
+              <button type="button" class="btn-cell-icon btn-delete" onclick="handleHapusAspirasi('${safeId}')" title="Hapus Pengaduan" style="width:26px; height:26px; font-size:11px;">
+                <i class="fas fa-trash-alt"></i>
+              </button>
+            ` : ""}
           </div>
         </div>
         <p class="aspirasi-text">"${safePesan}"</p>
@@ -1629,7 +1891,8 @@ function kirimAspirasiWarga(e) {
 
   const nama = document.getElementById("aspirasi-nama")?.value.trim();
   const desa = document.getElementById("aspirasi-desa")?.value || "Cikancung";
-  const kategori = document.getElementById("aspirasi-kategori")?.value || "Pembangunan";
+  const baseKategori = document.getElementById("aspirasi-kategori")?.value || "Pembangunan";
+  let prioritas = document.getElementById("aspirasi-prioritas")?.value || "BIASA";
   const pesan = document.getElementById("aspirasi-pesan")?.value.trim();
 
   if (!nama || !pesan) {
@@ -1637,11 +1900,28 @@ function kirimAspirasiWarga(e) {
     return;
   }
 
+  // Deteksi otomatis URGENT jika pesan mengandung kata kunci darurat
+  let autoEscalated = false;
+  if (prioritas !== "URGENT" && detectUrgentKeyword(pesan)) {
+    prioritas = "URGENT";
+    autoEscalated = true;
+  }
+
+  // Generate ID unik agar tidak bentrok setelah penghapusan
+  let maxAspNum = 0;
+  (window.aspirasiWarga || []).forEach(a => {
+    const m = String(a.id || "").match(/(\d+)$/);
+    if (m) {
+      const n = parseInt(m[1], 10);
+      if (!isNaN(n) && n > maxAspNum) maxAspNum = n;
+    }
+  });
+
   const newAsp = {
-    id: `ASP-${String((window.aspirasiWarga || []).length + 1).padStart(3, "0")}`,
+    id: `ASP-${String(maxAspNum + 1).padStart(3, "0")}`,
     nama,
     desa,
-    kategori,
+    kategori: `[${prioritas}] ${baseKategori}`,
     pesan,
     tanggal: new Date().toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" }),
     status: "Diterima Kecamatan"
@@ -1651,15 +1931,22 @@ function kirimAspirasiWarga(e) {
   localStorage.setItem(STORAGE_KEY_ASPIRASI, JSON.stringify(window.aspirasiWarga));
   localStorage.setItem("SIKUNCUNG_DB_ASPIRASI_V1", JSON.stringify(window.aspirasiWarga));
 
-  // Sinkronkan aspirasi ke Google Spreadsheet
+  // Sinkronkan aspirasi + prioritas ke Google Spreadsheet
   if (typeof window.sikuncungCloud !== "undefined" && window.sikuncungCloud.isConfigured()) {
     window.sikuncungCloud.saveAspirasi(newAsp);
   }
 
   document.getElementById("form-aspirasi")?.reset();
   renderAspirasiFeed();
-  showToast("Pengaduan Anda berhasil dikirim! Kasi terkait akan segera menindaklanjuti.", "success");
-  playTone(720, 0.15);
+  if (prioritas === "URGENT") {
+    updatePengaduanNotifications(true);
+    if (autoEscalated) {
+      showToast("🚨 Pengaduan otomatis ditandai URGENT / DARURAT dan langsung dikirim ke Kasi terkait!", "warning");
+    }
+  } else {
+    showToast(`Pengaduan [${prioritas}] Anda berhasil dikirim! Kasi terkait akan segera menindaklanjuti.`, "success");
+    playTone(720, 0.15);
+  }
 }
 
 /**
@@ -1699,8 +1986,11 @@ function setupEventListeners() {
 
   // Close dropdown on outside click
   document.addEventListener("click", (e) => {
-    if (!e.target.closest(".role-switcher-dropdown")) {
+    if (!e.target.closest(".role-switcher-dropdown") && !e.target.closest(".user-profile-hud-dropdown")) {
       toggleRoleDropdown(true);
+    }
+    if (!e.target.closest(".notif-bell-wrapper")) {
+      togglePengaduanNotifDropdown(false);
     }
   });
 
@@ -3363,35 +3653,81 @@ function renderDatabaseAuditLogs() {
 }
 
 /**
- * Handle Hapus Aspirasi Warga
+ * Handle Hapus Pengaduan Warga (Mengikuti Pengaturan Hapus Admin + Sync Google Spreadsheet)
  */
 function handleHapusAspirasi(aspId) {
-  const roleObj = DAFTAR_ROLES.find(r => r.id === window.currentUserRole) || DAFTAR_ROLES[0];
-  if (!roleObj.bisaHapus && window.currentUserRole !== "admin") {
-    showToast("Hanya Administrator atau Camat yang dapat menghapus aspirasi warga.", "warning");
+  if (!canCurrentUserDeleteAspirasi()) {
+    showToast("Hak hapus pengaduan saat ini nonaktif untuk role Anda (atur di Pengaturan Hapus Pengaduan Admin).", "warning");
     return;
   }
 
-  const asp = window.aspirasiWarga.find(a => a.id === aspId);
+  const cfg = getAspirasiDeleteConfig();
+  const asp = (window.aspirasiWarga || []).find(a => String(a.id) === String(aspId));
   const nama = asp ? asp.nama : aspId;
 
-  showDeleteConfirmation({
-    title: "Hapus Aspirasi Warga?",
-    message: `Apakah Anda yakin ingin menghapus aspirasi dari <strong>"${nama}"</strong>?`,
-    onConfirm: () => {
-      window.aspirasiWarga = window.aspirasiWarga.filter(a => a.id !== aspId);
-      localStorage.setItem(STORAGE_KEY_ASPIRASI, JSON.stringify(window.aspirasiWarga));
-      if (typeof sikuncungDb !== "undefined") {
-        sikuncungDb.deleteAspirasi(aspId);
-        renderDatabaseAuditLogs();
-      }
-      renderAspirasiFeed();
-      showToast("Aspirasi warga berhasil dihapus.", "info");
-      playTone(320, 0.12);
+  const executeDelete = () => {
+    window.aspirasiWarga = (window.aspirasiWarga || []).filter(a => String(a.id) !== String(aspId));
+    localStorage.setItem(STORAGE_KEY_ASPIRASI, JSON.stringify(window.aspirasiWarga));
+    localStorage.setItem("SIKUNCUNG_DB_ASPIRASI_V1", JSON.stringify(window.aspirasiWarga));
+    if (typeof sikuncungDb !== "undefined") {
+      sikuncungDb.deleteAspirasi(aspId);
+      renderDatabaseAuditLogs();
+    }
+    renderAspirasiFeed();
+    showToast(`Pengaduan [${aspId}] berhasil dihapus dari sistem & Google Spreadsheet.`, "success");
+    playTone(320, 0.12);
 
-      if (typeof window.sikuncungCloud !== "undefined" && window.sikuncungCloud.isConfigured()) {
-        window.sikuncungCloud.deleteAspirasi(aspId);
-      }
+    if (typeof window.sikuncungCloud !== "undefined" && window.sikuncungCloud.isConfigured()) {
+      window.sikuncungCloud.deleteAspirasi(aspId);
+    }
+  };
+
+  if (!cfg.requireConfirm) {
+    executeDelete();
+    return;
+  }
+
+  showDeleteConfirmation({
+    title: "Hapus Pengaduan Warga?",
+    message: `Apakah Anda yakin ingin menghapus pengaduan dari <strong>"${nama}"</strong> (ID: <code>${aspId}</code>)? Data juga akan dihapus dari Google Spreadsheet.`,
+    onConfirm: executeDelete
+  });
+}
+
+/**
+ * Hapus Massal Pengaduan yang Sudah Berstatus "Selesai" (Khusus Admin)
+ */
+function handleBulkDeleteCompletedAspirasi() {
+  if (!window.currentAuthUser || window.currentAuthUser.role !== "admin") {
+    showToast("Hanya Administrator yang dapat membersihkan arsip pengaduan selesai.", "warning");
+    return;
+  }
+  const completed = (window.aspirasiWarga || []).filter(a =>
+    parseAspirasiStatus(a.status).statusLabel.toLowerCase() === "selesai"
+  );
+  if (completed.length === 0) {
+    showToast("Tidak ada pengaduan berstatus Selesai untuk dibersihkan.", "info");
+    return;
+  }
+
+  showDeleteConfirmation({
+    title: `Bersihkan ${completed.length} Pengaduan Selesai?`,
+    message: `Tindakan ini akan menghapus <strong>${completed.length} pengaduan</strong> yang sudah berstatus <em>Selesai</em> dari tampilan dan Google Spreadsheet.`,
+    onConfirm: () => {
+      const idsToDel = completed.map(a => a.id);
+      window.aspirasiWarga = (window.aspirasiWarga || []).filter(a => !idsToDel.includes(a.id));
+      localStorage.setItem(STORAGE_KEY_ASPIRASI, JSON.stringify(window.aspirasiWarga));
+      localStorage.setItem("SIKUNCUNG_DB_ASPIRASI_V1", JSON.stringify(window.aspirasiWarga));
+      idsToDel.forEach(id => {
+        if (typeof sikuncungDb !== "undefined") sikuncungDb.deleteAspirasi(id);
+        if (typeof window.sikuncungCloud !== "undefined" && window.sikuncungCloud.isConfigured()) {
+          window.sikuncungCloud.deleteAspirasi(id);
+        }
+      });
+      if (typeof renderDatabaseAuditLogs === "function") renderDatabaseAuditLogs();
+      renderAspirasiFeed();
+      showToast(`✅ ${idsToDel.length} pengaduan selesai berhasil dibersihkan!`, "success");
+      playTone(540, 0.14);
     }
   });
 }

@@ -989,6 +989,143 @@ body.light-theme .aspirasi-feed-item {
   }
 }
 
+/* ============================================================================
+   NOTIFIKASI PENGADUAN, SKALA PRIORITAS URGENT & PENGATURAN HAPUS
+   ============================================================================ */
+.notif-bell-badge {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #ef4444;
+  color: #ffffff;
+  font-size: 0.65rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 12px rgba(239, 68, 68, 0.85);
+  border: 1.5px solid #03070b;
+}
+
+.notif-bell-badge.is-urgent {
+  animation: sigUrgentPulse 1.3s ease-in-out infinite;
+}
+
+@keyframes sigUrgentPulse {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.75); }
+  50% { transform: scale(1.14); box-shadow: 0 0 0 7px rgba(239, 68, 68, 0); }
+}
+
+.aspirasi-urgent-alert-bar {
+  background: linear-gradient(135deg, rgba(127, 29, 29, 0.65), rgba(69, 10, 10, 0.82));
+  border: 1px solid rgba(248, 113, 113, 0.65);
+  border-radius: 16px;
+  padding: 0.85rem 1.15rem;
+  margin-bottom: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  box-shadow: 0 10px 30px rgba(239, 68, 68, 0.25);
+}
+
+.urgent-siren-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: rgba(239, 68, 68, 0.25);
+  border: 1px solid rgba(248, 113, 113, 0.6);
+  color: #fca5a5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.05rem;
+  flex-shrink: 0;
+  animation: sigUrgentPulse 1.4s ease-in-out infinite;
+}
+
+.aspirasi-admin-delete-bar {
+  background: rgba(245, 158, 11, 0.08);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  border-radius: 14px;
+  padding: 0.7rem 1rem;
+  margin-bottom: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem;
+  flex-wrap: wrap;
+}
+
+.aspirasi-feed-item.priority-urgent {
+  border: 1px solid rgba(239, 68, 68, 0.62) !important;
+  box-shadow: 0 0 24px rgba(239, 68, 68, 0.16), inset 0 1px 0 rgba(254, 202, 202, 0.16) !important;
+}
+
+.aspirasi-feed-item.priority-tinggi {
+  border-left: 3.5px solid #f97316 !important;
+}
+
+.priority-pill {
+  font-size: 0.68rem;
+  font-weight: 800;
+  padding: 2px 9px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  letter-spacing: 0.03em;
+}
+
+.priority-pill.prio-urgent {
+  background: rgba(239, 68, 68, 0.24);
+  color: #fecaca;
+  border: 1px solid rgba(248, 113, 113, 0.7);
+  animation: sigUrgentPulse 1.5s ease-in-out infinite;
+}
+
+.priority-pill.prio-tinggi {
+  background: rgba(249, 115, 22, 0.2);
+  color: #fdba74;
+  border: 1px solid rgba(251, 146, 60, 0.55);
+}
+
+.priority-pill.prio-sedang {
+  background: rgba(245, 158, 11, 0.16);
+  color: #fde68a;
+  border: 1px solid rgba(251, 191, 36, 0.45);
+}
+
+.priority-pill.prio-biasa {
+  background: rgba(148, 163, 184, 0.14);
+  color: #cbd5e1;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+}
+
+.notif-dropdown-item {
+  padding: 0.55rem 0.65rem;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.notif-dropdown-item:hover {
+  background: rgba(16, 185, 129, 0.12);
+  border-color: rgba(52, 211, 153, 0.4);
+}
+
+.notif-dropdown-item.is-urgent {
+  background: rgba(239, 68, 68, 0.12);
+  border-color: rgba(248, 113, 113, 0.45);
+}
+
 /* Pastikan semua Modal Konfirmasi & Detail selalu di lapisan paling atas */
 .modal-overlay,
 .wizard-modal-wrapper,

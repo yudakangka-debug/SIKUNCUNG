@@ -262,8 +262,8 @@
         }
       }
 
-      // 3. Aspirasi
-      if (Array.isArray(res.aspirasi) && res.aspirasi.length > 0) {
+      // 3. Aspirasi (sinkron penuh termasuk jika dikosongkan dari Google Sheets)
+      if (Array.isArray(res.aspirasi)) {
         window.aspirasiWarga = res.aspirasi;
         localStorage.setItem("SIKUNCUNG_DB_ASPIRASI_V1", JSON.stringify(res.aspirasi));
         localStorage.setItem("SIKUNCUNG_ASPIRASI_V1", JSON.stringify(res.aspirasi));
@@ -301,6 +301,10 @@
       if (typeof renderVillageSelectOptions === "function") renderVillageSelectOptions();
       if (typeof renderDatabaseAuditLogs === "function") renderDatabaseAuditLogs();
       if (typeof renderProfilPejabatDanStruktur === "function") renderProfilPejabatDanStruktur();
+      if (typeof updatePengaduanNotifications === "function") {
+        const isStaff = Boolean(window.currentAuthUser && window.currentAuthUser.role !== "publik");
+        updatePengaduanNotifications(isStaff);
+      }
 
       updateCloudStatusPill("connected", "SHEETS ONLINE");
 
