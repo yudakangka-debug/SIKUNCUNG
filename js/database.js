@@ -48,6 +48,17 @@ const SEED_USERS = [
     avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=160&q=80",
     status: "aktif",
     lastLogin: "2026-10-13 14:00 WIB"
+  },
+  {
+    id: "USR-004",
+    username: "trantibum",
+    password: "trantibum123",
+    nama: "Kasi Trantibum Kecamatan",
+    role: "trantibum", // Role: Trantibum (Ketenteraman & Ketertiban Umum)
+    jabatan: "Seksi Ketenteraman & Ketertiban Umum (Trantibum)",
+    avatar: "https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=160&q=80",
+    status: "aktif",
+    lastLogin: "-"
   }
 ];
 

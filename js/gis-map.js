@@ -233,6 +233,7 @@ function createCustomPin(kategori) {
   if (kategori === "pembangunan") iconHtml = '<i class="fas fa-hard-hat"></i>';
   else if (kategori === "pemberdayaan") iconHtml = '<i class="fas fa-seedling"></i>';
   else if (kategori === "sosbud") iconHtml = '<i class="fas fa-users"></i>';
+  else if (kategori === "trantibum") iconHtml = '<i class="fas fa-shield-halved"></i>';
 
   return L.divIcon({
     className: "custom-gis-pin-wrapper",

@@ -58,7 +58,7 @@ function updateKpiMetrics() {
 }
 
 /**
- * Render Kartu 4 Pilar Bedas beserta Progress Bar
+ * Render Kartu 5 Pilar Bedas beserta Progress Bar
  */
 function renderPilarBreakdowns() {
   const visits = window.dataKunjungan || SEED_KUNJUNGAN;
@@ -68,7 +68,8 @@ function renderPilarBreakdowns() {
     pemerintahan: visits.filter(v => v.kategori === "pemerintahan").length,
     pembangunan: visits.filter(v => v.kategori === "pembangunan").length,
     pemberdayaan: visits.filter(v => v.kategori === "pemberdayaan").length,
-    sosbud: visits.filter(v => v.kategori === "sosbud").length
+    sosbud: visits.filter(v => v.kategori === "sosbud").length,
+    trantibum: visits.filter(v => v.kategori === "trantibum").length
   };
 
   // Update card counts & progress bars
@@ -124,6 +125,7 @@ function renderTrendChart(visits) {
   const dataPembangunan = [2, 5, 4, 6, 7, visits.filter(v => v.kategori === "pembangunan").length];
   const dataPemberdayaan = [4, 3, 5, 4, 6, visits.filter(v => v.kategori === "pemberdayaan").length];
   const dataSosbud = [3, 2, 4, 3, 5, visits.filter(v => v.kategori === "sosbud").length];
+  const dataTrantibum = [2, 3, 2, 4, 3, visits.filter(v => v.kategori === "trantibum").length];
 
   chartTrendInstance = new Chart(ctx, {
     type: "line",
@@ -169,6 +171,16 @@ function renderTrendChart(visits) {
           fill: true,
           pointRadius: 4,
           pointBackgroundColor: "#ec4899"
+        },
+        {
+          label: "Trantibum",
+          data: dataTrantibum,
+          borderColor: "#ef4444",
+          backgroundColor: "rgba(239, 68, 68, 0.1)",
+          tension: 0.4,
+          fill: true,
+          pointRadius: 4,
+          pointBackgroundColor: "#ef4444"
         }
       ]
     },
@@ -206,7 +218,7 @@ function renderTrendChart(visits) {
 }
 
 /**
- * 2. Chart Distribusi 4 Pilar (Doughnut)
+ * 2. Chart Distribusi 5 Pilar (Doughnut)
  */
 function renderPilarChart(visits) {
   const ctx = document.getElementById("chart-pilar");
@@ -220,17 +232,18 @@ function renderPilarChart(visits) {
     visits.filter(v => v.kategori === "pemerintahan").length,
     visits.filter(v => v.kategori === "pembangunan").length,
     visits.filter(v => v.kategori === "pemberdayaan").length,
-    visits.filter(v => v.kategori === "sosbud").length
+    visits.filter(v => v.kategori === "sosbud").length,
+    visits.filter(v => v.kategori === "trantibum").length
   ];
 
   chartPilarInstance = new Chart(ctx, {
     type: "doughnut",
     data: {
-      labels: ["Pemerintahan", "Pembangunan", "Pemberdayaan", "Sosial Budaya"],
+      labels: ["Pemerintahan", "Pembangunan", "Pemberdayaan", "Sosial Budaya", "Trantibum"],
       datasets: [
         {
           data: counts,
-          backgroundColor: ["#3b82f6", "#f59e0b", "#10b981", "#ec4899"],
+          backgroundColor: ["#3b82f6", "#f59e0b", "#10b981", "#ec4899", "#ef4444"],
           borderColor: "#0c1524",
           borderWidth: 3,
           hoverOffset: 6

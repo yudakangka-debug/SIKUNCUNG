@@ -640,6 +640,14 @@ const DEFAULT_PILAR_PHOTOS = {
     badge: "SOSIAL BUDAYA",
     color: "#ec4899",
     bg: "rgba(236,72,153,0.15)"
+  },
+  trantibum: {
+    url: "https://images.unsplash.com/photo-1589578527966-fdac0f44566c?w=600&q=80",
+    title: "Patroli Trantibum, Satpol PP & Linmas",
+    source: "Rekomendasi otomatis pilar Trantibum",
+    badge: "TRANTIBUM",
+    color: "#ef4444",
+    bg: "rgba(239,68,68,0.15)"
   }
 };
 
@@ -917,7 +925,7 @@ function handleTambahKunjungan(event) {
     anggaran,
     progres_fisik: progres,
     status,
-    deskripsi: deskripsi || `Kegiatan monitoring terpadu 4 Pilar di Desa ${desa}, Kecamatan Cikancung.`,
+    deskripsi: deskripsi || `Kegiatan monitoring terpadu 5 Pilar di Desa ${desa}, Kecamatan Cikancung.`,
     tindak_lanjut: tindak_lanjut || "Catatan hasil temuan lapangan telah dicatat untuk tindak lanjut Camat Cikancung.",
     foto: fotoUrl,
     rating_kepuasan: 5,
@@ -1353,6 +1361,7 @@ function checkAndEnforceAuth() {
   let targetRoleId = "publik";
   if (sessionUser.role === "admin") targetRoleId = "admin";
   else if (sessionUser.role === "camat") targetRoleId = "camat";
+  else if (sessionUser.role === "trantibum") targetRoleId = "trantibum";
   else if (sessionUser.role === "kades") targetRoleId = "kades_cihanyir";
   else if (sessionUser.role === "pengguna" || sessionUser.role === "petugas_pembangunan") targetRoleId = "petugas_pembangunan";
 
@@ -1706,6 +1715,8 @@ function renderDatabaseUsersTable() {
       roleBadge = `<span class="category-tag" style="background:rgba(59,130,246,0.15); color:#60a5fa; border:1px solid rgba(59,130,246,0.4);">CAMAT</span>`;
     } else if (u.role === "kades") {
       roleBadge = `<span class="category-tag" style="background:rgba(236,72,153,0.15); color:#ec4899; border:1px solid rgba(236,72,153,0.4);">KADES</span>`;
+    } else if (u.role === "trantibum") {
+      roleBadge = `<span class="category-tag" style="background:rgba(239,68,68,0.15); color:#f87171; border:1px solid rgba(239,68,68,0.4);">TRANTIBUM</span>`;
     }
 
     const isSuperAdmin = u.username === "admin";

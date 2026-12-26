@@ -188,7 +188,7 @@ const DAFTAR_DESA = [
   }
 ];
 
-// 4 Pilar / Kategori Kunjungan
+// 5 Pilar / Kategori Kunjungan
 const PILAR_KUNJUNGAN = {
   pemerintahan: {
     id: "pemerintahan",
@@ -229,6 +229,16 @@ const PILAR_KUNJUNGAN = {
     warnaBg: "rgba(236, 72, 153, 0.15)",
     warnaBorder: "rgba(236, 72, 153, 0.4)",
     deskripsi: "Safari keagamaan, bantuan sosial bencana, pelestarian seni budaya Sunda, dan kegiatan kepemudaan."
+  },
+  trantibum: {
+    id: "trantibum",
+    nama: "Trantibum",
+    icon: "shield-halved",
+    warna: "#ef4444", // Crimson / Red Trantibum
+    warnaHex: "#ef4444",
+    warnaBg: "rgba(239, 68, 68, 0.15)",
+    warnaBorder: "rgba(239, 68, 68, 0.4)",
+    deskripsi: "Ketenteraman & ketertiban umum, patroli Satpol PP & Linmas, penegakan Perda, kamtibmas, dan siaga bencana."
   }
 };
 
@@ -272,6 +282,19 @@ const DAFTAR_ROLES = [
     bisaHapus: false,
     bisaDisposisi: false,
     keterangan: "Input kunjungan monitoring proyek fisik lapangan, upload foto progres, & update status teknis."
+  },
+  {
+    id: "trantibum",
+    nama: "Kasi Trantibum Kecamatan",
+    jabatan: "Seksi Ketenteraman & Ketertiban Umum (Trantibum)",
+    role: "trantibum",
+    avatar: "https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=160&q=80",
+    badge: "Kasi Trantibum",
+    bisaTambah: true,
+    bisaEdit: true,
+    bisaHapus: false,
+    bisaDisposisi: false,
+    keterangan: "Patroli ketenteraman & ketertiban umum, pembinaan Linmas, penegakan Perda, & respon cepat bencana."
   },
   {
     id: "kades_cihanyir",
@@ -432,7 +455,7 @@ const SEED_KUNJUNGAN = [
   {
     id: "KJC-2026-007",
     judul: "Rakor Kesiapsiagaan Bencana Musim Hujan & Titik Rawan Longsor",
-    kategori: "pemerintahan",
+    kategori: "trantibum",
     desa: "Tanjunglaya",
     lokasi_detail: "Posko Siaga Bencana Desa Tanjunglaya",
     lat: -6.9995,
@@ -722,6 +745,48 @@ const SEED_KUNJUNGAN = [
     foto: "https://images.unsplash.com/photo-1504307651254-35680f356dfd?auto=format&fit=crop&w=600&q=80",
     rating_kepuasan: 4,
     disposisi: "Pemasangan grill penutup drainase diprioritaskan di dekat akses sekolah."
+  },
+  {
+    id: "KJC-2026-021",
+    judul: "Patroli Trantibum & Pembinaan Satlinmas Desa se-Kecamatan Cikancung",
+    kategori: "trantibum",
+    desa: "Ciluluk",
+    lokasi_detail: "Jalan Raya Cicalengka - Majalaya & Pos Linmas Ciluluk",
+    lat: -6.9798,
+    lng: 107.8232,
+    tanggal: "2026-10-13",
+    waktu: "20:00 WIB",
+    rombongan: "Kasi Trantibum, Satpol PP Kecamatan, Babinsa, Bhabinkamtibmas, Satlinmas",
+    petugas_input: "Kasi Trantibum Kecamatan",
+    anggaran: 18000000,
+    progres_fisik: 100,
+    status: "selesai",
+    deskripsi: "Patroli gabungan pengamanan ketenteraman dan ketertiban umum malam hari, pengecekan pos kamling aktif, serta pembinaan kesiapsiagaan anggota Satlinmas Desa Ciluluk.",
+    tindak_lanjut: "Jadwalkan patroli rutin lintas desa setiap akhir pekan bersama Polsek dan Koramil.",
+    foto: "https://images.unsplash.com/photo-1589578527966-fdac0f44566c?auto=format&fit=crop&w=600&q=80",
+    rating_kepuasan: 5,
+    disposisi: "Apresiasi sinergi Trantibum dan Forkopimcam menjaga kondusivitas wilayah."
+  },
+  {
+    id: "KJC-2026-022",
+    judul: "Monitoring Penertiban PKL & Pengawasan Perda Ketertiban Umum",
+    kategori: "trantibum",
+    desa: "Cikancung",
+    lokasi_detail: "Kawasan Pasar & Simpang Ciluluk - Cikancung",
+    lat: -6.9910,
+    lng: 107.8268,
+    tanggal: "2026-10-12",
+    waktu: "08:30 WIB",
+    rombongan: "Kasi Trantibum, Regu Satpol PP Kecamatan, Perangkat Desa Cikancung",
+    petugas_input: "Kasi Trantibum Kecamatan",
+    anggaran: 10000000,
+    progres_fisik: 90,
+    status: "proses",
+    deskripsi: "Pendataan dan penataan humanis pedagang kaki lima di bahu jalan utama serta sosialisasi Perda Kabupaten Bandung tentang Ketertiban Umum dan Kebersihan Lingkungan.",
+    tindak_lanjut: "Koordinasi relokasi lapak ke area tertib pasar desa agar arus lalu lintas lancar.",
+    foto: "https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?auto=format&fit=crop&w=600&q=80",
+    rating_kepuasan: 4,
+    disposisi: "Utamakan pendekatan persuasif dan humanis sesuai semangat Bandung BEDAS."
   }
 ];
 
