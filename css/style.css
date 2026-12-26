@@ -2513,6 +2513,268 @@ body.warga-simple-mode #btn-header-quick-add {
   align-items: center;
 }
 
+/* ============================================================================
+   PROFIL PEJABAT & STRUKTUR ORGANISASI KECAMATAN CIKANCUNG
+   ============================================================================ */
+.profil-kecamatan-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.profil-info-quick-box {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: var(--radius-md);
+  padding: 0.85rem 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  font-size: 0.8rem;
+  color: #e2e8f0;
+  min-width: 260px;
+}
+
+.profil-section-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 1.35rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+  box-shadow: var(--shadow-md);
+}
+
+.profil-section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--border-subtle);
+  padding-bottom: 0.85rem;
+}
+
+.profil-section-header h3 {
+  font-family: var(--font-heading);
+  font-size: 1.12rem;
+  font-weight: 800;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.profil-section-header p {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin: 4px 0 0 0;
+}
+
+/* Bagan Struktur Organisasi Visual */
+.org-chart-tree {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  padding: 0.5rem 0;
+}
+
+.org-level {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  gap: 0.9rem;
+  flex-wrap: wrap;
+  position: relative;
+}
+
+.org-connector-v {
+  width: 2px;
+  height: 24px;
+  background: linear-gradient(180deg, rgba(16, 185, 129, 0.7), rgba(251, 191, 36, 0.7));
+  margin: 0 auto;
+}
+
+.org-connector-branch {
+  width: 82%;
+  max-width: 960px;
+  height: 2px;
+  background: linear-gradient(90deg, rgba(59, 130, 246, 0.5), rgba(16, 185, 129, 0.7), rgba(239, 68, 68, 0.5));
+  margin: 0 auto 14px auto;
+  position: relative;
+}
+
+.org-node-card {
+  background: var(--bg-surface-elevated);
+  border: 1px solid var(--border-subtle);
+  border-top: 3px solid var(--bedas-emerald-400);
+  border-radius: var(--radius-md);
+  padding: 0.85rem 1rem;
+  min-width: 195px;
+  max-width: 260px;
+  flex: 1 1 185px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.org-node-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+}
+
+.org-node-card.org-top-leader {
+  min-width: 290px;
+  max-width: 340px;
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.14), rgba(17, 29, 51, 0.95));
+  border-color: rgba(251, 191, 36, 0.45);
+  border-top-width: 4px;
+}
+
+.org-node-avatar {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid var(--bedas-emerald-400);
+  margin-bottom: 2px;
+}
+
+.org-node-role {
+  font-size: 0.68rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.org-node-name {
+  font-family: var(--font-heading);
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: #ffffff;
+  line-height: 1.2;
+}
+
+.org-node-sub {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+
+.org-kades-strip {
+  width: 100%;
+  background: rgba(16, 185, 129, 0.08);
+  border: 1px dashed rgba(16, 185, 129, 0.4);
+  border-radius: var(--radius-md);
+  padding: 0.85rem 1rem;
+  text-align: center;
+}
+
+/* Grid Kartu Profil Pejabat */
+.pejabat-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+}
+
+.pejabat-profile-card {
+  background: var(--bg-surface-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.pejabat-profile-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(16, 185, 129, 0.45);
+}
+
+.pejabat-card-head {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.pejabat-card-avatar {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+  border: 2px solid var(--bedas-emerald-400);
+}
+
+.pejabat-card-meta h4 {
+  font-family: var(--font-heading);
+  font-size: 0.96rem;
+  font-weight: 800;
+  color: #ffffff;
+  margin: 0 0 2px 0;
+}
+
+.pejabat-card-jabatan {
+  font-size: 0.78rem;
+  font-weight: 700;
+  margin-bottom: 3px;
+}
+
+.pejabat-card-pangkat {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+
+.pejabat-card-tupoksi {
+  font-size: 0.78rem;
+  color: #cbd5e1;
+  line-height: 1.5;
+  margin: 0;
+  padding-top: 0.6rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+/* Grid 9 Kepala Desa */
+.profil-kades-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.85rem;
+}
+
+.profil-kades-card {
+  background: var(--bg-surface-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 0.9rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+@media (max-width: 1024px) {
+  .pejabat-cards-grid,
+  .profil-kades-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .pejabat-cards-grid,
+  .profil-kades-grid {
+    grid-template-columns: 1fr;
+  }
+  .org-connector-branch {
+    display: none;
+  }
+}
+
 @media print {
   body {
     background: #ffffff !important;

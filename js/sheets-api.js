@@ -286,6 +286,7 @@
       if (typeof renderDatabaseDesaTable === "function") renderDatabaseDesaTable();
       if (typeof renderVillageSelectOptions === "function") renderVillageSelectOptions();
       if (typeof renderDatabaseAuditLogs === "function") renderDatabaseAuditLogs();
+      if (typeof renderProfilPejabatDanStruktur === "function") renderProfilPejabatDanStruktur();
 
       const sheetEmptyHint = !res.kunjungan || res.kunjungan.length === 0;
       updateCloudStatusPill("connected", sheetEmptyHint ? "SHEETS SIAP (0 DATA)" : "SHEETS ONLINE");

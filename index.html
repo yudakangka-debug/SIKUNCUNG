@@ -28,7 +28,7 @@
   <!-- Toast Notification Container -->
   <div id="toast-container" class="toast-container"></div>
 
-  <div class="sikuncung-app" style="filter: blur(14px); pointer-events: none; user-select: none;">
+  <div class="sikuncung-app">
 
     <!-- ======================================================================
          TOP COMMAND CENTER HEADER & HUD
@@ -71,13 +71,19 @@
         <div class="header-actions">
           
           <!-- Tombol Quick Add (Muncul untuk Camat/Admin/Petugas) -->
-          <button id="btn-header-quick-add" class="btn-quick-add" onclick="switchTab('input')" title="Catat Kunjungan Baru">
+          <button id="btn-header-quick-add" class="btn-quick-add" onclick="switchTab('input')" title="Catat Kunjungan Baru" style="display:none;">
             <i class="fas fa-plus-circle"></i>
             <span>Input Kunjungan</span>
           </button>
 
-          <!-- Real Logged In User Profile -->
-          <div class="user-profile-hud-dropdown">
+          <!-- Tombol Login Staf (Muncul saat mode Portal Warga / belum login staf) -->
+          <button id="btn-header-staff-login" class="btn-table-action" onclick="openStaffLoginModal()" title="Masuk Khusus Perangkat Kecamatan / Kasi / Admin" style="border-color:rgba(16,185,129,0.5); color:#34d399; font-weight:700;">
+            <i class="fas fa-user-shield"></i>
+            <span>Login Staf</span>
+          </button>
+
+          <!-- Real Logged In User Profile (Hanya tampil saat Staf/Kasi/Admin login) -->
+          <div id="user-profile-hud-box" class="user-profile-hud-dropdown" style="display:none;">
             <button id="btn-user-profile-trigger" class="btn-role-trigger" onclick="toggleUserProfileDropdown(event)" title="Menu Akun Pengguna">
               <img id="active-user-avatar" src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=160&q=80" alt="Avatar" class="role-avatar">
               <div class="role-info-text">
@@ -129,7 +135,7 @@
           <button id="btn-toggle-theme" class="btn-icon-hud" title="Ganti Mode Terang/Gelap">
             <i class="fas fa-moon"></i>
           </button>
-          <button id="btn-header-logout" class="btn-icon-hud" title="Keluar / Ganti Akun" onclick="handleLogout()" style="color:#f87171;">
+          <button id="btn-header-logout" class="btn-icon-hud" title="Keluar / Ganti Akun" onclick="handleLogout()" style="color:#f87171; display:none;">
             <i class="fas fa-right-from-bracket"></i>
           </button>
 
@@ -155,6 +161,10 @@
           <button class="tab-btn" data-tab="input" onclick="switchTab('input')">
             <i class="fas fa-file-signature"></i>
             <span>Input Kunjungan Baru</span>
+          </button>
+          <button class="tab-btn" data-tab="profil" onclick="switchTab('profil')">
+            <i class="fas fa-sitemap" style="color:var(--bedas-emerald-400);"></i>
+            <span>Profil &amp; Struktur</span>
           </button>
           <button class="tab-btn" data-tab="aspirasi" onclick="switchTab('aspirasi')">
             <i class="fas fa-bullhorn"></i>
@@ -199,6 +209,9 @@
             <span class="num" id="warga-stat-selesai" style="color:#34d399;">2</span>
             <span class="lbl">Ditindaklanjuti</span>
           </div>
+          <button type="button" class="btn-table-action" onclick="switchTab('profil')" style="white-space:nowrap; border-color:rgba(16,185,129,0.45); color:#34d399;">
+            <i class="fas fa-sitemap"></i> Profil &amp; Struktur
+          </button>
           <button type="button" class="btn-primary-bedas" onclick="openWargaPengaduanForm()" style="white-space:nowrap;">
             <i class="fas fa-bullhorn"></i> Buat Pengaduan
           </button>
@@ -923,6 +936,80 @@
               </button>
             </div>
           </form>
+
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           TAB 4B: PROFIL PEJABAT & STRUKTUR ORGANISASI KECAMATAN CIKANCUNG
+           ==================================================================== -->
+      <section id="tab-profil" class="tab-content-panel">
+        <div class="profil-kecamatan-wrapper">
+
+          <!-- Banner Identitas Kecamatan Cikancung -->
+          <div class="bedas-hero-banner" style="background:linear-gradient(135deg, rgba(6, 78, 59, 0.7), rgba(12, 21, 36, 0.95));">
+            <div class="hero-left-text">
+              <div class="hero-pill-tag">
+                <i class="fas fa-building-columns"></i> PEMERINTAH KABUPATEN BANDUNG &bull; BANDUNG BEDAS
+              </div>
+              <h2 class="hero-heading">
+                Profil Pejabat &amp; Struktur Organisasi Kecamatan Cikancung
+              </h2>
+              <p class="hero-subheading">
+                Informasi resmi jajaran pimpinan, sekretariat, 5 Kepala Seksi (Pemerintahan, Pembangunan, Pemberdayaan Masyarakat, Sosial Budaya, dan Trantibum), serta 9 Kepala Desa se-Kecamatan Cikancung.
+              </p>
+            </div>
+            <div class="profil-info-quick-box">
+              <div><i class="fas fa-location-dot" style="color:#34d399;"></i> Jl. Raya Ciluluk - Cikancung, Kab. Bandung</div>
+              <div><i class="fas fa-clock" style="color:#fbbf24;"></i> Layanan: Senin – Jumat, 08.00 – 16.00 WIB</div>
+              <div><i class="fas fa-map" style="color:#60a5fa;"></i> Wilayah Kerja: 9 Desa &bull; 5 Seksi Pelayanan</div>
+            </div>
+          </div>
+
+          <!-- Bagian 1: Bagan Struktur Organisasi Visual -->
+          <div class="profil-section-card">
+            <div class="profil-section-header">
+              <div>
+                <h3><i class="fas fa-sitemap" style="color:var(--bedas-emerald-400);"></i> Bagan Struktur Organisasi Kecamatan Cikancung</h3>
+                <p>Susunan tata kerja unsur pimpinan, sekretariat, dan 5 seksi pelaksana teknis kewilayahan.</p>
+              </div>
+              <span class="badge-version" style="background:rgba(16,185,129,0.18); color:#34d399; padding:4px 10px; font-size:11px;">
+                SOTK Kecamatan Cikancung
+              </span>
+            </div>
+
+            <div id="org-chart-container" class="org-chart-tree">
+              <!-- Rendered dynamically via JS -->
+            </div>
+          </div>
+
+          <!-- Bagian 2: Profil Lengkap Pejabat Struktural -->
+          <div class="profil-section-card">
+            <div class="profil-section-header">
+              <div>
+                <h3><i class="fas fa-id-badge" style="color:var(--bedas-gold-400);"></i> Profil Pejabat Struktural Kecamatan Cikancung</h3>
+                <p>Kenali pejabat dan tugas pokok masing-masing bidang untuk memudahkan layanan dan koordinasi warga.</p>
+              </div>
+            </div>
+
+            <div id="pejabat-cards-grid" class="pejabat-cards-grid">
+              <!-- Rendered dynamically via JS -->
+            </div>
+          </div>
+
+          <!-- Bagian 3: Daftar 9 Kepala Desa Wilayah Kecamatan Cikancung -->
+          <div class="profil-section-card">
+            <div class="profil-section-header">
+              <div>
+                <h3><i class="fas fa-landmark-dome" style="color:#60a5fa;"></i> Jajaran 9 Pemerintah Desa se-Kecamatan Cikancung</h3>
+                <p>Informasi Kepala Desa, alamat kantor desa, serta profil wilayah yang terhubung langsung ke Peta GIS.</p>
+              </div>
+            </div>
+
+            <div id="profil-kades-grid" class="profil-kades-grid">
+              <!-- Rendered dynamically via JS -->
+            </div>
+          </div>
 
         </div>
       </section>
@@ -2116,9 +2203,13 @@
           <i class="fas fa-table-list"></i>
           <span>Data</span>
         </button>
+        <button class="mobile-nav-item" data-tab="profil">
+          <i class="fas fa-sitemap"></i>
+          <span>Profil</span>
+        </button>
         <button class="mobile-nav-item" data-tab="aspirasi">
           <i class="fas fa-bullhorn"></i>
-          <span>Aspirasi</span>
+          <span>Pengaduan</span>
         </button>
       </div>
     </nav>
@@ -2126,19 +2217,22 @@
   </div>
 
   <!-- ======================================================================
-       PRODUCTION AUTHENTICATION & LOGIN GATE OVERLAY
+       STAFF / KASI / ADMIN LOGIN MODAL (ON-DEMAND — TIDAK MEMBLOKIR WARGA)
        ====================================================================== -->
-  <div id="sikuncung-auth-gate" class="auth-gate-modal-wrapper" style="display:flex;">
-    <div class="auth-card-backdrop"></div>
-    <div class="auth-card-box">
+  <div id="sikuncung-auth-gate" class="auth-gate-modal-wrapper" style="display:none;">
+    <div class="auth-card-backdrop" onclick="closeStaffLoginModal()"></div>
+    <div class="auth-card-box" style="position:relative;">
+      <button type="button" onclick="closeStaffLoginModal()" title="Tutup & Kembali ke Portal Warga" style="position:absolute; top:14px; right:14px; width:34px; height:34px; border-radius:50%; border:1px solid rgba(255,255,255,0.14); background:rgba(255,255,255,0.06); color:#cbd5e1; cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:0.95rem;">
+        <i class="fas fa-times"></i>
+      </button>
       <div class="auth-card-header">
         <img src="assets/img/sikuncung-emblem.png" alt="Emblem SIKUNCUNG" class="auth-emblem-logo">
         <div class="auth-badge-official">
-          <i class="fas fa-shield-halved"></i> KECAMATAN CIKANCUNG &bull; BANDUNG BEDAS
+          <i class="fas fa-shield-halved"></i> KHUSUS PERANGKAT KECAMATAN &amp; KASI
         </div>
-        <h2>Portal Login SIKUNCUNG</h2>
+        <h2>Login Staf SIKUNCUNG</h2>
         <p class="auth-sub-desc">
-          Sistem Informasi Kunjungan & Monitoring Wilayah 9 Desa Cikancung Terpadu
+          Masuk dengan akun Camat, Kasi, Perangkat Kecamatan, atau Administrator. Warga tidak perlu login untuk melihat informasi &amp; mengirim pengaduan.
         </p>
       </div>
 
@@ -2176,9 +2270,9 @@
 
 
       <div class="auth-footer-guest">
-        <span>Warga Kecamatan Cikancung? Pantau kegiatan 9 desa &amp; kirim pengaduan tanpa perlu akun:</span>
-        <button type="button" class="btn-guest-link" onclick="loginAsGuest()">
-          <i class="fas fa-bullhorn"></i> Masuk Portal Warga (Info 9 Desa &amp; Pengaduan)
+        <span>Bukan staf kecamatan?</span>
+        <button type="button" class="btn-guest-link" onclick="closeStaffLoginModal()">
+          <i class="fas fa-arrow-left"></i> Kembali ke Portal Informasi Warga (Tanpa Login)
         </button>
       </div>
     </div>

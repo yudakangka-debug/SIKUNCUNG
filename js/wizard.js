@@ -12,9 +12,13 @@ const TOTAL_WIZARD_STEPS = 5;
  */
 function initWizard() {
   const hasSeenWizard = localStorage.getItem("SIKUNCUNG_WIZARD_SEEN");
+  const isStaffLoggedIn =
+    typeof sikuncungDb !== "undefined" &&
+    sikuncungDb.getCurrentUser() &&
+    sikuncungDb.getCurrentUser().role !== "publik";
 
-  // Jika belum pernah melihat wizard, buka otomatis
-  if (!hasSeenWizard) {
+  // Jangan tampilkan popup wizard otomatis untuk Warga; hanya jika staf login pertama kali
+  if (!hasSeenWizard && isStaffLoggedIn) {
     setTimeout(() => {
       openWizardModal();
     }, 600);

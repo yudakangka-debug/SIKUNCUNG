@@ -843,3 +843,115 @@ const NOTIFIKASI_TERKINI = [
     tipe: "info"
   }
 ];
+
+// Profil Pejabat Struktural & Struktur Organisasi Pemerintah Kecamatan Cikancung
+const PROFIL_PEJABAT_KECAMATAN = [
+  {
+    id: "pejabat-camat",
+    level: 1,
+    jabatan: "Camat Cikancung",
+    nama: "Dr. H. Aep Kurnia, M.Si",
+    pangkat: "Pembina Tk. I (IV/b)",
+    bidang: "Pimpinan Kecamatan",
+    warna: "#fbbf24",
+    icon: "fa-crown",
+    avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80",
+    tupoksi: "Memimpin, mengoordinasikan, dan mengawasi seluruh penyelenggaraan pemerintahan umum, pembangunan, pemberdayaan, sosial budaya, dan ketertiban umum di 9 Desa Kecamatan Cikancung."
+  },
+  {
+    id: "pejabat-sekmat",
+    level: 2,
+    jabatan: "Sekretaris Kecamatan (Sekmat)",
+    nama: "H. Agus Salim, S.Sos., M.Si",
+    pangkat: "Pembina (IV/a)",
+    bidang: "Sekretariat Kecamatan",
+    warna: "#10b981",
+    icon: "fa-building-columns",
+    avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80",
+    tupoksi: "Mengoordinasikan penyusunan program, pengelolaan keuangan, administrasi umum, kepegawaian, serta mendukung kelancaran seluruh seksi di Kecamatan Cikancung."
+  },
+  {
+    id: "pejabat-kasubag-prog",
+    level: 2.5,
+    jabatan: "Kasubag Program & Keuangan",
+    nama: "Rian Hendrayana, S.STP",
+    pangkat: "Penata Tk. I (III/d)",
+    bidang: "Subbagian Program & Keuangan",
+    warna: "#34d399",
+    icon: "fa-chart-line",
+    avatar: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=200&q=80",
+    tupoksi: "Menyusun rencana kerja, anggaran, evaluasi pelaporan kinerja, dan pengelolaan sistem informasi Kecamatan Cikancung."
+  },
+  {
+    id: "pejabat-kasubag-umum",
+    level: 2.5,
+    jabatan: "Kasubag Umum & Kepegawaian",
+    nama: "Hj. Neni Suryani, S.AP",
+    pangkat: "Penata Tk. I (III/d)",
+    bidang: "Subbagian Umum & Kepegawaian",
+    warna: "#34d399",
+    icon: "fa-folder-open",
+    avatar: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=200&q=80",
+    tupoksi: "Mengelola tata naskah dinas, kearsipan, perlengkapan kantor, protokol, serta administrasi aparatur kecamatan."
+  },
+  {
+    id: "pejabat-kasi-pem",
+    level: 3,
+    jabatan: "Kepala Seksi Pemerintahan",
+    nama: "H. Tatang Supriatna, S.IP",
+    pangkat: "Penata Tk. I (III/d)",
+    bidang: "Pilar Pemerintahan",
+    warna: "#3b82f6",
+    icon: "fa-landmark",
+    avatar: "https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=200&q=80",
+    tupoksi: "Pembinaan tata kelola pemerintahan desa, evaluasi APBDes, pelayanan administrasi kependudukan (Adminduk), dan fasilitasi BPD."
+  },
+  {
+    id: "pejabat-kasi-pemb",
+    level: 3,
+    jabatan: "Kepala Seksi Pembangunan",
+    nama: "Ir. Dadan Ramdani",
+    pangkat: "Penata Tk. I (III/d)",
+    bidang: "Pilar Pembangunan",
+    warna: "#f59e0b",
+    icon: "fa-hard-hat",
+    avatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=200&q=80",
+    tupoksi: "Monitoring dan evaluasi pembangunan infrastruktur fisik desa (jalan, jembatan, drainase, TPT, Rutilahu Bedas) serta fasilitas publik."
+  },
+  {
+    id: "pejabat-kasi-pm",
+    level: 3,
+    jabatan: "Kepala Seksi Pemberdayaan Masyarakat",
+    nama: "Dra. Siti Masitoh",
+    pangkat: "Penata Tk. I (III/d)",
+    bidang: "Pilar Pemberdayaan",
+    warna: "#10b981",
+    icon: "fa-seedling",
+    avatar: "https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&w=200&q=80",
+    tupoksi: "Pembinaan UMKM, kelompok tani/ternak, ketahanan pangan, penguatan Bumdes, Posyandu & percepatan penurunan stunting."
+  },
+  {
+    id: "pejabat-kasi-sosbud",
+    level: 3,
+    jabatan: "Kepala Seksi Sosial Budaya",
+    nama: "Drs. Asep Kurniawan",
+    pangkat: "Penata Tk. I (III/d)",
+    bidang: "Pilar Sosial Budaya",
+    warna: "#ec4899",
+    icon: "fa-users",
+    avatar: "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=200&q=80",
+    tupoksi: "Koordinasi bantuan sosial, kesehatan, pendidikan, kegiatan keagamaan, pelestarian seni budaya Sunda, serta pembinaan Karang Taruna."
+  },
+  {
+    id: "pejabat-kasi-trantibum",
+    level: 3,
+    jabatan: "Kepala Seksi Trantibum",
+    nama: "H. Endang Suhendar, S.H",
+    pangkat: "Penata Tk. I (III/d)",
+    bidang: "Pilar Trantibum",
+    warna: "#ef4444",
+    icon: "fa-shield-halved",
+    avatar: "https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=200&q=80",
+    tupoksi: "Penyelenggaraan ketenteraman dan ketertiban umum, pembinaan Satpol PP Kecamatan & Satlinmas 9 desa, pengawasan Perda, dan siaga bencana."
+  }
+];

@@ -71,6 +71,7 @@ function startSikuncungApp() {
   renderDatabaseDesaTable();
   renderVillageSelectOptions();
   renderDatabaseAuditLogs();
+  renderProfilPejabatDanStruktur();
   loadApiKeysConfiguration();
 
   // Pasang Event Listeners
@@ -477,6 +478,11 @@ function switchTab(tabId) {
     setTimeout(() => {
       mapInstance.invalidateSize();
     }, 150);
+  }
+
+  // Khusus Profil Pejabat & Struktur Organisasi
+  if (tabId === "profil") {
+    renderProfilPejabatDanStruktur();
   }
 
   // Khusus Dashboard, update charts
@@ -1628,45 +1634,128 @@ function showToast(message, type = "info") {
  */
 
 /**
- * Cek Status Sesi Login dan Kunci / Buka Aplikasi
+ * Render Profil Pejabat & Bagan Struktur Organisasi Kecamatan Cikancung (Tab Profil)
+ */
+function renderProfilPejabatDanStruktur() {
+  const pejabatList = (typeof PROFIL_PEJABAT_KECAMATAN !== "undefined" && Array.isArray(PROFIL_PEJABAT_KECAMATAN))
+    ? PROFIL_PEJABAT_KECAMATAN
+    : [];
+  const desaList = (typeof sikuncungDb !== "undefined")
+    ? sikuncungDb.getDesa()
+    : (typeof DAFTAR_DESA !== "undefined" ? DAFTAR_DESA : []);
+
+  // 1. Render Bagan Struktur Organisasi Visual
+  const orgContainer = document.getElementById("org-chart-container");
+  if (orgContainer && pejabatList.length > 0) {
+    const camat = pejabatList.find(p => p.level === 1);
+    const sekmat = pejabatList.find(p => p.level === 2);
+    const kasubags = pejabatList.filter(p => p.level === 2.5);
+    const kasis = pejabatList.filter(p => p.level === 3);
+
+    const renderOrgCard = (p, extraClass = "") => `
+      <div class="org-node-card ${extraClass}" style="border-top-color:${p.warna};">
+        <img src="${p.avatar}" alt="${p.nama}" class="org-node-avatar" style="border-color:${p.warna};">
+        <span class="org-node-role" style="color:${p.warna};"><i class="fas ${p.icon}"></i> ${p.jabatan}</span>
+        <div class="org-node-name">${p.nama}</div>
+        <div class="org-node-sub">${p.bidang}</div>
+      </div>
+    `;
+
+    orgContainer.innerHTML = `
+      ${camat ? `<div class="org-level">${renderOrgCard(camat, "org-top-leader")}</div>` : ""}
+      <div class="org-connector-v"></div>
+      ${sekmat ? `<div class="org-level">${renderOrgCard(sekmat)}</div>` : ""}
+      ${kasubags.length ? `
+        <div class="org-connector-v"></div>
+        <div class="org-level" style="max-width:600px;">
+          ${kasubags.map(k => renderOrgCard(k)).join("")}
+        </div>
+      ` : ""}
+      <div class="org-connector-v"></div>
+      <div class="org-connector-branch"></div>
+      <div class="org-level">
+        ${kasis.map(k => renderOrgCard(k)).join("")}
+      </div>
+      <div class="org-connector-v"></div>
+      <div class="org-kades-strip">
+        <div style="font-size:0.74rem; font-weight:800; color:#34d399; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:6px;">
+          <i class="fas fa-landmark-dome"></i> Garis Koordinasi Wilayah: ${desaList.length} Pemerintah Desa se-Kecamatan Cikancung
+        </div>
+        <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:0.45rem;">
+          ${desaList.map(d => `
+            <span style="font-size:0.75rem; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.1); padding:3px 10px; border-radius:999px; color:#e2e8f0; font-weight:600;">
+              Desa ${d.nama}
+            </span>
+          `).join("")}
+        </div>
+      </div>
+    `;
+  }
+
+  // 2. Render Grid Kartu Profil Lengkap Pejabat Struktural
+  const pejabatGrid = document.getElementById("pejabat-cards-grid");
+  if (pejabatGrid && pejabatList.length > 0) {
+    pejabatGrid.innerHTML = pejabatList.map(p => `
+      <div class="pejabat-profile-card" style="border-top:3px solid ${p.warna};">
+        <div class="pejabat-card-head">
+          <img src="${p.avatar}" alt="${p.nama}" class="pejabat-card-avatar" style="border-color:${p.warna};">
+          <div class="pejabat-card-meta">
+            <h4>${p.nama}</h4>
+            <div class="pejabat-card-jabatan" style="color:${p.warna};">${p.jabatan}</div>
+            <div class="pejabat-card-pangkat">${p.pangkat || ""}</div>
+          </div>
+        </div>
+        <div>
+          <span style="font-size:0.7rem; font-weight:700; padding:3px 9px; border-radius:999px; background:${p.warna}22; color:${p.warna}; border:1px solid ${p.warna}55; display:inline-flex; align-items:center; gap:5px;">
+            <i class="fas ${p.icon}"></i> ${p.bidang}
+          </span>
+        </div>
+        <p class="pejabat-card-tupoksi">${p.tupoksi}</p>
+      </div>
+    `).join("");
+  }
+
+  // 3. Render Jajaran 9 Kepala Desa
+  const kadesGrid = document.getElementById("profil-kades-grid");
+  if (kadesGrid && desaList.length > 0) {
+    kadesGrid.innerHTML = desaList.map(d => `
+      <div class="profil-kades-card" style="border-left:3px solid ${d.warna || '#10b981'};">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          <strong style="font-family:var(--font-heading); color:#ffffff; font-size:0.95rem;">Desa ${d.nama}</strong>
+          <button type="button" onclick="focusDesaOnMap(${d.lat}, ${d.lng}, '${d.nama}')" class="btn-cell-icon" style="width:auto; padding:3px 8px; font-size:10.5px; gap:4px;" title="Lihat Lokasi Desa di Peta">
+            <i class="fas fa-map-location-dot"></i> Peta
+          </button>
+        </div>
+        <div style="font-size:0.82rem; font-weight:700; color:#fbbf24;">
+          <i class="fas fa-user-tie" style="margin-right:4px;"></i> ${d.kepalaDesa}
+        </div>
+        <div style="font-size:0.74rem; color:#cbd5e1;">
+          <i class="fas fa-building" style="color:var(--bedas-emerald-400); margin-right:4px;"></i> ${d.kantorDesa}
+        </div>
+        <div style="font-size:0.71rem; color:#94a3b8; margin-top:2px;">
+          ${d.jumlahPenduduk || "-"} &bull; Luas ${d.luasWilayah || "-"} &bull; ${d.jumlahRW || 0} RW / ${d.jumlahRT || 0} RT
+        </div>
+      </div>
+    `).join("");
+  }
+}
+
+/**
+ * Cek Status Sesi Login:
+ * - WARGA / PUBLIK (belum login staf): LANGSUNG MASUK TANPA LAYAR LOGIN (akses informasi publik + pengaduan warga)
+ * - STAF / KASI / CAMAT / ADMIN: Masuk sesuai hak akses RBAC setelah klik tombol "Login Staf"
  */
 function checkAndEnforceAuth() {
   const gate = document.getElementById("sikuncung-auth-gate");
   const appContainer = document.querySelector(".sikuncung-app");
-  let sessionUser = typeof sikuncungDb !== "undefined" ? sikuncungDb.getCurrentUser() : null;
+  const btnStaffLogin = document.getElementById("btn-header-staff-login");
+  const userProfileBox = document.getElementById("user-profile-hud-box");
+  const btnHeaderLogout = document.getElementById("btn-header-logout");
 
-  // Jika dibuka melalui tautan langsung Portal Warga (?mode=warga), otomatis masuk sebagai Warga
-  if (!sessionUser && typeof window.location !== "undefined") {
-    const urlParams = new URLSearchParams(window.location.search);
-    if (urlParams.get("mode") === "warga") {
-      loginAsGuest();
-      return true;
-    }
-  }
+  const sessionUser = typeof sikuncungDb !== "undefined" ? sikuncungDb.getCurrentUser() : null;
+  const isStaff = Boolean(sessionUser && sessionUser.role && sessionUser.role !== "publik");
 
-  if (!sessionUser) {
-    // Pengguna belum login: Tampilkan Login Gate dan kunci aplikasi
-    if (gate) {
-      gate.style.display = "flex";
-      const userInp = document.getElementById("auth-input-username");
-      if (userInp) setTimeout(() => userInp.focus(), 150);
-    }
-    if (appContainer) {
-      appContainer.style.filter = "blur(14px)";
-      appContainer.style.pointerEvents = "none";
-      appContainer.style.userSelect = "none";
-    }
-
-    // Reset Topbar HUD
-    const nameEl = document.getElementById("active-user-name") || document.getElementById("active-role-name");
-    const badgeEl = document.getElementById("active-user-badge") || document.getElementById("active-role-badge");
-    if (nameEl) nameEl.textContent = "Belum Masuk";
-    if (badgeEl) badgeEl.textContent = "Role: Tamu / Kunci";
-
-    return false;
-  }
-
-  // Pengguna Terautentikasi: Buka aplikasi
+  // Aplikasi selalu terbuka jelas (tidak pernah diblur / dikunci bagi warga)
   if (gate) gate.style.display = "none";
   if (appContainer) {
     appContainer.style.filter = "none";
@@ -1674,7 +1763,22 @@ function checkAndEnforceAuth() {
     appContainer.style.userSelect = "auto";
   }
 
+  if (!isStaff) {
+    // Mode Portal Warga (Public-First, tanpa login)
+    window.currentAuthUser = null;
+    if (btnStaffLogin) btnStaffLogin.style.display = "inline-flex";
+    if (userProfileBox) userProfileBox.style.display = "none";
+    if (btnHeaderLogout) btnHeaderLogout.style.display = "none";
+
+    applyUserRole("publik");
+    return false;
+  }
+
+  // Mode Staf / Kasi / Camat / Admin Terautentikasi
   window.currentAuthUser = sessionUser;
+  if (btnStaffLogin) btnStaffLogin.style.display = "none";
+  if (userProfileBox) userProfileBox.style.display = "block";
+  if (btnHeaderLogout) btnHeaderLogout.style.display = "inline-flex";
 
   // Mapping role ke RBAC engine
   let targetRoleId = "publik";
@@ -1698,6 +1802,27 @@ function checkAndEnforceAuth() {
   }
 
   return true;
+}
+
+/**
+ * Buka / Tutup Modal Login Khusus Staf (On-Demand dari tombol Login Staf)
+ */
+function openStaffLoginModal() {
+  const gate = document.getElementById("sikuncung-auth-gate");
+  const alertBox = document.getElementById("auth-gate-alert");
+  if (alertBox) alertBox.style.display = "none";
+  if (gate) {
+    gate.style.display = "flex";
+    const userInp = document.getElementById("auth-input-username");
+    if (userInp) setTimeout(() => userInp.focus(), 120);
+  }
+  playTone(540, 0.08);
+}
+
+function closeStaffLoginModal() {
+  const gate = document.getElementById("sikuncung-auth-gate");
+  if (gate) gate.style.display = "none";
+  playTone(420, 0.06);
 }
 
 /**
@@ -1792,28 +1917,16 @@ async function handleAuthGateLogin(event) {
 }
 
 /**
- * Masuk Sebagai Warga / Publik (Mode Baca Saja)
+ * Masuk Sebagai Warga / Publik (Langsung tutup modal login & tampilkan Portal Warga)
  */
 function loginAsGuest() {
-  const guestUser = {
-    id: "USR-GUEST",
-    username: "publik",
-    password: "",
-    nama: "Warga / Tamu Publik",
-    role: "publik",
-    jabatan: "Masyarakat Cikancung",
-    avatar: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='50' fill='%233b82f6'/><text x='50' y='65' font-size='45' font-family='sans-serif' text-anchor='middle' fill='white'>W</text></svg>",
-    status: "aktif",
-    lastLogin: new Date().toLocaleString("id-ID")
-  };
-
-  localStorage.setItem(DB_KEYS.SESSION, JSON.stringify(guestUser));
-  // Jangan ganggu warga dengan modal wizard teknis saat baru masuk
+  localStorage.removeItem(DB_KEYS.SESSION);
   localStorage.setItem("SIKUNCUNG_WIZARD_SEEN", "true");
   if (typeof closeWizardModal === "function") closeWizardModal();
+  closeStaffLoginModal();
 
   checkAndEnforceAuth();
-  showToast("Selamat datang di Portal Warga Cikancung! Anda bisa memantau kegiatan 9 desa dan menyampaikan pengaduan.", "success");
+  showToast("Selamat datang di Portal Informasi Warga Kecamatan Cikancung!", "success");
   playTone(660, 0.12);
 
   if (window.mapInstance) {
@@ -1926,14 +2039,14 @@ function handleChangePassword(event) {
 }
 
 /**
- * Handle Logout Sesi Pengguna
+ * Handle Logout Sesi Staf -> Kembali ke Portal Informasi Warga
  */
 function handleLogout() {
-  if (confirm("Apakah Anda yakin ingin keluar dari sesi pengguna SIKUNCUNG ini?")) {
+  if (confirm("Keluar dari akun staf dan kembali ke tampilan Portal Warga?")) {
     if (typeof sikuncungDb !== "undefined") {
       sikuncungDb.logout();
     }
-    showToast("Anda telah keluar dari sistem.", "info");
+    showToast("Anda telah keluar dari sesi staf. Kembali ke Portal Informasi Warga.", "info");
     playTone(420, 0.15);
     checkAndEnforceAuth();
   }
