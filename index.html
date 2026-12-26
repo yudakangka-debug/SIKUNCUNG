@@ -866,18 +866,34 @@
                   <span>Siap mengunci GPS</span>
                 </div>
 
-                <!-- Mini Peta Satelit Google HD Draggable Pin (Sangat Membantu Presisi ±1 m di Laptop & HP) -->
-                <div id="input-gps-mini-map-wrapper" style="display:none; margin-top:0.65rem; background:rgba(6,14,22,0.85); border:1px solid rgba(52,211,153,0.4); border-radius:14px; padding:0.75rem;">
+                <!-- Mini Peta Satelit Google HD Draggable Pin (Presisi ±1 m untuk Laptop & HP) -->
+                <div id="input-gps-mini-map-wrapper" style="display:none; margin-top:0.65rem; background:rgba(6,14,22,0.88); border:1px solid rgba(52,211,153,0.4); border-radius:14px; padding:0.8rem;">
+                  <!-- 1-Klik Tempel Link Google Maps / Koordinat (Paling Akurat di Laptop!) -->
+                  <div style="display:flex; gap:0.5rem; margin-bottom:0.5rem; flex-wrap:wrap; align-items:center;">
+                    <input type="text" id="input-gmaps-paste" class="form-control-input" placeholder="Tempel Link Google Maps atau koordinat (-6.9922, 107.8275)..." style="flex:1; min-width:210px; font-size:0.76rem; padding:0.42rem 0.7rem;" onkeydown="if(event.key==='Enter'){event.preventDefault(); handlePasteGoogleMapsCoord();}">
+                    <button type="button" class="btn-table-action" onclick="handlePasteGoogleMapsCoord()" style="color:#fbbf24; border-color:rgba(245,158,11,0.5); white-space:nowrap;">
+                      <i class="fas fa-map-pin"></i> Terapkan Link Maps
+                    </button>
+                  </div>
+
+                  <!-- Cari Kampung / Jalan di Cikancung -->
                   <div style="display:flex; gap:0.5rem; margin-bottom:0.55rem; flex-wrap:wrap; align-items:center;">
-                    <input type="text" id="input-minimap-search" class="form-control-input" placeholder="Cari kampung / jalan / kantor desa di Cikancung (khusus Laptop)..." style="flex:1; min-width:200px; font-size:0.78rem; padding:0.45rem 0.75rem;" onkeydown="if(event.key==='Enter'){event.preventDefault(); handleSearchMiniMapLocation();}">
-                    <button type="button" class="btn-table-action" onclick="handleSearchMiniMapLocation()" style="color:#34d399; border-color:rgba(16,185,129,0.5);">
+                    <input type="text" id="input-minimap-search" class="form-control-input" placeholder="Atau cari nama kampung / jalan / kantor desa di Cikancung..." style="flex:1; min-width:200px; font-size:0.76rem; padding:0.42rem 0.7rem;" onkeydown="if(event.key==='Enter'){event.preventDefault(); handleSearchMiniMapLocation();}">
+                    <button type="button" class="btn-table-action" onclick="handleSearchMiniMapLocation()" style="color:#34d399; border-color:rgba(16,185,129,0.5); white-space:nowrap;">
                       <i class="fas fa-search-location"></i> Cari Lokasi
                     </button>
                   </div>
-                  <div id="input-gps-mini-map" style="width:100%; height:240px; border-radius:10px; overflow:hidden; border:1px solid rgba(255,255,255,0.12);"></div>
+
+                  <!-- Quick-Jump 9 Desa -->
+                  <div style="display:flex; align-items:center; gap:0.4rem; flex-wrap:wrap; margin-bottom:0.55rem;">
+                    <span style="font-size:0.68rem; color:#94a3b8; font-weight:700;">Zoom Cepat 9 Desa:</span>
+                    <div id="minimap-desa-quick-chips" style="display:flex; gap:0.3rem; flex-wrap:wrap;"></div>
+                  </div>
+
+                  <div id="input-gps-mini-map" style="width:100%; height:260px; border-radius:10px; overflow:hidden; border:1px solid rgba(255,255,255,0.12);"></div>
                   <div style="font-size:0.7rem; color:#94a3b8; margin-top:0.45rem; display:flex; justify-content:space-between; flex-wrap:wrap; gap:0.4rem;">
-                    <span><i class="fas fa-hand-pointer" style="color:#fbbf24;"></i> Klik peta atau <strong>geser pin</strong> tepat di atas bangunan/jalan untuk akurasi ±1 meter.</span>
-                    <span style="color:#34d399;">Satelit Google HD Hybrid</span>
+                    <span><i class="fas fa-hand-pointer" style="color:#fbbf24;"></i> Klik peta / <strong>geser pin</strong> tepat di atas bangunan/jalan, atau upload <strong>foto kamera HP ber-GPS</strong> untuk koordinat otomatis!</span>
+                    <span style="color:#34d399;">Satelit Google HD Zoom 18</span>
                   </div>
                 </div>
               </div>

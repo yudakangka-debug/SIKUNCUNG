@@ -1101,6 +1101,20 @@ function handleFotoFileSelect(event, source = "file") {
   const file = event.target.files && event.target.files[0];
   if (!file) return;
 
+  // Ekstrak otomatis koordinat GPS asli dari metadata EXIF foto kamera HP (akurasi ±3 m bahkan saat diupload lewat Laptop!)
+  if (typeof window.sikuncungGPS !== "undefined" && typeof window.sikuncungGPS.extractExifGpsFromFile === "function") {
+    window.sikuncungGPS.extractExifGpsFromFile(file).then((exifCoord) => {
+      if (exifCoord && !isNaN(exifCoord.lat) && !isNaN(exifCoord.lng)) {
+        window.sikuncungGPS.applyExactCoordinateToForm(
+          exifCoord.lat,
+          exifCoord.lng,
+          "📸 GPS Otomatis dari EXIF Foto Kamera (±3 m)"
+        );
+        showToast(`📍 Koordinat GPS asli terdeteksi dari foto (${exifCoord.lat.toFixed(5)}, ${exifCoord.lng.toFixed(5)})!`, "success");
+      }
+    });
+  }
+
   const reader = new FileReader();
   reader.onload = function(e) {
     const img = new Image();

@@ -507,12 +507,28 @@ async function locateUserGPS() {
     showToast("Mengunci sinyal GPS akurasi tinggi (HP/Laptop)...", "info");
     try {
       const res = await window.sikuncungGPS.acquireAccuratePosition({
-        targetAccuracyM: 15,
-        maxWaitMs: window.sikuncungGPS.isMobileDevice() ? 9500 : 6000,
+        targetAccuracyM: 12,
+        maxWaitMs: window.sikuncungGPS.isMobileDevice() ? 18000 : 7500,
         onProgress: (p) => {
-          placeUserMarker(p.lat, p.lng, p.accuracy, "Mengkalibrasi GPS...", `Sampel #${p.samples} • ${p.quality.label}`);
+          if (p.inCikancung || p.accuracy <= 250) {
+            placeUserMarker(p.lat, p.lng, p.accuracy, "Mengkalibrasi GPS...", `Sampel #${p.samples} • ${p.quality.label}`);
+          }
         }
       });
+
+      // Geo-Fence Guard: jika Laptop mengembalikan lokasi IP ISP jauh di luar Cikancung
+      if (!res.inCikancung && res.accuracy > 250) {
+        placeUserMarker(
+          -6.9922,
+          107.8275,
+          null,
+          "Wilayah Kecamatan Cikancung",
+          `Perangkat ini membaca lokasi IP jaringan (±${Math.round(res.accuracy)} m di luar Cikancung). Geser titik biru ini tepat di lokasi Anda!`
+        );
+        showToast(`Laptop membaca lokasi IP (±${Math.round(res.accuracy)} m di luar Cikancung). Geser titik biru di Peta Satelit untuk akurasi ±1 m!`, "warning");
+        return;
+      }
+
       placeUserMarker(
         res.lat,
         res.lng,
