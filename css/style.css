@@ -2675,6 +2675,152 @@ body.warga-simple-mode #btn-header-quick-add {
   text-align: center;
 }
 
+/* SOTK Kecamatan: Garis Komando Camat langsung ke Kasi + Cabang Samping Kesekretariatan */
+.org-sotk-middle {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 44px 1fr;
+  align-items: center;
+  position: relative;
+}
+
+.org-sotk-spine {
+  position: relative;
+  height: 100%;
+  min-height: 220px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.org-sotk-spine::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 2px;
+  transform: translateX(-50%);
+  background: linear-gradient(180deg, #fbbf24, #10b981);
+}
+
+.org-sotk-spine::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, #10b981, #34d399);
+}
+
+.org-sotk-direct-tag {
+  position: relative;
+  z-index: 2;
+  background: var(--bg-surface);
+  border: 1px solid rgba(251, 191, 36, 0.55);
+  color: #fbbf24;
+  font-size: 0.65rem;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+  letter-spacing: 0.03em;
+}
+
+.org-sekretariat-wrapper {
+  display: flex;
+  align-items: center;
+  position: relative;
+}
+
+.org-sekretariat-connector {
+  width: 28px;
+  height: 2px;
+  background: #34d399;
+  flex-shrink: 0;
+}
+
+.org-sekretariat-box {
+  flex: 1;
+  background: rgba(16, 185, 129, 0.07);
+  border: 1px solid rgba(16, 185, 129, 0.4);
+  border-radius: var(--radius-lg);
+  padding: 0.9rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.org-sekretariat-label {
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #34d399;
+  background: rgba(16, 185, 129, 0.16);
+  border: 1px solid rgba(16, 185, 129, 0.4);
+  padding: 2px 10px;
+  border-radius: 999px;
+}
+
+.org-kasubag-branch {
+  width: 65%;
+  height: 2px;
+  background: rgba(52, 211, 153, 0.55);
+  margin: 0 auto 4px auto;
+}
+
+.org-kasubag-row {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.65rem;
+}
+
+.org-kasubag-row .org-node-card {
+  min-width: 0;
+  max-width: none;
+  padding: 0.7rem 0.65rem;
+}
+
+.org-kasi-header-pill {
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #fbbf24;
+  background: rgba(245, 158, 11, 0.14);
+  border: 1px solid rgba(245, 158, 11, 0.4);
+  padding: 4px 14px;
+  border-radius: 999px;
+  margin-bottom: 10px;
+}
+
+@media (max-width: 960px) {
+  .org-sotk-middle {
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
+  }
+  .org-sotk-left-spacer,
+  .org-sekretariat-connector {
+    display: none;
+  }
+  .org-sotk-spine {
+    min-height: 36px;
+  }
+  .org-sotk-spine::after {
+    display: none;
+  }
+}
+
+@media (max-width: 540px) {
+  .org-kasubag-row {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* Grid Kartu Profil Pejabat */
 .pejabat-cards-grid {
   display: grid;

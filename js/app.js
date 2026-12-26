@@ -1662,20 +1662,40 @@ function renderProfilPejabatDanStruktur() {
     `;
 
     orgContainer.innerHTML = `
+      <!-- TINGKAT 1: CAMAT CIKANCUNG -->
       ${camat ? `<div class="org-level">${renderOrgCard(camat, "org-top-leader")}</div>` : ""}
-      <div class="org-connector-v"></div>
-      ${sekmat ? `<div class="org-level">${renderOrgCard(sekmat)}</div>` : ""}
-      ${kasubags.length ? `
-        <div class="org-connector-v"></div>
-        <div class="org-level" style="max-width:600px;">
-          ${kasubags.map(k => renderOrgCard(k)).join("")}
+
+      <!-- JALUR TENGAH SOTK: Garis Komando Langsung dari Camat ke Kasi + Cabang Samping KESEKRETARIATAN -->
+      <div class="org-sotk-middle">
+        <div class="org-sotk-left-spacer"></div>
+        <div class="org-sotk-spine" title="Garis komando langsung Camat ke 5 Kasi"></div>
+        <div class="org-sekretariat-wrapper">
+          <div class="org-sekretariat-connector"></div>
+          <div class="org-sekretariat-box">
+            <span class="org-sekretariat-label"><i class="fas fa-briefcase"></i> Unsur Kesekretariatan</span>
+            ${sekmat ? renderOrgCard(sekmat) : ""}
+            ${kasubags.length ? `
+              <div class="org-connector-v" style="height:16px;"></div>
+              <div class="org-kasubag-branch"></div>
+              <div class="org-kasubag-row">
+                ${kasubags.map(k => renderOrgCard(k)).join("")}
+              </div>
+            ` : ""}
+          </div>
         </div>
-      ` : ""}
-      <div class="org-connector-v"></div>
+      </div>
+
+      <!-- TINGKAT KASI: LANGSUNG (DIRECT) DARI CAMAT -->
+      <div class="org-connector-v" style="height:18px;"></div>
+      <div class="org-kasi-header-pill">
+        <i class="fas fa-arrow-down"></i> Garis Komando Langsung dari Camat &bull; 5 Kepala Seksi (Kasi)
+      </div>
       <div class="org-connector-branch"></div>
       <div class="org-level">
         ${kasis.map(k => renderOrgCard(k)).join("")}
       </div>
+
+      <!-- KOORDINASI 9 DESA -->
       <div class="org-connector-v"></div>
       <div class="org-kades-strip">
         <div style="font-size:0.74rem; font-weight:800; color:#34d399; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:6px;">
