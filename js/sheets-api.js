@@ -425,6 +425,20 @@
     }
   }
 
+  async function updateAspirasiStatus(id, status) {
+    if (!isConfigured()) return { success: false, offline: true };
+    updateCloudStatusPill("syncing", "SIMPAN TINDAK LANJUT...");
+    try {
+      const res = await callApi("updateAspirasiStatus", { id, status }, "POST");
+      updateCloudStatusPill(res && res.success ? "connected" : "error");
+      return res;
+    } catch (err) {
+      console.warn("[SIKUNCUNG Cloud] updateAspirasiStatus error:", err);
+      updateCloudStatusPill("error");
+      return { success: false, error: err.message };
+    }
+  }
+
   async function deleteAspirasi(id) {
     if (!isConfigured()) return { success: false, offline: true };
     try {
@@ -532,6 +546,7 @@
     bulkSyncKunjungan,
     saveDesa,
     saveAspirasi,
+    updateAspirasiStatus,
     deleteAspirasi,
     login,
     addUser,

@@ -294,7 +294,36 @@ const DAFTAR_ROLES = [
     bisaEdit: true,
     bisaHapus: false,
     bisaDisposisi: false,
-    keterangan: "Patroli ketenteraman & ketertiban umum, pembinaan Linmas, penegakan Perda, & respon cepat bencana."
+    bisaTindakLanjut: true,
+    keterangan: "Patroli ketenteraman & ketertiban umum, pembinaan Linmas, penegakan Perda, & tindak lanjut aduan."
+  },
+  {
+    id: "kasi",
+    nama: "Kepala Seksi (Kasi) Kecamatan",
+    jabatan: "Kepala Seksi Kecamatan Cikancung",
+    role: "kasi",
+    avatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=160&q=80",
+    badge: "Kasi (Tindak Lanjut)",
+    bisaTambah: true,
+    bisaEdit: true,
+    bisaHapus: false,
+    bisaDisposisi: false,
+    bisaTindakLanjut: true,
+    keterangan: "Menindaklanjuti pengaduan warga sesuai bidang seksi serta mencatat progres kunjungan lapangan."
+  },
+  {
+    id: "perangkat",
+    nama: "Perangkat Kecamatan Cikancung",
+    jabatan: "Staf / Perangkat Kecamatan Cikancung",
+    role: "perangkat",
+    avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=160&q=80",
+    badge: "Perangkat Kecamatan",
+    bisaTambah: false,
+    bisaEdit: false,
+    bisaHapus: false,
+    bisaDisposisi: false,
+    bisaTindakLanjut: false,
+    keterangan: "Memantau peta kegiatan, dashboard capaian, dan daftar pengaduan warga (mode lihat)."
   },
   {
     id: "kades_cihanyir",

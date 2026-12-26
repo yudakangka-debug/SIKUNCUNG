@@ -174,6 +174,38 @@
     <main class="app-content-body">
 
       <!-- ====================================================================
+           PORTAL RINGKAS WARGA (KHUSUS ROLE WARGA / PUBLIK — SIMPLE & INFORMATIF)
+           ==================================================================== -->
+      <div id="warga-simple-banner" class="warga-simple-banner" style="display:none;">
+        <div class="warga-banner-left">
+          <div class="warga-banner-pill">
+            <i class="fas fa-people-roof"></i> PORTAL WARGA KECAMATAN CIKANCUNG &bull; BANDUNG BEDAS
+          </div>
+          <h2 class="warga-banner-title">Pantau Kegiatan 9 Desa &amp; Sampaikan Pengaduan Anda</h2>
+          <p class="warga-banner-sub">
+            Transparansi kunjungan kerja kecamatan secara terbuka. Laporkan jalan rusak, saluran air, ketertiban umum (Trantibum), atau usulan desa Anda — langsung ditindaklanjuti Kasi terkait.
+          </p>
+        </div>
+        <div class="warga-banner-stats">
+          <div class="warga-mini-stat">
+            <span class="num" id="warga-stat-kunjungan">22</span>
+            <span class="lbl">Kegiatan 9 Desa</span>
+          </div>
+          <div class="warga-mini-stat">
+            <span class="num" id="warga-stat-aduan" style="color:#fbbf24;">3</span>
+            <span class="lbl">Aduan Warga</span>
+          </div>
+          <div class="warga-mini-stat">
+            <span class="num" id="warga-stat-selesai" style="color:#34d399;">2</span>
+            <span class="lbl">Ditindaklanjuti</span>
+          </div>
+          <button type="button" class="btn-primary-bedas" onclick="openWargaPengaduanForm()" style="white-space:nowrap;">
+            <i class="fas fa-bullhorn"></i> Buat Pengaduan
+          </button>
+        </div>
+      </div>
+
+      <!-- ====================================================================
            TAB 1: WEB GIS INTERAKTIF & COMMAND MAP
            ==================================================================== -->
       <section id="tab-gis" class="tab-content-panel active">
@@ -899,28 +931,31 @@
            TAB 5: PORTAL ASPIRASI & ADUAN WARGA (PARTISIPASI PUBLIK)
            ==================================================================== -->
       <section id="tab-aspirasi" class="tab-content-panel">
-        <div class="aspirasi-portal-grid">
+        <!-- Info Banner Hak Akses Role Pengaduan (Warga = Input | Perangkat = Lihat | Kasi = Tindak Lanjut) -->
+        <div id="aspirasi-role-notice" class="aspirasi-role-notice" style="display:none;"></div>
+
+        <div id="aspirasi-portal-grid" class="aspirasi-portal-grid">
           
-          <!-- Formulir Aspirasi Warga -->
-          <div class="aspirasi-form-card">
+          <!-- Formulir Pengaduan Warga (KHUSUS WARGA / PUBLIK SAJA) -->
+          <div id="aspirasi-form-card" class="aspirasi-form-card">
             <div>
               <h3 style="font-family:var(--font-heading); font-size:1.2rem; font-weight:800; color:#ffffff;">
                 <i class="fas fa-bullhorn" style="color:var(--bedas-emerald-400);"></i>
-                Sampaikan Aspirasi Kunjungan Warga
+                Kirim Pengaduan / Aspirasi Warga
               </h3>
               <p style="font-size:0.85rem; color:var(--text-muted); margin-top:4px;">
-                Masyarakat Cikancung dapat mengusulkan lokasi rawan bencana, jalan rusak, atau potensi desa untuk ditinjau langsung oleh Bapak Camat dan tim kecamatan.
+                Khusus warga Kecamatan Cikancung. Tulis pengaduan atau usulan dengan singkat dan jelas agar segera ditindaklanjuti oleh Kasi Kecamatan.
               </p>
             </div>
 
             <form id="form-aspirasi" style="display:flex; flex-direction:column; gap:1rem;">
               <div>
-                <label class="form-label">Nama Lengkap Warga</label>
+                <label class="form-label">Nama Lengkap Warga <span class="req">*</span></label>
                 <input type="text" id="aspirasi-nama" class="form-control-input" placeholder="Masukkan nama Anda..." required>
               </div>
 
               <div>
-                <label class="form-label">Asal Desa</label>
+                <label class="form-label">Asal Desa <span class="req">*</span></label>
                 <select id="aspirasi-desa" class="form-control-select">
                   <option value="Cikancung">Desa Cikancung</option>
                   <option value="Cihanyir">Desa Cihanyir</option>
@@ -935,37 +970,55 @@
               </div>
 
               <div>
-                <label class="form-label">Topik Pilar Terkait</label>
+                <label class="form-label">Bidang / Pilar Pengaduan <span class="req">*</span></label>
                 <select id="aspirasi-kategori" class="form-control-select">
                   <option value="Pembangunan">Pembangunan Infrastruktur</option>
-                  <option value="Pemerintahan">Pelayanan Adminduk & Desa</option>
-                  <option value="Pemberdayaan">UMKM & Bantuan Petani</option>
-                  <option value="Sosial Budaya">Sosial & Keagamaan</option>
+                  <option value="Pemerintahan">Pelayanan Adminduk &amp; Desa</option>
+                  <option value="Pemberdayaan">UMKM &amp; Bantuan Petani</option>
+                  <option value="Sosial Budaya">Sosial &amp; Keagamaan</option>
                   <option value="Trantibum">Trantibum (Ketertiban Umum, Linmas &amp; Bencana)</option>
                 </select>
               </div>
 
               <div>
-                <label class="form-label">Isi Aspirasi / Usulan Kunjungan</label>
-                <textarea id="aspirasi-pesan" rows="4" class="form-control-textarea" placeholder="Jelaskan kebutuhan peninjauan lapangan atau usulan Anda secara rinci..." required></textarea>
+                <label class="form-label">Isi Pengaduan / Lokasi RT-RW <span class="req">*</span></label>
+                <textarea id="aspirasi-pesan" rows="4" class="form-control-textarea" placeholder="Contoh: Saluran drainase di Kp. Pasir Pogor RW 04 meluap saat hujan deras, mohon peninjauan..." required></textarea>
               </div>
 
-              <button type="submit" class="btn-primary-bedas" style="align-self:flex-start;">
-                <i class="fas fa-paper-plane"></i> Kirim Aspirasi Bedas
+              <button type="submit" class="btn-primary-bedas" style="width:100%; justify-content:center;">
+                <i class="fas fa-paper-plane"></i> Kirim Pengaduan Sekarang
               </button>
             </form>
           </div>
 
-          <!-- Feed Aspirasi Warga yang Masuk -->
+          <!-- Feed Pengaduan Warga yang Masuk & Status Tindak Lanjut -->
           <div class="aspirasi-feed-card">
-            <div>
-              <h3 style="font-family:var(--font-heading); font-size:1.2rem; font-weight:800; color:#ffffff;">
-                <i class="fas fa-comments" style="color:var(--bedas-gold-400);"></i>
-                Aspirasi Terkini Warga Cikancung
-              </h3>
-              <p style="font-size:0.85rem; color:var(--text-muted); margin-top:4px;">
-                Transparansi tindak lanjut aspirasi oleh Pemerintah Kecamatan Cikancung.
-              </p>
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:0.75rem;">
+              <div>
+                <h3 style="font-family:var(--font-heading); font-size:1.2rem; font-weight:800; color:#ffffff;">
+                  <i class="fas fa-comments" style="color:var(--bedas-gold-400);"></i>
+                  <span id="aspirasi-feed-title">Daftar Pengaduan &amp; Tindak Lanjut Kasi</span>
+                </h3>
+                <p id="aspirasi-feed-subtitle" style="font-size:0.85rem; color:var(--text-muted); margin-top:4px;">
+                  Transparansi status pengaduan warga dan tindak lanjut oleh Kepala Seksi (Kasi) Kecamatan Cikancung.
+                </p>
+              </div>
+              <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+                <select id="aspirasi-filter-pilar" class="filter-select" style="font-size:0.78rem; padding:0.4rem 0.65rem;" onchange="renderAspirasiFeed()">
+                  <option value="semua">Semua Bidang</option>
+                  <option value="Pemerintahan">Pemerintahan</option>
+                  <option value="Pembangunan">Pembangunan</option>
+                  <option value="Pemberdayaan">Pemberdayaan</option>
+                  <option value="Sosial Budaya">Sosial Budaya</option>
+                  <option value="Trantibum">Trantibum</option>
+                </select>
+                <select id="aspirasi-filter-status" class="filter-select" style="font-size:0.78rem; padding:0.4rem 0.65rem;" onchange="renderAspirasiFeed()">
+                  <option value="semua">Semua Status</option>
+                  <option value="belum">Menunggu / Baru</option>
+                  <option value="Ditindaklanjuti">Ditindaklanjuti</option>
+                  <option value="Selesai">Selesai</option>
+                </select>
+              </div>
             </div>
 
             <div id="aspirasi-feed-container" class="aspirasi-feed-list">
@@ -1094,10 +1147,12 @@
                   <div>
                     <label class="form-label">Peran Akses (Role RBAC) <span class="req">*</span></label>
                     <select id="new-user-role" class="form-control-select">
-                      <option value="pengguna">Pengguna (Petugas Lapangan / Monev)</option>
-                      <option value="trantibum">Trantibum (Kasi Trantibum / Satpol PP &amp; Linmas)</option>
+                      <option value="kasi">Kasi (Tindak Lanjut Pengaduan &amp; Monev)</option>
+                      <option value="trantibum">Kasi Trantibum (Tindak Lanjut &amp; Satpol PP/Linmas)</option>
+                      <option value="perangkat">Perangkat Kecamatan (Hanya Melihat Pengaduan)</option>
+                      <option value="pengguna">Petugas Lapangan / Surveyor Monev (Tindak Lanjut)</option>
                       <option value="admin">Admin (Administrator Penuh Sistem)</option>
-                      <option value="camat">Camat (Pimpinan Eksekutif / Disposisi)</option>
+                      <option value="camat">Camat (Pimpinan Eksekutif / Pantauan &amp; Disposisi)</option>
                       <option value="kades">Kades (Pemerintah Desa Terkait)</option>
                     </select>
                   </div>
@@ -1596,8 +1651,10 @@
             <div>
               <label class="form-label">Peran Akses (Role)</label>
               <select id="edit-user-role" class="form-control-select">
-                <option value="pengguna">Pengguna (Petugas Lapangan / Monev)</option>
-                <option value="trantibum">Trantibum (Kasi Trantibum / Satpol PP &amp; Linmas)</option>
+                <option value="kasi">Kasi (Tindak Lanjut Pengaduan &amp; Monev)</option>
+                <option value="trantibum">Kasi Trantibum (Tindak Lanjut &amp; Satpol PP/Linmas)</option>
+                <option value="perangkat">Perangkat Kecamatan (Hanya Melihat Pengaduan)</option>
+                <option value="pengguna">Petugas Lapangan / Surveyor Monev (Tindak Lanjut)</option>
                 <option value="admin">Admin (Administrator Penuh)</option>
                 <option value="camat">Camat (Pimpinan Eksekutif)</option>
                 <option value="kades">Kades (Pemerintah Desa)</option>
@@ -2119,9 +2176,9 @@
 
 
       <div class="auth-footer-guest">
-        <span>Ingin melihat data publik & mengajukan aspirasi tanpa login akun staf?</span>
+        <span>Warga Kecamatan Cikancung? Pantau kegiatan 9 desa &amp; kirim pengaduan tanpa perlu akun:</span>
         <button type="button" class="btn-guest-link" onclick="loginAsGuest()">
-          <i class="fas fa-eye"></i> Masuk Sebagai Warga / Publik (Mode Baca Saja)
+          <i class="fas fa-bullhorn"></i> Masuk Portal Warga (Info 9 Desa &amp; Pengaduan)
         </button>
       </div>
     </div>
@@ -2231,8 +2288,10 @@
         <div class="form-group-bedas">
           <label class="form-label-bedas">Peran Akses (Role RBAC) <span class="req">*</span></label>
           <select id="edit-user-role" class="form-control-select">
-            <option value="pengguna">Pengguna (Petugas Lapangan / Monev)</option>
-            <option value="trantibum">Trantibum (Kasi Trantibum / Satpol PP &amp; Linmas)</option>
+            <option value="kasi">Kasi (Tindak Lanjut Pengaduan &amp; Monev)</option>
+            <option value="trantibum">Kasi Trantibum (Tindak Lanjut &amp; Satpol PP/Linmas)</option>
+            <option value="perangkat">Perangkat Kecamatan (Hanya Melihat Pengaduan)</option>
+            <option value="pengguna">Petugas Lapangan / Surveyor Monev (Tindak Lanjut)</option>
             <option value="admin">Admin (Administrator Penuh Sistem)</option>
             <option value="camat">Camat (Pimpinan Eksekutif / Disposisi)</option>
             <option value="kades">Kades (Pemerintah Desa Terkait)</option>

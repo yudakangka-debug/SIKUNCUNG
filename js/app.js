@@ -265,6 +265,173 @@ function applyUserRole(roleId) {
   document.querySelectorAll(".role-menu-item").forEach(item => {
     item.classList.toggle("active", item.dataset.role === roleId);
   });
+
+  // Terapkan tampilan Simple Warga & hak akses Pengaduan (Warga = Input | Perangkat = Lihat | Kasi = Tindak Lanjut)
+  applyWargaAndPengaduanMode();
+}
+
+/**
+ * Tentukan Mode Hak Akses Pengaduan Berdasarkan Role Login:
+ * - "warga"     : Role publik / tamu -> Boleh INPUT pengaduan + tampilan simple informatif
+ * - "kasi"      : Role kasi / trantibum / pengguna (Kasi Lapangan) -> TINDAK LANJUT pengaduan (tidak input)
+ * - "perangkat" : Role camat / admin / kades / perangkat -> HANYA MELIHAT pengaduan (tidak input & tidak tindak lanjut)
+ */
+function getPengaduanRoleMode() {
+  const authUser = window.currentAuthUser || (typeof sikuncungDb !== "undefined" ? sikuncungDb.getCurrentUser() : null);
+  const rawRole = String((authUser && authUser.role) || window.currentUserRole || "publik").toLowerCase();
+  const jabatan = String((authUser && authUser.jabatan) || "").toLowerCase();
+
+  if (rawRole === "publik" || !authUser) {
+    return "warga";
+  }
+  if (
+    rawRole === "kasi" ||
+    rawRole === "trantibum" ||
+    rawRole === "pengguna" ||
+    rawRole === "petugas_pembangunan" ||
+    rawRole === "petugas" ||
+    (jabatan.includes("kasi") && rawRole !== "admin" && rawRole !== "camat" && rawRole !== "perangkat")
+  ) {
+    return "kasi";
+  }
+  return "perangkat";
+}
+
+/**
+ * Terapkan Mode Tampilan Simple Warga & Batasi Form Pengaduan Khusus Warga
+ */
+function applyWargaAndPengaduanMode() {
+  const mode = getPengaduanRoleMode();
+  const isWarga = mode === "warga";
+  const isPerangkatOnly = mode === "perangkat" && window.currentUserRole === "perangkat";
+
+  document.body.classList.toggle("warga-simple-mode", isWarga);
+
+  // Banner Ringkas & Informatif khusus Warga
+  const wargaBanner = document.getElementById("warga-simple-banner");
+  if (wargaBanner) {
+    wargaBanner.style.display = isWarga ? "flex" : "none";
+  }
+  updateWargaSimpleStats();
+
+  // Navigasi Tab Desktop: Sederhanakan untuk Warga (hanya 3 tab: Peta, Info, Pengaduan)
+  const tabData = document.querySelector('.tab-btn[data-tab="data"]');
+  const tabInput = document.querySelector('.tab-btn[data-tab="input"]');
+  const tabGisLabel = document.querySelector('.tab-btn[data-tab="gis"] span');
+  const tabDashLabel = document.querySelector('.tab-btn[data-tab="dashboard"] span');
+  const tabAspLabel = document.querySelector('.tab-btn[data-tab="aspirasi"] span');
+
+  if (tabData) tabData.style.display = isWarga ? "none" : "inline-flex";
+  if (tabInput) tabInput.style.display = (isWarga || isPerangkatOnly) ? "none" : "inline-flex";
+
+  if (tabGisLabel) tabGisLabel.textContent = isWarga ? "Peta 9 Desa" : "Peta GIS Cikancung";
+  if (tabDashLabel) tabDashLabel.textContent = isWarga ? "Info & Capaian" : "Monitoring Dashboard";
+  if (tabAspLabel) tabAspLabel.textContent = isWarga ? "Pengaduan Warga" : "Pengaduan & Aspirasi";
+
+  // Navigasi Mobile Bottom Nav untuk Warga
+  const mobInput = document.querySelector('.mobile-nav-item[data-tab="input"]');
+  const mobData = document.querySelector('.mobile-nav-item[data-tab="data"]');
+  if (mobInput) mobInput.style.display = (isWarga || isPerangkatOnly) ? "none" : "flex";
+  if (mobData) mobData.style.display = isWarga ? "none" : "flex";
+
+  // Sembunyikan menu ganti password jika login sebagai Warga / Tamu Publik
+  const profileActionBtn = document.querySelector('#user-profile-dropdown-menu button[onclick*="openUserProfileModal"]');
+  if (profileActionBtn) {
+    profileActionBtn.style.display = isWarga ? "none" : "flex";
+  }
+
+  // Jika Warga kebetulan berada di tab internal (data/input/database), alihkan ke GIS
+  if (isWarga) {
+    const activePanel = document.querySelector(".tab-content-panel.active");
+    if (activePanel && (activePanel.id === "tab-data" || activePanel.id === "tab-input" || activePanel.id === "tab-database")) {
+      switchTab("gis");
+    }
+  }
+
+  // Pengaturan Portal Pengaduan (Tab 5):
+  // - WARGA     : Form Input TAMPIL + Lihat daftar & tindak lanjut
+  // - PERANGKAT : Form Input DISEMBUNYIKAN + Hanya Melihat daftar & progres Kasi
+  // - KASI      : Form Input DISEMBUNYIKAN + Panel Tindak Lanjut aktif di tiap aduan
+  const formCard = document.getElementById("aspirasi-form-card");
+  const portalGrid = document.getElementById("aspirasi-portal-grid");
+  const roleNotice = document.getElementById("aspirasi-role-notice");
+  const feedTitle = document.getElementById("aspirasi-feed-title");
+  const feedSub = document.getElementById("aspirasi-feed-subtitle");
+
+  if (formCard) {
+    formCard.style.display = isWarga ? "flex" : "none";
+  }
+  if (portalGrid) {
+    portalGrid.classList.toggle("readonly-layout", !isWarga);
+  }
+
+  if (roleNotice) {
+    if (mode === "perangkat") {
+      roleNotice.style.display = "flex";
+      roleNotice.className = "aspirasi-role-notice mode-perangkat";
+      roleNotice.innerHTML = `
+        <i class="fas fa-eye" style="font-size:1.15rem; color:#60a5fa; flex-shrink:0;"></i>
+        <div>
+          <strong style="color:#ffffff;">Mode Pantauan Perangkat Kecamatan (Hanya Melihat)</strong> —
+          Input pengaduan dikhususkan hanya untuk <strong>Warga</strong>, sedangkan proses tindak lanjut lapangan ditangani oleh <strong>Kasi terkait</strong>. Anda dapat memantau seluruh daftar aduan dan progres tindak lanjut di bawah ini.
+        </div>
+      `;
+    } else if (mode === "kasi") {
+      roleNotice.style.display = "flex";
+      roleNotice.className = "aspirasi-role-notice mode-kasi";
+      roleNotice.innerHTML = `
+        <i class="fas fa-clipboard-check" style="font-size:1.15rem; color:#34d399; flex-shrink:0;"></i>
+        <div>
+          <strong style="color:#ffffff;">Mode Tindak Lanjut Kasi Kecamatan</strong> —
+          Pilih status dan tuliskan catatan tindak lanjut pada setiap pengaduan warga di bawah ini. Hasil tindak lanjut langsung tersimpan ke <strong>Google Spreadsheet</strong> dan terlihat transparan oleh warga serta pimpinan kecamatan.
+        </div>
+      `;
+    } else {
+      roleNotice.style.display = "none";
+    }
+  }
+
+  if (feedTitle && feedSub) {
+    if (mode === "kasi") {
+      feedTitle.textContent = "Daftar Pengaduan Warga — Panel Tindak Lanjut Kasi";
+      feedSub.textContent = "Perbarui status dan catatan tindak lanjut sesuai bidang seksi Anda.";
+    } else if (mode === "perangkat") {
+      feedTitle.textContent = "Pantauan Pengaduan Warga & Progres Tindak Lanjut";
+      feedSub.textContent = "Tampilan monitoring khusus Perangkat Kecamatan (Hanya Melihat).";
+    } else {
+      feedTitle.textContent = "Status Pengaduan & Tindak Lanjut Kasi";
+      feedSub.textContent = "Pantau perkembangan pengaduan warga Kecamatan Cikancung secara transparan.";
+    }
+  }
+
+  renderAspirasiFeed();
+}
+
+function updateWargaSimpleStats() {
+  const visits = window.dataKunjungan || [];
+  const aspirasi = window.aspirasiWarga || [];
+  const handled = aspirasi.filter(a => {
+    const st = String(a.status || "").toLowerCase();
+    return st.startsWith("ditindaklanjuti") || st.startsWith("selesai");
+  }).length;
+
+  const elK = document.getElementById("warga-stat-kunjungan");
+  const elA = document.getElementById("warga-stat-aduan");
+  const elS = document.getElementById("warga-stat-selesai");
+  if (elK) elK.textContent = visits.length;
+  if (elA) elA.textContent = aspirasi.length;
+  if (elS) elS.textContent = handled;
+}
+
+function openWargaPengaduanForm() {
+  switchTab("aspirasi");
+  setTimeout(() => {
+    const namaInput = document.getElementById("aspirasi-nama");
+    if (namaInput) {
+      namaInput.scrollIntoView({ behavior: "smooth", block: "center" });
+      namaInput.focus();
+    }
+  }, 150);
 }
 
 function toggleUserProfileDropdown(eventOrForce) {
@@ -1113,60 +1280,203 @@ function cetakLembarKunjungan(id) {
 }
 
 /**
- * Render Feed Aspirasi Warga (Tab 5)
+ * Parse status + catatan tindak lanjut Kasi yang tersimpan di kolom status Google Sheets
+ */
+function parseAspirasiStatus(rawStatus) {
+  const str = String(rawStatus || "Diterima Kecamatan").trim();
+  const sepIdx = str.indexOf(" — ");
+  if (sepIdx > -1) {
+    return {
+      statusLabel: str.slice(0, sepIdx).trim(),
+      catatanKasi: str.slice(sepIdx + 3).trim()
+    };
+  }
+  return { statusLabel: str, catatanKasi: "" };
+}
+
+/**
+ * Render Feed Pengaduan Warga (Tab 5) sesuai Role:
+ * - Warga     : Lihat daftar + status + catatan tindak lanjut Kasi
+ * - Perangkat : Hanya Melihat (monitoring murni)
+ * - Kasi      : Ada panel Tindak Lanjut (ubah status + isi catatan tindak lanjut)
  */
 function renderAspirasiFeed() {
   const container = document.getElementById("aspirasi-feed-container");
   if (!container) return;
 
-  const roleObj = DAFTAR_ROLES.find(r => r.id === window.currentUserRole) || DAFTAR_ROLES[0];
-  const canDeleteAsp = roleObj.bisaHapus || window.currentUserRole === "admin";
+  updateWargaSimpleStats();
 
-  container.innerHTML = window.aspirasiWarga.map(a => `
-    <div class="aspirasi-feed-item">
-      <div class="aspirasi-author">
-        <span class="author-name-bold"><i class="fas fa-user-circle"></i> ${a.nama}</span>
-        <div style="display:flex; align-items:center; gap:8px;">
-          <span style="font-size:10px; color:#94a3b8;"><i class="fas fa-map-pin" style="color:#fbbf24;"></i> Desa ${a.desa} | ${a.tanggal}</span>
-          ${canDeleteAsp ? `
-            <button onclick="handleHapusAspirasi('${a.id}')" title="Hapus Aspirasi" style="background:transparent; border:none; color:#f87171; cursor:pointer; font-size:11px; padding:2px 4px;">
-              <i class="fas fa-trash-alt"></i>
-            </button>
-          ` : ''}
+  const mode = getPengaduanRoleMode();
+  const filterPilar = document.getElementById("aspirasi-filter-pilar")?.value || "semua";
+  const filterStatus = document.getElementById("aspirasi-filter-status")?.value || "semua";
+
+  const list = (window.aspirasiWarga || []).filter(a => {
+    const parsed = parseAspirasiStatus(a.status);
+    const stLower = parsed.statusLabel.toLowerCase();
+
+    if (filterPilar !== "semua" && String(a.kategori || "").toLowerCase() !== filterPilar.toLowerCase()) {
+      return false;
+    }
+    if (filterStatus === "belum") {
+      if (stLower === "ditindaklanjuti" || stLower === "selesai") return false;
+    } else if (filterStatus !== "semua") {
+      if (stLower !== filterStatus.toLowerCase()) return false;
+    }
+    return true;
+  });
+
+  if (list.length === 0) {
+    container.innerHTML = `
+      <div style="text-align:center; padding:2rem 1rem; color:#94a3b8; background:rgba(255,255,255,0.02); border:1px dashed rgba(255,255,255,0.1); border-radius:12px;">
+        <i class="fas fa-inbox" style="font-size:1.5rem; margin-bottom:0.5rem; display:block; color:#64748b;"></i>
+        Belum ada pengaduan warga yang sesuai filter.
+      </div>
+    `;
+    return;
+  }
+
+  container.innerHTML = list.map(a => {
+    const parsed = parseAspirasiStatus(a.status);
+    const stLower = parsed.statusLabel.toLowerCase();
+
+    let statusColor = "#fbbf24";
+    let statusBg = "rgba(245, 158, 11, 0.16)";
+    let statusIcon = "fa-clock";
+    if (stLower === "ditindaklanjuti") {
+      statusColor = "#60a5fa";
+      statusBg = "rgba(59, 130, 246, 0.18)";
+      statusIcon = "fa-person-digging";
+    } else if (stLower === "selesai") {
+      statusColor = "#34d399";
+      statusBg = "rgba(16, 185, 129, 0.18)";
+      statusIcon = "fa-circle-check";
+    }
+
+    const safeNote = parsed.catatanKasi.replace(/"/g, "&quot;");
+    const curSel = stLower === "selesai"
+      ? "Selesai"
+      : (stLower === "ditindaklanjuti" ? "Ditindaklanjuti" : "Menunggu Monev");
+
+    return `
+      <div class="aspirasi-feed-item">
+        <div class="aspirasi-author">
+          <span class="author-name-bold"><i class="fas fa-user-circle"></i> ${a.nama}</span>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span style="font-size:10px; color:#94a3b8;"><i class="fas fa-map-pin" style="color:#fbbf24;"></i> Desa ${a.desa} | ${a.tanggal}</span>
+          </div>
         </div>
+        <p class="aspirasi-text">"${a.pesan}"</p>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:6px; flex-wrap:wrap; gap:6px;">
+          <span style="font-size:10px; background:rgba(255,255,255,0.07); padding:3px 9px; border-radius:10px; color:#cbd5e1; font-weight:600;">
+            Bidang: ${a.kategori}
+          </span>
+          <span style="font-size:10.5px; color:${statusColor}; background:${statusBg}; border:1px solid ${statusColor}55; padding:3px 10px; border-radius:999px; font-weight:700; display:inline-flex; align-items:center; gap:5px;">
+            <i class="fas ${statusIcon}"></i> ${parsed.statusLabel}
+          </span>
+        </div>
+
+        ${parsed.catatanKasi ? `
+          <div class="tindaklanjut-display-box">
+            <strong style="color:#34d399;"><i class="fas fa-reply"></i> Tindak Lanjut Kasi:</strong> ${parsed.catatanKasi}
+          </div>
+        ` : ""}
+
+        ${mode === "kasi" ? `
+          <div class="kasi-tindaklanjut-box">
+            <div style="font-size:11px; font-weight:700; color:#34d399; display:flex; align-items:center; gap:5px;">
+              <i class="fas fa-screwdriver-wrench"></i> Panel Tindak Lanjut Kasi
+            </div>
+            <div class="kasi-tindaklanjut-row">
+              <select id="kasi-status-${a.id}" class="filter-select" style="font-size:11.5px; padding:5px 8px; min-width:145px;">
+                <option value="Menunggu Monev" ${curSel === "Menunggu Monev" ? "selected" : ""}>Menunggu Monev</option>
+                <option value="Ditindaklanjuti" ${curSel === "Ditindaklanjuti" ? "selected" : ""}>Ditindaklanjuti</option>
+                <option value="Selesai" ${curSel === "Selesai" ? "selected" : ""}>Selesai</option>
+              </select>
+              <input type="text" id="kasi-catatan-${a.id}" class="form-control-input" value="${safeNote}" placeholder="Tulis catatan tindak lanjut lapangan Kasi..." style="flex:1; min-width:190px; font-size:11.5px; padding:5px 10px;">
+              <button type="button" class="btn-primary-bedas" onclick="handleKasiTindakLanjut('${a.id}')" style="padding:6px 12px; font-size:11.5px; white-space:nowrap;">
+                <i class="fas fa-check-double"></i> Simpan Tindak Lanjut
+              </button>
+            </div>
+          </div>
+        ` : ""}
       </div>
-      <p class="aspirasi-text">"${a.pesan}"</p>
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:4px;">
-        <span style="font-size:10px; background:rgba(255,255,255,0.06); padding:2px 8px; border-radius:10px; color:#cbd5e1;">
-          Pilar: ${a.kategori}
-        </span>
-        <span style="font-size:10px; color:#34d399; font-weight:700;">
-          <i class="fas fa-spinner"></i> ${a.status}
-        </span>
-      </div>
-    </div>
-  `).join("");
+    `;
+  }).join("");
+}
+
+/**
+ * Simpan Tindak Lanjut Pengaduan Khusus Kasi -> Sinkron Google Spreadsheet
+ */
+function handleKasiTindakLanjut(aspId) {
+  if (getPengaduanRoleMode() !== "kasi") {
+    showToast("Tindak lanjut pengaduan hanya dapat dilakukan oleh Kasi terkait.", "warning");
+    return;
+  }
+
+  const asp = (window.aspirasiWarga || []).find(a => a.id === aspId);
+  if (!asp) return;
+
+  const statusSel = document.getElementById(`kasi-status-${aspId}`);
+  const catatanInp = document.getElementById(`kasi-catatan-${aspId}`);
+  const newStatus = statusSel ? statusSel.value : "Ditindaklanjuti";
+  const rawNote = catatanInp ? catatanInp.value.trim() : "";
+
+  const authUser = window.currentAuthUser || (typeof sikuncungDb !== "undefined" ? sikuncungDb.getCurrentUser() : null);
+  const namaKasi = (authUser && authUser.nama) ? authUser.nama : "Kasi Kecamatan";
+
+  // Gabungkan status & catatan agar tersimpan penuh di kolom status Google Spreadsheet
+  let noteWithKasi = rawNote;
+  if (noteWithKasi && !noteWithKasi.includes("(")) {
+    noteWithKasi = `${noteWithKasi} (${namaKasi})`;
+  }
+  const combinedStatus = noteWithKasi ? `${newStatus} — ${noteWithKasi}` : newStatus;
+
+  asp.status = combinedStatus;
+  localStorage.setItem(STORAGE_KEY_ASPIRASI, JSON.stringify(window.aspirasiWarga));
+  localStorage.setItem("SIKUNCUNG_DB_ASPIRASI_V1", JSON.stringify(window.aspirasiWarga));
+
+  if (typeof sikuncungDb !== "undefined") {
+    sikuncungDb.logActivity(authUser ? authUser.username : "kasi", "TINDAK_LANJUT_KASI", `Kasi menindaklanjuti pengaduan [${aspId}] -> ${newStatus}`);
+    if (typeof renderDatabaseAuditLogs === "function") renderDatabaseAuditLogs();
+  }
+
+  // Sinkronkan status & catatan tindak lanjut ke Google Spreadsheet
+  if (typeof window.sikuncungCloud !== "undefined" && window.sikuncungCloud.isConfigured()) {
+    window.sikuncungCloud.updateAspirasiStatus(aspId, combinedStatus);
+  }
+
+  renderAspirasiFeed();
+  showToast(`Tindak lanjut pengaduan [${aspId}] berhasil disimpan (${newStatus})!`, "success");
+  playTone(760, 0.14);
 }
 
 function kirimAspirasiWarga(e) {
   e.preventDefault();
+
+  // Proteksi keras: Input pengaduan HANYA untuk Warga / Publik
+  if (getPengaduanRoleMode() !== "warga") {
+    showToast("Input pengaduan hanya diperuntukkan khusus bagi Warga!", "warning");
+    playTone(280, 0.15);
+    return;
+  }
+
   const nama = document.getElementById("aspirasi-nama")?.value.trim();
   const desa = document.getElementById("aspirasi-desa")?.value || "Cikancung";
   const kategori = document.getElementById("aspirasi-kategori")?.value || "Pembangunan";
   const pesan = document.getElementById("aspirasi-pesan")?.value.trim();
 
   if (!nama || !pesan) {
-    showToast("Nama dan Pesan aspirasi wajib diisi!", "warning");
+    showToast("Nama dan Pesan pengaduan wajib diisi!", "warning");
     return;
   }
 
   const newAsp = {
-    id: `ASP-0${window.aspirasiWarga.length + 1}`,
+    id: `ASP-${String((window.aspirasiWarga || []).length + 1).padStart(3, "0")}`,
     nama,
     desa,
     kategori,
     pesan,
-    tanggal: "Hari ini",
+    tanggal: new Date().toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" }),
     status: "Diterima Kecamatan"
   };
 
@@ -1181,7 +1491,7 @@ function kirimAspirasiWarga(e) {
 
   document.getElementById("form-aspirasi")?.reset();
   renderAspirasiFeed();
-  showToast("Aspirasi Anda berhasil dikirim ke Camat Cikancung!", "success");
+  showToast("Pengaduan Anda berhasil dikirim! Kasi terkait akan segera menindaklanjuti.", "success");
   playTone(720, 0.15);
 }
 
@@ -1323,7 +1633,16 @@ function showToast(message, type = "info") {
 function checkAndEnforceAuth() {
   const gate = document.getElementById("sikuncung-auth-gate");
   const appContainer = document.querySelector(".sikuncung-app");
-  const sessionUser = typeof sikuncungDb !== "undefined" ? sikuncungDb.getCurrentUser() : null;
+  let sessionUser = typeof sikuncungDb !== "undefined" ? sikuncungDb.getCurrentUser() : null;
+
+  // Jika dibuka melalui tautan langsung Portal Warga (?mode=warga), otomatis masuk sebagai Warga
+  if (!sessionUser && typeof window.location !== "undefined") {
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get("mode") === "warga") {
+      loginAsGuest();
+      return true;
+    }
+  }
 
   if (!sessionUser) {
     // Pengguna belum login: Tampilkan Login Gate dan kunci aplikasi
@@ -1362,6 +1681,8 @@ function checkAndEnforceAuth() {
   if (sessionUser.role === "admin") targetRoleId = "admin";
   else if (sessionUser.role === "camat") targetRoleId = "camat";
   else if (sessionUser.role === "trantibum") targetRoleId = "trantibum";
+  else if (sessionUser.role === "kasi") targetRoleId = "kasi";
+  else if (sessionUser.role === "perangkat") targetRoleId = "perangkat";
   else if (sessionUser.role === "kades") targetRoleId = "kades_cihanyir";
   else if (sessionUser.role === "pengguna" || sessionUser.role === "petugas_pembangunan") targetRoleId = "petugas_pembangunan";
 
@@ -1487,8 +1808,12 @@ function loginAsGuest() {
   };
 
   localStorage.setItem(DB_KEYS.SESSION, JSON.stringify(guestUser));
+  // Jangan ganggu warga dengan modal wizard teknis saat baru masuk
+  localStorage.setItem("SIKUNCUNG_WIZARD_SEEN", "true");
+  if (typeof closeWizardModal === "function") closeWizardModal();
+
   checkAndEnforceAuth();
-  showToast("Anda masuk sebagai Warga / Publik (Mode Baca Saja).", "info");
+  showToast("Selamat datang di Portal Warga Cikancung! Anda bisa memantau kegiatan 9 desa dan menyampaikan pengaduan.", "success");
   playTone(660, 0.12);
 
   if (window.mapInstance) {
@@ -1716,7 +2041,11 @@ function renderDatabaseUsersTable() {
     } else if (u.role === "kades") {
       roleBadge = `<span class="category-tag" style="background:rgba(236,72,153,0.15); color:#ec4899; border:1px solid rgba(236,72,153,0.4);">KADES</span>`;
     } else if (u.role === "trantibum") {
-      roleBadge = `<span class="category-tag" style="background:rgba(239,68,68,0.15); color:#f87171; border:1px solid rgba(239,68,68,0.4);">TRANTIBUM</span>`;
+      roleBadge = `<span class="category-tag" style="background:rgba(239,68,68,0.15); color:#f87171; border:1px solid rgba(239,68,68,0.4);">KASI TRANTIBUM</span>`;
+    } else if (u.role === "kasi") {
+      roleBadge = `<span class="category-tag" style="background:rgba(6,182,212,0.15); color:#22d3ee; border:1px solid rgba(6,182,212,0.4);">KASI (TINDAK LANJUT)</span>`;
+    } else if (u.role === "perangkat") {
+      roleBadge = `<span class="category-tag" style="background:rgba(129,140,248,0.15); color:#a5b4fc; border:1px solid rgba(129,140,248,0.4);">PERANGKAT (LIHAT)</span>`;
     }
 
     const isSuperAdmin = u.username === "admin";

@@ -2366,6 +2366,153 @@ html, body {
 /* ==========================================================================
    PRINT STYLES FOR LAPORAN RESMI
    ========================================================================== */
+/* ============================================================================
+   PORTAL WARGA SIMPLE & INFORMATIF + ROLE-BASED PENGADUAN (WARGA / PERANGKAT / KASI)
+   ============================================================================ */
+.warga-simple-banner {
+  background: linear-gradient(135deg, rgba(6, 78, 59, 0.55), rgba(12, 21, 36, 0.92));
+  border: 1px solid rgba(16, 185, 129, 0.4);
+  border-radius: var(--radius-lg);
+  padding: 1.1rem 1.35rem;
+  margin-bottom: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+  flex-wrap: wrap;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+}
+
+.warga-banner-left {
+  flex: 1;
+  min-width: 260px;
+}
+
+.warga-banner-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: #34d399;
+  background: rgba(16, 185, 129, 0.14);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  padding: 0.22rem 0.65rem;
+  border-radius: 999px;
+  margin-bottom: 0.45rem;
+}
+
+.warga-banner-title {
+  font-family: var(--font-heading);
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: #ffffff;
+  margin: 0 0 0.25rem 0;
+}
+
+.warga-banner-sub {
+  font-size: 0.82rem;
+  color: #cbd5e1;
+  line-height: 1.45;
+  margin: 0;
+}
+
+.warga-banner-stats {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.warga-mini-stat {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: var(--radius-md);
+  padding: 0.55rem 0.9rem;
+  text-align: center;
+  min-width: 96px;
+}
+
+.warga-mini-stat .num {
+  display: block;
+  font-family: var(--font-heading);
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: #ffffff;
+  line-height: 1.1;
+}
+
+.warga-mini-stat .lbl {
+  display: block;
+  font-size: 0.68rem;
+  color: #94a3b8;
+  margin-top: 2px;
+}
+
+/* Mode Simple khusus Warga: sembunyikan elemen teknis internal staf */
+body.warga-simple-mode .badge-wizard,
+body.warga-simple-mode .badge-manual,
+body.warga-simple-mode #btn-trigger-wizard,
+body.warga-simple-mode #btn-header-quick-add {
+  display: none !important;
+}
+
+.aspirasi-role-notice {
+  border-radius: var(--radius-md);
+  padding: 0.85rem 1.1rem;
+  margin-bottom: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.84rem;
+  line-height: 1.45;
+}
+
+.aspirasi-role-notice.mode-perangkat {
+  background: rgba(59, 130, 246, 0.12);
+  border: 1px solid rgba(59, 130, 246, 0.4);
+  color: #dbeafe;
+}
+
+.aspirasi-role-notice.mode-kasi {
+  background: rgba(16, 185, 129, 0.14);
+  border: 1px solid rgba(16, 185, 129, 0.45);
+  color: #d1fae5;
+}
+
+.aspirasi-portal-grid.readonly-layout {
+  grid-template-columns: 1fr !important;
+}
+
+.tindaklanjut-display-box {
+  margin-top: 0.5rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: var(--radius-sm);
+  background: rgba(16, 185, 129, 0.1);
+  border-left: 3px solid #10b981;
+  font-size: 0.78rem;
+  color: #d1fae5;
+}
+
+.kasi-tindaklanjut-box {
+  margin-top: 0.65rem;
+  padding: 0.7rem 0.8rem;
+  border-radius: var(--radius-sm);
+  background: rgba(15, 23, 42, 0.75);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.kasi-tindaklanjut-row {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
 @media print {
   body {
     background: #ffffff !important;
