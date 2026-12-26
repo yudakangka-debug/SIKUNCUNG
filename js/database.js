@@ -10,9 +10,26 @@ const DB_KEYS = {
   KUNJUNGAN: "SIKUNCUNG_DB_KUNJUNGAN_V1",
   DESA: "SIKUNCUNG_DB_DESA_V1",
   PEJABAT: "SIKUNCUNG_DB_PEJABAT_V1",
+  KOP_SURAT: "SIKUNCUNG_DB_KOP_SURAT_V1",
   ASPIRASI: "SIKUNCUNG_DB_ASPIRASI_V1",
   LOGS: "SIKUNCUNG_DB_LOGS_V1",
   SESSION: "SIKUNCUNG_AUTH_SESSION_V1"
+};
+
+const DEFAULT_KOP_SURAT = {
+  logoKiri: "assets/img/sikuncung-emblem.png",
+  logoKanan: "",
+  tampilkanLogoKanan: false,
+  instansiInduk: "PEMERINTAH KABUPATEN BANDUNG",
+  namaOpd: "KECAMATAN CIKANCUNG",
+  alamat: "Jl. Raya Ciluluk – Cikancung No. 12, Cikancung, Kabupaten Bandung 40396",
+  kontak: "Telepon: (022) 7950-123 • Email: kecamatancikancung@bandungkab.go.id • Portal: SIKUNCUNG BEDAS",
+  nomorSuratPrefix: "090/        /Kec.Ckc/" + new Date().getFullYear(),
+  tempatTtd: "Cikancung",
+  jabatanTtd: "CAMAT CIKANCUNG",
+  namaTtd: "Dr. H. Aep Kurnia, M.Si",
+  pangkatTtd: "Pembina Tk. I (IV/b)",
+  nipTtd: "NIP. 19720514 199803 1 004"
 };
 
 // Seed Pengguna Awal (Admin & Pengguna)
@@ -96,6 +113,11 @@ class SikuncungDatabase {
     if (!localStorage.getItem(DB_KEYS.PEJABAT)) {
       const initialPejabat = (typeof PROFIL_PEJABAT_KECAMATAN !== "undefined") ? PROFIL_PEJABAT_KECAMATAN : [];
       localStorage.setItem(DB_KEYS.PEJABAT, JSON.stringify(initialPejabat));
+    }
+
+    // 3c. Inisialisasi Master Kop Surat Resmi
+    if (!localStorage.getItem(DB_KEYS.KOP_SURAT)) {
+      localStorage.setItem(DB_KEYS.KOP_SURAT, JSON.stringify(DEFAULT_KOP_SURAT));
     }
 
     // 4. Inisialisasi Aspirasi
@@ -492,6 +514,37 @@ class SikuncungDatabase {
   }
 
   // ==========================================
+  // MASTER KOP SURAT RESMI & PENANDATANGAN
+  // ==========================================
+
+  getKopSurat() {
+    try {
+      const raw = localStorage.getItem(DB_KEYS.KOP_SURAT);
+      if (raw) {
+        return { ...DEFAULT_KOP_SURAT, ...JSON.parse(raw) };
+      }
+    } catch (e) {}
+    return { ...DEFAULT_KOP_SURAT };
+  }
+
+  saveKopSurat(kopData) {
+    try {
+      const merged = { ...DEFAULT_KOP_SURAT, ...kopData };
+      localStorage.setItem(DB_KEYS.KOP_SURAT, JSON.stringify(merged));
+      this.logActivity("admin", "UPDATE_KOP_SURAT", `Memperbarui Master Kop Surat (${merged.namaOpd})`);
+      return { success: true, kop: merged };
+    } catch (e) {
+      return { success: false, message: "Gagal menyimpan Kop Surat: " + e.message };
+    }
+  }
+
+  resetKopSurat() {
+    localStorage.setItem(DB_KEYS.KOP_SURAT, JSON.stringify(DEFAULT_KOP_SURAT));
+    this.logActivity("admin", "RESET_KOP_SURAT", "Master Kop Surat dikembalikan ke standar Kecamatan Cikancung");
+    return { success: true, kop: { ...DEFAULT_KOP_SURAT } };
+  }
+
+  // ==========================================
   // KUNJUNGAN CRUD
   // ==========================================
 
@@ -586,6 +639,7 @@ class SikuncungDatabase {
         kunjungan: this.getKunjungan(),
         desa: JSON.parse(localStorage.getItem(DB_KEYS.DESA) || "[]"),
         pejabat: this.getPejabat(),
+        kopSurat: this.getKopSurat(),
         aspirasi: JSON.parse(localStorage.getItem(DB_KEYS.ASPIRASI) || "[]"),
         logs: this.getLogs()
       }
@@ -616,6 +670,7 @@ class SikuncungDatabase {
       if (data.tables.kunjungan) this.saveKunjungan(data.tables.kunjungan);
       if (data.tables.desa) localStorage.setItem(DB_KEYS.DESA, JSON.stringify(data.tables.desa));
       if (data.tables.pejabat) this.savePejabat(data.tables.pejabat);
+      if (data.tables.kopSurat) this.saveKopSurat(data.tables.kopSurat);
       if (data.tables.aspirasi) localStorage.setItem(DB_KEYS.ASPIRASI, JSON.stringify(data.tables.aspirasi));
 
       this.logActivity("admin", "IMPORT_DATABASE", "Restorasi database dari file JSON berhasil");

@@ -701,7 +701,11 @@
               </button>
               <button class="btn-table-action" onclick="cetakLaporanResmi()">
                 <i class="fas fa-print" style="color:#fbbf24;"></i>
-                <span>Cetak Laporan PDF</span>
+                <span>Cetak Laporan Rekap A4</span>
+              </button>
+              <button class="btn-table-action" onclick="printSingleKunjunganReport('SAMPLE')" title="Pratinjau Format Resmi Laporan Kegiatan Satuan">
+                <i class="fas fa-file-lines" style="color:#38bdf8;"></i>
+                <span>Format Laporan Kegiatan</span>
               </button>
             </div>
           </div>
@@ -1433,6 +1437,10 @@
               <span class="tab-badge" id="subtab-pejabat-count-badge"
                 style="margin-left:4px; background:rgba(245,158,11,0.25); color:#fbbf24;">9</span>
             </button>
+            <button class="admin-subtab-btn" data-subtab="kop" onclick="switchAdminSubtab('kop')">
+              <i class="fas fa-file-signature" style="color:#38bdf8;"></i>
+              <span>Master Kop Surat &amp; Laporan</span>
+            </button>
             <button class="admin-subtab-btn" data-subtab="api" onclick="switchAdminSubtab('api')">
               <i class="fas fa-key" style="color:var(--bedas-gold-400);"></i>
               <span>Konfigurasi API & Cadangan</span>
@@ -1761,6 +1769,169 @@
                   </tbody>
                 </table>
               </div>
+            </div>
+          </div>
+
+          <!-- ================================================================
+               PANEL 2C: MASTER KOP SURAT RESMI & FORMAT LAPORAN KEGIATAN (A4)
+               ================================================================ -->
+          <div id="admin-panel-kop" class="admin-subtab-panel">
+            <div class="data-table-wrapper" style="padding:1.5rem; display:flex; flex-direction:column; gap:1.25rem;">
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
+                <div>
+                  <h3
+                    style="font-family:var(--font-heading); font-size:1.15rem; font-weight:800; color:#ffffff; display:flex; align-items:center; gap:0.5rem;">
+                    <i class="fas fa-file-signature" style="color:#38bdf8;"></i>
+                    Master Kop Surat Dinas &amp; Format Laporan Kegiatan (A4)
+                  </h3>
+                  <p style="font-size:0.78rem; color:var(--text-secondary); margin-top:4px;">
+                    Atur Logo Instansi (Kiri &amp; Kanan opsional), judul Kop Surat resmi, nomor surat, serta pejabat penandatangan untuk seluruh cetakan Laporan Kegiatan Satuan &amp; Rekapitulasi 5 Pilar.
+                  </p>
+                </div>
+                <div style="display:flex; gap:0.6rem; flex-wrap:wrap;">
+                  <button type="button" class="btn-table-action" onclick="printSingleKunjunganReport('SAMPLE')"
+                    style="border-color:rgba(56,189,248,0.45); color:#7dd3fc;">
+                    <i class="fas fa-file-lines"></i>
+                    <span>Pratinjau Laporan Kegiatan A4</span>
+                  </button>
+                  <button type="button" class="btn-table-action" onclick="cetakLaporanResmi()"
+                    style="border-color:rgba(251,191,36,0.45); color:#fde68a;">
+                    <i class="fas fa-print"></i>
+                    <span>Cetak Laporan Rekap A4</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Live Preview Kop Surat Resmi -->
+              <div style="background:rgba(15,23,42,0.55); border:1px solid rgba(56,189,248,0.28); border-radius:14px; padding:1rem;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.7rem;">
+                  <span style="font-size:0.75rem; font-weight:700; text-transform:uppercase; letter-spacing:0.6px; color:#7dd3fc;">
+                    <i class="fas fa-eye"></i> Pratinjau Langsung Kop Surat Resmi (Tata Naskah Dinas)
+                  </span>
+                  <span style="font-size:0.72rem; color:var(--text-muted);">Otomatis terpasang saat cetak A4 / Simpan PDF</span>
+                </div>
+                <div id="kop-surat-live-preview"></div>
+              </div>
+
+              <!-- Form Master Data Kop Surat & Logo -->
+              <form id="form-master-kop-surat" onsubmit="handleSaveMasterKopSurat(event)" style="display:flex; flex-direction:column; gap:1.1rem;">
+                <!-- Upload & URL Logo Kiri / Kanan -->
+                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:1rem;">
+                  <div style="background:rgba(255,255,255,0.03); border:1px solid var(--border-subtle); border-radius:12px; padding:1rem;">
+                    <label style="display:block; font-size:0.8rem; font-weight:700; color:#34d399; margin-bottom:0.5rem;">
+                      <i class="fas fa-shield-alt"></i> Logo Kiri (Logo Pemkab / Kecamatan)
+                    </label>
+                    <input type="file" accept="image/*" onchange="handleKopLogoUpload(event, 'kiri')"
+                      style="width:100%; font-size:0.78rem; color:var(--text-secondary); margin-bottom:0.55rem;">
+                    <input type="text" id="kop-logo-kiri-url" class="form-control-input"
+                      placeholder="Path / URL Logo (cth: assets/img/sikuncung-emblem.png)"
+                      oninput="updateKopSuratLivePreview()">
+                    <div style="font-size:0.7rem; color:var(--text-muted); margin-top:4px;">
+                      Unggah PNG/JPG transparan dari HP/Komputer atau masukkan URL logo resmi Kabupaten Bandung.
+                    </div>
+                  </div>
+
+                  <div style="background:rgba(255,255,255,0.03); border:1px solid var(--border-subtle); border-radius:12px; padding:1rem;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem;">
+                      <label style="font-size:0.8rem; font-weight:700; color:#fbbf24;">
+                        <i class="fas fa-award"></i> Logo Kanan (Opsional — mis. BEDAS)
+                      </label>
+                      <label style="display:inline-flex; align-items:center; gap:6px; font-size:0.74rem; color:#e2e8f0; cursor:pointer;">
+                        <input type="checkbox" id="kop-tampilkan-logo-kanan" onchange="updateKopSuratLivePreview()">
+                        <span>Tampilkan</span>
+                      </label>
+                    </div>
+                    <input type="file" accept="image/*" onchange="handleKopLogoUpload(event, 'kanan')"
+                      style="width:100%; font-size:0.78rem; color:var(--text-secondary); margin-bottom:0.55rem;">
+                    <input type="text" id="kop-logo-kanan-url" class="form-control-input"
+                      placeholder="Path / URL Logo Kanan (opsional)"
+                      oninput="updateKopSuratLivePreview()">
+                    <div style="font-size:0.7rem; color:var(--text-muted); margin-top:4px;">
+                      Centang "Tampilkan" bila ingin memasang logo kedua di sisi kanan Kop Surat.
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Identitas Instansi pada Kop Surat -->
+                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:0.9rem;">
+                  <div>
+                    <label style="display:block; font-size:0.76rem; font-weight:700; color:#cbd5e1; margin-bottom:0.35rem;">Baris 1 — Instansi Induk</label>
+                    <input type="text" id="kop-instansi-induk" class="form-control-input" required
+                      placeholder="PEMERINTAH KABUPATEN BANDUNG" oninput="updateKopSuratLivePreview()">
+                  </div>
+                  <div>
+                    <label style="display:block; font-size:0.76rem; font-weight:700; color:#cbd5e1; margin-bottom:0.35rem;">Baris 2 — Nama Kecamatan / OPD</label>
+                    <input type="text" id="kop-nama-opd" class="form-control-input" required
+                      placeholder="KECAMATAN CIKANCUNG" oninput="updateKopSuratLivePreview()">
+                  </div>
+                  <div>
+                    <label style="display:block; font-size:0.76rem; font-weight:700; color:#cbd5e1; margin-bottom:0.35rem;">Format Nomor Surat Default</label>
+                    <input type="text" id="kop-nomor-prefix" class="form-control-input"
+                      placeholder="090/        /Kec.Ckc/2026" oninput="updateKopSuratLivePreview()">
+                  </div>
+                </div>
+
+                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:0.9rem;">
+                  <div>
+                    <label style="display:block; font-size:0.76rem; font-weight:700; color:#cbd5e1; margin-bottom:0.35rem;">Baris 3 — Alamat Kantor</label>
+                    <input type="text" id="kop-alamat" class="form-control-input"
+                      placeholder="Jl. Raya Ciluluk – Cikancung No. 12, Cikancung, Kab. Bandung 40396"
+                      oninput="updateKopSuratLivePreview()">
+                  </div>
+                  <div>
+                    <label style="display:block; font-size:0.76rem; font-weight:700; color:#cbd5e1; margin-bottom:0.35rem;">Baris 4 — Telepon, Email &amp; Website</label>
+                    <input type="text" id="kop-kontak" class="form-control-input"
+                      placeholder="Telepon: (022) 7950-123 • Email: kecamatancikancung@bandungkab.go.id"
+                      oninput="updateKopSuratLivePreview()">
+                  </div>
+                </div>
+
+                <!-- Blok Pejabat Penandatangan -->
+                <div style="border-top:1px solid var(--border-subtle); padding-top:0.9rem;">
+                  <div style="font-size:0.8rem; font-weight:700; color:#fbbf24; margin-bottom:0.65rem;">
+                    <i class="fas fa-pen-nib"></i> Pejabat Penandatangan Laporan (Blok TTD Bawah Kanan)
+                  </div>
+                  <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:0.85rem;">
+                    <div>
+                      <label style="display:block; font-size:0.76rem; font-weight:700; color:#cbd5e1; margin-bottom:0.35rem;">Tempat Penandatanganan</label>
+                      <input type="text" id="kop-tempat-ttd" class="form-control-input"
+                        placeholder="Cikancung" oninput="updateKopSuratLivePreview()">
+                    </div>
+                    <div>
+                      <label style="display:block; font-size:0.76rem; font-weight:700; color:#cbd5e1; margin-bottom:0.35rem;">Jabatan Penandatangan</label>
+                      <input type="text" id="kop-jabatan-ttd" class="form-control-input"
+                        placeholder="CAMAT CIKANCUNG" oninput="updateKopSuratLivePreview()">
+                    </div>
+                    <div>
+                      <label style="display:block; font-size:0.76rem; font-weight:700; color:#cbd5e1; margin-bottom:0.35rem;">Nama Lengkap &amp; Gelar</label>
+                      <input type="text" id="kop-nama-ttd" class="form-control-input"
+                        placeholder="Dr. H. Aep Kurnia, M.Si" oninput="updateKopSuratLivePreview()">
+                    </div>
+                    <div>
+                      <label style="display:block; font-size:0.76rem; font-weight:700; color:#cbd5e1; margin-bottom:0.35rem;">Pangkat / Golongan</label>
+                      <input type="text" id="kop-pangkat-ttd" class="form-control-input"
+                        placeholder="Pembina Tk. I (IV/b)" oninput="updateKopSuratLivePreview()">
+                    </div>
+                    <div>
+                      <label style="display:block; font-size:0.76rem; font-weight:700; color:#cbd5e1; margin-bottom:0.35rem;">NIP Pejabat</label>
+                      <input type="text" id="kop-nip-ttd" class="form-control-input"
+                        placeholder="NIP. 19720514 199803 1 004" oninput="updateKopSuratLivePreview()">
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Tombol Aksi Simpan & Reset -->
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem; padding-top:0.5rem;">
+                  <button type="button" class="btn-table-action" onclick="handleResetMasterKopSurat()">
+                    <i class="fas fa-rotate-left"></i>
+                    <span>Reset ke Standar Kecamatan</span>
+                  </button>
+                  <button type="submit" class="btn-primary-bedas" style="padding:0.7rem 1.4rem;">
+                    <i class="fas fa-save"></i>
+                    <span>Simpan Master Kop Surat &amp; Logo</span>
+                  </button>
+                </div>
+              </form>
             </div>
           </div>
 
@@ -3248,6 +3419,7 @@
   <script src="js/precision-gps.js"></script>
   <script src="js/gis-map.js"></script>
   <script src="js/dashboard.js"></script>
+  <script src="js/report-engine.js"></script>
   <script src="js/app.js"></script>
   <script src="js/wizard.js"></script>
   <script src="js/motion-fx.js"></script>

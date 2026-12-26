@@ -70,6 +70,7 @@ function startSikuncungApp() {
   renderDatabaseUsersTable();
   renderDatabaseDesaTable();
   renderDatabasePejabatTable();
+  if (typeof renderMasterKopSuratUI === "function") renderMasterKopSuratUI();
   renderVillageSelectOptions();
   renderDatabaseAuditLogs();
   renderProfilPejabatDanStruktur();
@@ -615,6 +616,9 @@ function renderDataTable(filteredData = null) {
             </button>
             <button class="btn-cell-icon" title="Lihat di Peta GIS" onclick="viewOnGisMap('${item.id}')">
               <i class="fas fa-map-marked-alt"></i>
+            </button>
+            <button class="btn-cell-icon" title="Cetak Laporan Kegiatan Resmi (A4)" onclick="cetakLembarKunjungan('${item.id}')" style="color:#38bdf8;">
+              <i class="fas fa-print"></i>
             </button>
             ${canEditVisit ? `
               <button class="btn-cell-icon" title="Edit Data Kunjungan" onclick="openEditKunjunganModal('${item.id}')" style="color:#fbbf24;">
@@ -1448,11 +1452,19 @@ function exportDataToCsv() {
  * Cetak Laporan Resmi Eksekutif / PDF
  */
 function cetakLaporanResmi() {
-  window.print();
+  if (typeof window.printRekapKunjunganReport === "function") {
+    window.printRekapKunjunganReport();
+  } else {
+    window.print();
+  }
 }
 
 function cetakLembarKunjungan(id) {
-  window.print();
+  if (typeof window.printSingleKunjunganReport === "function") {
+    window.printSingleKunjunganReport(id);
+  } else {
+    window.print();
+  }
 }
 
 /**
@@ -2608,6 +2620,8 @@ function switchAdminSubtab(subtabId) {
     renderDatabaseDesaTable();
   } else if (subtabId === "pejabat") {
     renderDatabasePejabatTable();
+  } else if (subtabId === "kop") {
+    if (typeof renderMasterKopSuratUI === "function") renderMasterKopSuratUI();
   } else if (subtabId === "users") {
     renderDatabaseUsersTable();
   } else if (subtabId === "audit") {

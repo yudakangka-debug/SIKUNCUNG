@@ -1,0 +1,703 @@
+/**
+ * ============================================================================
+ * SIKUNCUNG v2.6 BEDAS — Official Government Report & Kop Surat Engine
+ * Tata Naskah Dinas Resmi Pemerintah Kabupaten Bandung — Kecamatan Cikancung
+ * 1. Format Laporan Hasil Kegiatan Satuan (Per Kunjungan, Siap Cetak A4 / PDF)
+ * 2. Format Laporan Rekapitulasi Kegiatan 5 Pilar (Siap Cetak A4 / PDF)
+ * 3. Live Preview & Pengaturan Master Kop Surat Lengkap dengan Logo
+ * ============================================================================
+ */
+
+(function () {
+  function esc(str) {
+    if (typeof window.escapeHtml === "function") return window.escapeHtml(str);
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function formatTanggalIndo(dateStr) {
+    const months = [
+      "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+      "Juli", "Agustus", "September", "Oktober", "November", "Desember"
+    ];
+    let d = new Date();
+    if (dateStr) {
+      const parsed = new Date(dateStr);
+      if (!isNaN(parsed.getTime())) d = parsed;
+    }
+    return `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
+  }
+
+  function resolveAssetUrl(src) {
+    if (!src) return "";
+    if (/^(data:|https?:|blob:)/i.test(src)) return src;
+    try {
+      return new URL(src, window.location.href).href;
+    } catch (e) {
+      return src;
+    }
+  }
+
+  function getKopData() {
+    if (typeof sikuncungDb !== "undefined" && typeof sikuncungDb.getKopSurat === "function") {
+      return sikuncungDb.getKopSurat();
+    }
+    return {
+      logoKiri: "assets/img/sikuncung-emblem.png",
+      logoKanan: "",
+      tampilkanLogoKanan: false,
+      instansiInduk: "PEMERINTAH KABUPATEN BANDUNG",
+      namaOpd: "KECAMATAN CIKANCUNG",
+      alamat: "Jl. Raya Ciluluk – Cikancung No. 12, Cikancung, Kabupaten Bandung 40396",
+      kontak: "Telepon: (022) 7950-123 • Email: kecamatancikancung@bandungkab.go.id",
+      nomorSuratPrefix: "090/        /Kec.Ckc/" + new Date().getFullYear(),
+      tempatTtd: "Cikancung",
+      jabatanTtd: "CAMAT CIKANCUNG",
+      namaTtd: "Dr. H. Aep Kurnia, M.Si",
+      pangkatTtd: "Pembina Tk. I (IV/b)",
+      nipTtd: "NIP. 19720514 199803 1 004"
+    };
+  }
+
+  /**
+   * Render HTML Kop Surat Resmi Tata Naskah Dinas (Garis Ganda 3px + 1px)
+   */
+  function buildKopSuratHtml(kop) {
+    const k = kop || getKopData();
+    const leftLogo = resolveAssetUrl(k.logoKiri || "assets/img/sikuncung-emblem.png");
+    const rightLogo = k.tampilkanLogoKanan && k.logoKanan ? resolveAssetUrl(k.logoKanan) : "";
+
+    return `
+      <div class="kop-dinas-wrap">
+        <div class="kop-dinas-row">
+          <div class="kop-logo-cell">
+            ${leftLogo ? `<img src="${leftLogo}" alt="Logo Instansi" class="kop-logo-img">` : ""}
+          </div>
+          <div class="kop-text-cell">
+            <div class="kop-line-1">${esc(k.instansiInduk)}</div>
+            <div class="kop-line-2">${esc(k.namaOpd)}</div>
+            <div class="kop-line-3">${esc(k.alamat)}</div>
+            <div class="kop-line-4">${esc(k.kontak)}</div>
+          </div>
+          <div class="kop-logo-cell">
+            ${rightLogo ? `<img src="${rightLogo}" alt="Logo Sekunder" class="kop-logo-img">` : ""}
+          </div>
+        </div>
+        <div class="kop-double-line"></div>
+      </div>
+    `;
+  }
+
+  function getPrintDocumentStyles() {
+    return `
+      <style>
+        @page { size: A4 portrait; margin: 16mm 18mm 16mm 18mm; }
+        * { box-sizing: border-box; }
+        body {
+          margin: 0;
+          padding: 0;
+          background: #e2e8f0;
+          color: #111827;
+          font-family: 'Times New Roman', Times, serif;
+          font-size: 11.5pt;
+          line-height: 1.45;
+        }
+        .print-toolbar {
+          position: sticky;
+          top: 0;
+          z-index: 100;
+          background: #064e3b;
+          color: #ffffff;
+          padding: 10px 20px;
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 12px;
+          font-family: 'Segoe UI', Arial, sans-serif;
+          box-shadow: 0 4px 16px rgba(0,0,0,0.25);
+        }
+        .print-toolbar-btn {
+          border: none;
+          border-radius: 8px;
+          padding: 8px 16px;
+          font-weight: 700;
+          font-size: 13px;
+          cursor: pointer;
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+        }
+        .btn-print-go { background: #10b981; color: #ffffff; }
+        .btn-print-go:hover { background: #059669; }
+        .btn-print-close { background: rgba(255,255,255,0.16); color: #ffffff; }
+        .a4-sheet {
+          width: 210mm;
+          min-height: 297mm;
+          margin: 18px auto 32px auto;
+          background: #ffffff;
+          padding: 16mm 18mm;
+          box-shadow: 0 12px 36px rgba(15, 23, 42, 0.22);
+        }
+        .kop-dinas-wrap { margin-bottom: 14px; }
+        .kop-dinas-row {
+          display: grid;
+          grid-template-columns: 76px 1fr 76px;
+          align-items: center;
+          gap: 10px;
+        }
+        .kop-logo-cell {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+        .kop-logo-img {
+          width: 68px;
+          height: 68px;
+          object-fit: contain;
+        }
+        .kop-text-cell { text-align: center; }
+        .kop-line-1 {
+          font-size: 13pt;
+          font-weight: 700;
+          letter-spacing: 0.6px;
+          text-transform: uppercase;
+        }
+        .kop-line-2 {
+          font-size: 16.5pt;
+          font-weight: 800;
+          letter-spacing: 1px;
+          text-transform: uppercase;
+          margin: 1px 0 2px 0;
+        }
+        .kop-line-3 { font-size: 9.5pt; }
+        .kop-line-4 { font-size: 8.8pt; font-style: italic; color: #374151; }
+        .kop-double-line {
+          margin-top: 8px;
+          border-top: 3px solid #000000;
+          border-bottom: 1px solid #000000;
+          height: 5px;
+        }
+        .report-title-block {
+          text-align: center;
+          margin: 14px 0 16px 0;
+        }
+        .report-title-main {
+          font-size: 13pt;
+          font-weight: 700;
+          text-transform: uppercase;
+          text-decoration: underline;
+          letter-spacing: 0.4px;
+        }
+        .report-title-sub {
+          font-size: 10.5pt;
+          margin-top: 3px;
+        }
+        .section-heading {
+          font-size: 11pt;
+          font-weight: 700;
+          text-transform: uppercase;
+          background: #f1f5f9;
+          border-left: 4px solid #047857;
+          padding: 4px 10px;
+          margin: 14px 0 8px 0;
+          font-family: Arial, sans-serif;
+        }
+        table.meta-table {
+          width: 100%;
+          border-collapse: collapse;
+          margin-bottom: 10px;
+        }
+        table.meta-table td {
+          padding: 4.5px 6px;
+          vertical-align: top;
+          border-bottom: 1px dotted #cbd5e1;
+        }
+        table.meta-table td.lbl {
+          width: 31%;
+          font-weight: 700;
+        }
+        table.meta-table td.sep { width: 14px; text-align: center; }
+        .narrative-box {
+          border: 1px solid #cbd5e1;
+          padding: 9px 12px;
+          border-radius: 4px;
+          text-align: justify;
+          min-height: 46px;
+        }
+        .disposisi-print-box {
+          border: 1.5px dashed #047857;
+          background: #f0fdf4;
+          padding: 9px 12px;
+          border-radius: 4px;
+          font-style: italic;
+        }
+        .photo-doc-frame {
+          border: 1px solid #cbd5e1;
+          padding: 8px;
+          text-align: center;
+          border-radius: 4px;
+          page-break-inside: avoid;
+        }
+        .photo-doc-frame img {
+          max-width: 100%;
+          max-height: 240px;
+          object-fit: cover;
+          border-radius: 3px;
+        }
+        .photo-caption {
+          font-size: 9pt;
+          color: #475569;
+          margin-top: 5px;
+          font-style: italic;
+        }
+        table.rekap-table {
+          width: 100%;
+          border-collapse: collapse;
+          font-size: 9.5pt;
+          margin-top: 8px;
+        }
+        table.rekap-table th {
+          background: #064e3b;
+          color: #ffffff;
+          border: 1px solid #064e3b;
+          padding: 6px 5px;
+          text-align: left;
+          font-family: Arial, sans-serif;
+          font-size: 8.8pt;
+        }
+        table.rekap-table td {
+          border: 1px solid #94a3b8;
+          padding: 5.5px 5px;
+          vertical-align: top;
+        }
+        table.rekap-table tr:nth-child(even) td { background: #f8fafc; }
+        .kpi-print-grid {
+          display: grid;
+          grid-template-columns: repeat(4, 1fr);
+          gap: 8px;
+          margin: 10px 0 14px 0;
+        }
+        .kpi-print-box {
+          border: 1px solid #cbd5e1;
+          border-top: 3px solid #047857;
+          padding: 7px 9px;
+          text-align: center;
+          font-family: Arial, sans-serif;
+        }
+        .kpi-print-box .v { font-size: 13pt; font-weight: 800; color: #064e3b; }
+        .kpi-print-box .k { font-size: 8pt; color: #475569; margin-top: 2px; }
+        .ttd-grid {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 24px;
+          margin-top: 26px;
+          page-break-inside: avoid;
+        }
+        .ttd-col { text-align: center; }
+        .ttd-space { height: 64px; }
+        .ttd-name { font-weight: 700; text-decoration: underline; }
+        .ttd-sub { font-size: 10pt; }
+        @media print {
+          body { background: #ffffff; }
+          .print-toolbar { display: none !important; }
+          .a4-sheet {
+            width: auto;
+            min-height: auto;
+            margin: 0;
+            padding: 0;
+            box-shadow: none;
+          }
+        }
+      </style>
+    `;
+  }
+
+  function openReportPreviewWindow(title, bodyHtml) {
+    const win = window.open("", "_blank", "width=980,height=780");
+    if (!win) {
+      if (typeof showToast === "function") {
+        showToast("Popup cetak diblokir browser. Izinkan pop-up untuk situs ini lalu klik lagi.", "warning");
+      }
+      return;
+    }
+    win.document.open();
+    win.document.write(`<!DOCTYPE html>
+      <html lang="id">
+      <head>
+        <meta charset="UTF-8">
+        <title>${esc(title)}</title>
+        ${getPrintDocumentStyles()}
+      </head>
+      <body>
+        <div class="print-toolbar">
+          <div><strong>${esc(title)}</strong> &bull; Format Resmi A4 Tata Naskah Dinas</div>
+          <div style="display:flex; gap:8px;">
+            <button class="print-toolbar-btn btn-print-go" onclick="window.print()">🖨️ Cetak / Simpan PDF (A4)</button>
+            <button class="print-toolbar-btn btn-print-close" onclick="window.close()">✖ Tutup</button>
+          </div>
+        </div>
+        <div class="a4-sheet">
+          ${bodyHtml}
+        </div>
+      </body>
+      </html>`);
+    win.document.close();
+  }
+
+  /**
+   * 1. FORMAT LAPORAN HASIL KEGIATAN SATUAN (PER KUNJUNGAN)
+   */
+  function printSingleKunjunganReport(visitId) {
+    const list = window.dataKunjungan || [];
+    let item = list.find((v) => String(v.id) === String(visitId));
+    if (!item && visitId === "SAMPLE") {
+      item = {
+        id: "KJG-CONTOH-001",
+        judul: "Monitoring & Evaluasi Penyelenggaraan Pemerintahan Desa dan Pelayanan Publik",
+        kategori: "pemerintahan",
+        desa: "Cikancung",
+        lokasi_detail: "Kantor Desa Cikancung / Wilayah Sasaran Kegiatan",
+        lat: -7.0182,
+        lng: 107.8295,
+        tanggal: new Date().toISOString().slice(0, 10),
+        waktu: "09:00 WIB",
+        rombongan: "Tim Monitoring & Evaluasi Kecamatan Cikancung",
+        petugas_input: "Kasi / Staf Pelaksana Kecamatan Cikancung",
+        anggaran: 0,
+        progres_fisik: 100,
+        status: "selesai",
+        deskripsi: "Pelaksanaan kunjungan kerja, koordinasi lapangan, dan pengecekan langsung kondisi objek monitoring bersama perangkat desa serta unsur masyarakat setempat berjalan aman, tertib, dan lancar.",
+        tindak_lanjut: "Hasil monitoring didokumentasikan dan ditindaklanjuti sesuai kewenangan bidang terkait di Kecamatan Cikancung.",
+        disposisi: "Diterima dan diketahui untuk menjadi bahan evaluasi kinerja wilayah Kecamatan Cikancung.",
+        foto: ""
+      };
+    }
+    if (!item) {
+      if (typeof showToast === "function") showToast("Data kunjungan tidak ditemukan!", "warning");
+      return;
+    }
+
+    const kop = getKopData();
+    const pilarObj =
+      typeof PILAR_KUNJUNGAN !== "undefined" && PILAR_KUNJUNGAN[item.kategori]
+        ? PILAR_KUNJUNGAN[item.kategori]
+        : { nama: item.kategori || "Pemerintahan" };
+
+    const statusLabelMap = {
+      selesai: "SELESAI",
+      proses: "DALAM PROSES",
+      terjadwal: "TERJADWAL",
+      evaluasi: "PERLU EVALUASI"
+    };
+    const statusText = statusLabelMap[item.status] || String(item.status || "SELESAI").toUpperCase();
+    const anggaranStr = item.anggaran && Number(item.anggaran) > 0
+      ? "Rp " + Number(item.anggaran).toLocaleString("id-ID")
+      : "Rp 0 (Non-Fisik / Koordinasi)";
+
+    const bodyHtml = `
+      ${buildKopSuratHtml(kop)}
+
+      <div class="report-title-block">
+        <div class="report-title-main">LAPORAN PELAKSANAAN KEGIATAN KUNJUNGAN KERJA</div>
+        <div class="report-title-sub">Nomor: ${esc(kop.nomorSuratPrefix)} &nbsp;|&nbsp; ID Registrasi: <strong>${esc(item.id)}</strong></div>
+      </div>
+
+      <div class="section-heading">I. Identitas &amp; Lokasi Kegiatan</div>
+      <table class="meta-table">
+        <tr><td class="lbl">Nama / Judul Kegiatan</td><td class="sep">:</td><td><strong>${esc(item.judul)}</strong></td></tr>
+        <tr><td class="lbl">Bidang / 5 Pilar Monitoring</td><td class="sep">:</td><td>${esc(pilarObj.nama)}</td></tr>
+        <tr><td class="lbl">Wilayah Desa Sasaran</td><td class="sep">:</td><td>Desa ${esc(item.desa)}, Kecamatan Cikancung, Kabupaten Bandung</td></tr>
+        <tr><td class="lbl">Lokasi Spesifik</td><td class="sep">:</td><td>${esc(item.lokasi_detail)}</td></tr>
+        <tr><td class="lbl">Koordinat Spasial (GPS)</td><td class="sep">:</td><td>${Number(item.lat || 0).toFixed(6)}, ${Number(item.lng || 0).toFixed(6)}</td></tr>
+        <tr><td class="lbl">Tanggal &amp; Waktu Pelaksanaan</td><td class="sep">:</td><td>${formatTanggalIndo(item.tanggal)} (${esc(item.waktu || "-")})</td></tr>
+        <tr><td class="lbl">Rombongan / Tim Pelaksana</td><td class="sep">:</td><td>${esc(item.rombongan || item.petugas_input || "-")}</td></tr>
+        <tr><td class="lbl">Anggaran &amp; Progres Fisik</td><td class="sep">:</td><td>${anggaranStr} &nbsp;|&nbsp; Progres: <strong>${Number(item.progres_fisik || 0)}%</strong> (${statusText})</td></tr>
+      </table>
+
+      <div class="section-heading">II. Uraian Hasil Monitoring Lapangan</div>
+      <div class="narrative-box">${esc(item.deskripsi || "Kegiatan berjalan dengan lancar sesuai jadwal monitoring Kecamatan Cikancung.")}</div>
+
+      <div class="section-heading">III. Catatan &amp; Rekomendasi Tindak Lanjut</div>
+      <div class="narrative-box">${esc(item.tindak_lanjut || "Tidak ada catatan kendala khusus; pemantauan berkala tetap dilakukan.")}</div>
+
+      <div class="section-heading">IV. Arahan / Disposisi Pimpinan</div>
+      <div class="disposisi-print-box">"${esc(item.disposisi || "Menunggu telaah dan arahan Camat Cikancung.")}"</div>
+
+      ${item.foto ? `
+        <div class="section-heading">V. Dokumentasi Foto Lapangan</div>
+        <div class="photo-doc-frame">
+          <img src="${resolveAssetUrl(item.foto)}" alt="Dokumentasi Kegiatan">
+          <div class="photo-caption">Dokumentasi: ${esc(item.judul)} — Desa ${esc(item.desa)} (GPS: ${Number(item.lat || 0).toFixed(5)}, ${Number(item.lng || 0).toFixed(5)})</div>
+        </div>
+      ` : ""}
+
+      <div class="ttd-grid">
+        <div class="ttd-col">
+          <div>&nbsp;</div>
+          <div>Petugas Pelapor / Tim Monev,</div>
+          <div class="ttd-space"></div>
+          <div class="ttd-name">${esc(item.petugas_input || "Petugas Lapangan Kecamatan")}</div>
+          <div class="ttd-sub">Pelaksana Monitoring Lapangan</div>
+        </div>
+        <div class="ttd-col">
+          <div>${esc(kop.tempatTtd)}, ${formatTanggalIndo()}</div>
+          <div>Mengetahui,<br><strong>${esc(kop.jabatanTtd)}</strong></div>
+          <div class="ttd-space"></div>
+          <div class="ttd-name">${esc(kop.namaTtd)}</div>
+          <div class="ttd-sub">${esc(kop.pangkatTtd)}<br>${esc(kop.nipTtd)}</div>
+        </div>
+      </div>
+    `;
+
+    openReportPreviewWindow(`Laporan Kegiatan ${item.id} - ${kop.namaOpd}`, bodyHtml);
+  }
+
+  /**
+   * 2. FORMAT LAPORAN REKAPITULASI SELURUH KEGIATAN KUNJUNGAN (A4)
+   */
+  function printRekapKunjunganReport() {
+    const visits = window.dataKunjungan || [];
+    const kop = getKopData();
+
+    const total = visits.length;
+    const selesai = visits.filter((v) => v.status === "selesai").length;
+    const pctSelesai = total > 0 ? Math.round((selesai / total) * 100) : 0;
+    const totalAnggaran = visits.reduce((acc, v) => acc + (Number(v.anggaran) || 0), 0);
+    const uniqueDesa = new Set(visits.map((v) => v.desa).filter(Boolean)).size;
+
+    const countPilar = (cat) => visits.filter((v) => v.kategori === cat).length;
+
+    const rowsHtml =
+      visits.length === 0
+        ? `<tr><td colspan="7" style="text-align:center; padding:18px; color:#64748b;">Belum ada data kegiatan kunjungan pada Google Spreadsheet.</td></tr>`
+        : visits
+            .map((v, idx) => {
+              const pName =
+                typeof PILAR_KUNJUNGAN !== "undefined" && PILAR_KUNJUNGAN[v.kategori]
+                  ? PILAR_KUNJUNGAN[v.kategori].nama
+                  : v.kategori;
+              const ang = v.anggaran > 0 ? "Rp " + Number(v.anggaran).toLocaleString("id-ID") : "-";
+              return `
+                <tr>
+                  <td style="text-align:center;">${idx + 1}</td>
+                  <td><strong>${esc(v.id)}</strong><br><span style="font-size:8.5pt; color:#475569;">${esc(v.tanggal)}</span></td>
+                  <td><strong>${esc(v.judul)}</strong><br><span style="font-size:8.5pt; color:#475569;">${esc(v.lokasi_detail)}</span></td>
+                  <td>${esc(pName)}</td>
+                  <td>Desa ${esc(v.desa)}</td>
+                  <td style="text-align:right;">${ang}<br><span style="font-size:8.5pt;">Fisik: ${Number(v.progres_fisik || 0)}%</span></td>
+                  <td style="text-align:center; font-weight:700; text-transform:uppercase;">${esc(v.status || "selesai")}</td>
+                </tr>
+              `;
+            })
+            .join("");
+
+    const bodyHtml = `
+      ${buildKopSuratHtml(kop)}
+
+      <div class="report-title-block">
+        <div class="report-title-main">LAPORAN REKAPITULASI KEGIATAN KUNJUNGAN &amp; MONEV 5 PILAR</div>
+        <div class="report-title-sub">Nomor: ${esc(kop.nomorSuratPrefix)} &nbsp;|&nbsp; Tanggal Cetak: ${formatTanggalIndo()}</div>
+      </div>
+
+      <div class="kpi-print-grid">
+        <div class="kpi-print-box"><div class="v">${total}</div><div class="k">Total Kunjungan</div></div>
+        <div class="kpi-print-box"><div class="v">${pctSelesai}%</div><div class="k">Selesai (${selesai} Giat)</div></div>
+        <div class="kpi-print-box"><div class="v">${uniqueDesa} / 9</div><div class="k">Desa Terjangkau</div></div>
+        <div class="kpi-print-box"><div class="v">Rp ${(totalAnggaran / 1000000).toFixed(1)} Jt</div><div class="k">Total Anggaran</div></div>
+      </div>
+
+      <div style="font-size:9.5pt; margin-bottom:10px; padding:6px 10px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:4px;">
+        <strong>Sebaran 5 Pilar:</strong>
+        Pemerintahan (${countPilar("pemerintahan")}) &bull;
+        Pembangunan (${countPilar("pembangunan")}) &bull;
+        Pemberdayaan (${countPilar("pemberdayaan")}) &bull;
+        Sosial Budaya (${countPilar("sosbud")}) &bull;
+        Trantibum (${countPilar("trantibum")})
+      </div>
+
+      <table class="rekap-table">
+        <thead>
+          <tr>
+            <th style="width:28px; text-align:center;">No</th>
+            <th style="width:92px;">ID &amp; Tanggal</th>
+            <th>Nama Kegiatan &amp; Lokasi</th>
+            <th style="width:92px;">5 Pilar</th>
+            <th style="width:82px;">Wilayah</th>
+            <th style="width:98px; text-align:right;">Anggaran / Fisik</th>
+            <th style="width:68px; text-align:center;">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rowsHtml}
+        </tbody>
+      </table>
+
+      <div class="ttd-grid">
+        <div class="ttd-col"></div>
+        <div class="ttd-col">
+          <div>${esc(kop.tempatTtd)}, ${formatTanggalIndo()}</div>
+          <div><strong>${esc(kop.jabatanTtd)}</strong></div>
+          <div class="ttd-space"></div>
+          <div class="ttd-name">${esc(kop.namaTtd)}</div>
+          <div class="ttd-sub">${esc(kop.pangkatTtd)}<br>${esc(kop.nipTtd)}</div>
+        </div>
+      </div>
+    `;
+
+    openReportPreviewWindow(`Laporan Rekapitulasi Kegiatan - ${kop.namaOpd}`, bodyHtml);
+  }
+
+  /**
+   * Render Live Preview Kop Surat Resmi di Panel Admin Master Kop Surat
+   */
+  function renderMasterKopSuratUI() {
+    const kop = getKopData();
+    const setVal = (id, val) => {
+      const el = document.getElementById(id);
+      if (el) el.value = val || "";
+    };
+    setVal("kop-instansi-induk", kop.instansiInduk);
+    setVal("kop-nama-opd", kop.namaOpd);
+    setVal("kop-alamat", kop.alamat);
+    setVal("kop-kontak", kop.kontak);
+    setVal("kop-nomor-prefix", kop.nomorSuratPrefix);
+    setVal("kop-tempat-ttd", kop.tempatTtd);
+    setVal("kop-jabatan-ttd", kop.jabatanTtd);
+    setVal("kop-nama-ttd", kop.namaTtd);
+    setVal("kop-pangkat-ttd", kop.pangkatTtd);
+    setVal("kop-nip-ttd", kop.nipTtd);
+    setVal("kop-logo-kiri-url", kop.logoKiri);
+    setVal("kop-logo-kanan-url", kop.logoKanan);
+
+    const chkKanan = document.getElementById("kop-tampilkan-logo-kanan");
+    if (chkKanan) chkKanan.checked = Boolean(kop.tampilkanLogoKanan);
+
+    updateKopSuratLivePreview();
+  }
+
+  function collectKopFormData() {
+    return {
+      instansiInduk: document.getElementById("kop-instansi-induk")?.value.trim() || "PEMERINTAH KABUPATEN BANDUNG",
+      namaOpd: document.getElementById("kop-nama-opd")?.value.trim() || "KECAMATAN CIKANCUNG",
+      alamat: document.getElementById("kop-alamat")?.value.trim() || "",
+      kontak: document.getElementById("kop-kontak")?.value.trim() || "",
+      nomorSuratPrefix: document.getElementById("kop-nomor-prefix")?.value.trim() || "",
+      tempatTtd: document.getElementById("kop-tempat-ttd")?.value.trim() || "Cikancung",
+      jabatanTtd: document.getElementById("kop-jabatan-ttd")?.value.trim() || "CAMAT CIKANCUNG",
+      namaTtd: document.getElementById("kop-nama-ttd")?.value.trim() || "",
+      pangkatTtd: document.getElementById("kop-pangkat-ttd")?.value.trim() || "",
+      nipTtd: document.getElementById("kop-nip-ttd")?.value.trim() || "",
+      logoKiri: document.getElementById("kop-logo-kiri-url")?.value.trim() || "assets/img/sikuncung-emblem.png",
+      logoKanan: document.getElementById("kop-logo-kanan-url")?.value.trim() || "",
+      tampilkanLogoKanan: Boolean(document.getElementById("kop-tampilkan-logo-kanan")?.checked)
+    };
+  }
+
+  function updateKopSuratLivePreview() {
+    const previewEl = document.getElementById("kop-surat-live-preview");
+    if (!previewEl) return;
+    const kop = collectKopFormData();
+    const leftLogo = resolveAssetUrl(kop.logoKiri);
+    const rightLogo = kop.tampilkanLogoKanan && kop.logoKanan ? resolveAssetUrl(kop.logoKanan) : "";
+
+    previewEl.innerHTML = `
+      <div style="background:#ffffff; color:#111827; padding:18px 22px; border-radius:10px; font-family:'Times New Roman',Times,serif; box-shadow:0 8px 24px rgba(0,0,0,0.35);">
+        <div style="display:grid; grid-template-columns:64px 1fr 64px; align-items:center; gap:10px;">
+          <div style="display:flex; justify-content:center; align-items:center;">
+            ${leftLogo ? `<img src="${leftLogo}" alt="Logo Kiri" style="width:58px; height:58px; object-fit:contain;">` : ""}
+          </div>
+          <div style="text-align:center; line-height:1.25;">
+            <div style="font-size:13px; font-weight:700; letter-spacing:0.6px; text-transform:uppercase;">${esc(kop.instansiInduk)}</div>
+            <div style="font-size:17px; font-weight:800; letter-spacing:1px; text-transform:uppercase; margin:1px 0;">${esc(kop.namaOpd)}</div>
+            <div style="font-size:10.5px;">${esc(kop.alamat)}</div>
+            <div style="font-size:9.5px; font-style:italic; color:#374151;">${esc(kop.kontak)}</div>
+          </div>
+          <div style="display:flex; justify-content:center; align-items:center;">
+            ${rightLogo ? `<img src="${rightLogo}" alt="Logo Kanan" style="width:58px; height:58px; object-fit:contain;">` : ""}
+          </div>
+        </div>
+        <div style="margin-top:8px; border-top:3px solid #000000; border-bottom:1px solid #000000; height:5px;"></div>
+        <div style="text-align:center; margin-top:10px; font-size:11px; color:#475569; font-family:Arial,sans-serif;">
+          Penandatangan: <strong>${esc(kop.jabatanTtd)}</strong> — ${esc(kop.namaTtd)} (${esc(kop.nipTtd)})
+        </div>
+      </div>
+    `;
+  }
+
+  function handleKopLogoUpload(event, side) {
+    const file = event.target.files && event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function (e) {
+      const img = new Image();
+      img.onload = function () {
+        const MAX = 260;
+        let w = img.width;
+        let h = img.height;
+        if (w > h && w > MAX) { h = Math.round(h * (MAX / w)); w = MAX; }
+        else if (h >= w && h > MAX) { w = Math.round(w * (MAX / h)); h = MAX; }
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+        const dataUrl = canvas.toDataURL("image/png");
+        const inputId = side === "kanan" ? "kop-logo-kanan-url" : "kop-logo-kiri-url";
+        const inp = document.getElementById(inputId);
+        if (inp) inp.value = dataUrl;
+        if (side === "kanan") {
+          const chk = document.getElementById("kop-tampilkan-logo-kanan");
+          if (chk) chk.checked = true;
+        }
+        updateKopSuratLivePreview();
+        if (typeof showToast === "function") showToast(`Logo ${side} berhasil dimuat ke Kop Surat!`, "success");
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function handleSaveMasterKopSurat(event) {
+    if (event) event.preventDefault();
+    const data = collectKopFormData();
+    if (typeof sikuncungDb !== "undefined") {
+      const res = sikuncungDb.saveKopSurat(data);
+      if (res.success) {
+        updateKopSuratLivePreview();
+        if (typeof renderDatabaseAuditLogs === "function") renderDatabaseAuditLogs();
+        if (typeof showToast === "function") showToast("✅ Master Kop Surat & Penandatangan berhasil disimpan!", "success");
+        if (typeof playTone === "function") playTone(760, 0.12);
+      } else if (typeof showToast === "function") {
+        showToast(res.message, "warning");
+      }
+    }
+  }
+
+  function handleResetMasterKopSurat() {
+    if (typeof sikuncungDb !== "undefined") {
+      sikuncungDb.resetKopSurat();
+      renderMasterKopSuratUI();
+      if (typeof showToast === "function") showToast("Master Kop Surat dikembalikan ke standar awal.", "info");
+    }
+  }
+
+  window.sikuncungReport = {
+    printSingleKunjunganReport,
+    printRekapKunjunganReport,
+    renderMasterKopSuratUI,
+    updateKopSuratLivePreview,
+    handleKopLogoUpload,
+    handleSaveMasterKopSurat,
+    handleResetMasterKopSurat
+  };
+
+  window.printSingleKunjunganReport = printSingleKunjunganReport;
+  window.printRekapKunjunganReport = printRekapKunjunganReport;
+  window.renderMasterKopSuratUI = renderMasterKopSuratUI;
+  window.updateKopSuratLivePreview = updateKopSuratLivePreview;
+  window.handleKopLogoUpload = handleKopLogoUpload;
+  window.handleSaveMasterKopSurat = handleSaveMasterKopSurat;
+  window.handleResetMasterKopSurat = handleResetMasterKopSurat;
+})();
