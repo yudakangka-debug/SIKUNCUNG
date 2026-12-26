@@ -71,8 +71,12 @@ function startSikuncungApp() {
   renderDatabaseDesaTable();
   renderDatabasePejabatTable();
   if (typeof renderMasterKopSuratUI === "function") renderMasterKopSuratUI();
+  if (typeof renderMasterSocialUI === "function") renderMasterSocialUI();
   if (window.sikuncungPhoto && typeof window.sikuncungPhoto.renderMultiPhotoGallery === "function") {
     window.sikuncungPhoto.renderMultiPhotoGallery();
+  }
+  if (window.sikuncungSocial && typeof window.sikuncungSocial.checkSocialDeepLinkOnLoad === "function") {
+    window.sikuncungSocial.checkSocialDeepLinkOnLoad();
   }
   renderVillageSelectOptions();
   renderDatabaseAuditLogs();
@@ -632,6 +636,9 @@ function renderDataTable(filteredData = null) {
             <button class="btn-cell-icon" title="Cetak Laporan Kegiatan Resmi (A4)" onclick="cetakLembarKunjungan('${item.id}')" style="color:#38bdf8;">
               <i class="fas fa-print"></i>
             </button>
+            <button class="btn-cell-icon" title="Bagikan ke WAG, Facebook & Instagram" onclick="openSocialShareModal('${item.id}')" style="color:#4ade80;">
+              <i class="fas fa-share-nodes"></i>
+            </button>
             ${canEditVisit ? `
               <button class="btn-cell-icon" title="Edit Data Kunjungan" onclick="openEditKunjunganModal('${item.id}')" style="color:#fbbf24;">
                 <i class="fas fa-pen-to-square"></i>
@@ -809,9 +816,21 @@ function openDetailModal(id) {
       </div>
 
       <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; flex-wrap:wrap; gap:8px;">
-        <button onclick="cetakLembarKunjungan('${item.id}')" class="btn-table-action" style="font-size:12px;">
-          <i class="fas fa-print"></i> Cetak Lembar Kendali
-        </button>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button onclick="cetakLembarKunjungan('${item.id}')" class="btn-table-action" style="font-size:12px;">
+            <i class="fas fa-print"></i> Cetak Laporan A4
+          </button>
+          <button onclick="openSocialShareModal('${item.id}')" class="btn-table-action" style="font-size:12px; color:#4ade80; border-color:rgba(37,211,102,0.5); background:rgba(37,211,102,0.14);">
+            <i class="fab fa-whatsapp"></i> Bagikan WAG / FB / IG
+          </button>
+          ${(() => {
+            const sl = window.sikuncungSocial ? window.sikuncungSocial.getVisitLinks(item) : { fb: item.link_fb, ig: item.link_ig };
+            let out = "";
+            if (sl.fb) out += `<a href="${sl.fb}" target="_blank" rel="noopener" class="btn-table-action" style="font-size:12px; color:#93c5fd; border-color:rgba(59,130,246,0.45); text-decoration:none;"><i class="fab fa-facebook"></i> Facebook</a>`;
+            if (sl.ig) out += `<a href="${sl.ig}" target="_blank" rel="noopener" class="btn-table-action" style="font-size:12px; color:#f9a8d4; border-color:rgba(244,114,182,0.45); text-decoration:none;"><i class="fab fa-instagram"></i> Instagram</a>`;
+            return out;
+          })()}
+        </div>
         <div style="display:flex; gap:8px;">
           ${roleObj.bisaEdit ? `
             <button onclick="closeModal('kunjungan-detail-modal'); openEditKunjunganModal('${item.id}');" class="btn-table-action" style="font-size:12px; color:#fbbf24; border-color:rgba(245,158,11,0.45); background:rgba(245,158,11,0.12);">
@@ -893,6 +912,12 @@ function openEditKunjunganModal(id) {
   document.getElementById("edit-kunj-tindaklanjut").value = item.tindak_lanjut || "";
   document.getElementById("edit-kunj-disposisi").value = item.disposisi || "";
 
+  const existingSocial = window.sikuncungSocial ? window.sikuncungSocial.getVisitLinks(item) : { fb: item.link_fb || "", ig: item.link_ig || "" };
+  const fbEditEl = document.getElementById("edit-kunj-link-fb");
+  const igEditEl = document.getElementById("edit-kunj-link-ig");
+  if (fbEditEl) fbEditEl.value = existingSocial.fb || "";
+  if (igEditEl) igEditEl.value = existingSocial.ig || "";
+
   if (window.sikuncungPhoto && typeof window.sikuncungPhoto.loadEditModalPhotos === "function") {
     window.sikuncungPhoto.loadEditModalPhotos(item);
   }
@@ -929,8 +954,14 @@ function handleSimpanEditKunjungan(event) {
     rombongan: document.getElementById("edit-kunj-rombongan")?.value.trim() || existing.rombongan,
     deskripsi: document.getElementById("edit-kunj-deskripsi")?.value.trim() || existing.deskripsi,
     tindak_lanjut: document.getElementById("edit-kunj-tindaklanjut")?.value.trim() || existing.tindak_lanjut,
-    disposisi: document.getElementById("edit-kunj-disposisi")?.value.trim() || existing.disposisi
+    disposisi: document.getElementById("edit-kunj-disposisi")?.value.trim() || existing.disposisi,
+    link_fb: document.getElementById("edit-kunj-link-fb")?.value.trim() || "",
+    link_ig: document.getElementById("edit-kunj-link-ig")?.value.trim() || ""
   };
+
+  if (typeof sikuncungDb !== "undefined" && typeof sikuncungDb.saveVisitSocialLinks === "function") {
+    sikuncungDb.saveVisitSocialLinks(existing.id, { fb: updated.link_fb, ig: updated.link_ig });
+  }
 
   if (window.sikuncungPhoto && typeof window.sikuncungPhoto.getEditModalPhotos === "function") {
     const editedPhotos = window.sikuncungPhoto.getEditModalPhotos();
@@ -1225,6 +1256,9 @@ function handleTambahKunjungan(event) {
   const status = document.getElementById("input-status")?.value || "selesai";
   const deskripsi = document.getElementById("input-deskripsi")?.value.trim();
   const tindak_lanjut = document.getElementById("input-tindak-lanjut")?.value.trim();
+  const link_fb = document.getElementById("input-link-fb")?.value.trim() || "";
+  const link_ig = document.getElementById("input-link-ig")?.value.trim() || "";
+  const autoShareAfterSave = Boolean(document.getElementById("input-auto-share-after-save")?.checked);
 
   // Ambil user yang sedang aktif
   let activePetugas = "Petugas Monev Lapangan";
@@ -1277,9 +1311,15 @@ function handleTambahKunjungan(event) {
     tindak_lanjut: tindak_lanjut || "Catatan hasil temuan lapangan telah dicatat untuk tindak lanjut Camat Cikancung.",
     foto: fotoUrl,
     fotos: allPhotos,
+    link_fb,
+    link_ig,
     rating_kepuasan: 5,
     disposisi: "Menunggu telaah dan arahan Camat Cikancung."
   };
+
+  if (typeof sikuncungDb !== "undefined" && typeof sikuncungDb.saveVisitSocialLinks === "function" && (link_fb || link_ig)) {
+    sikuncungDb.saveVisitSocialLinks(newId, { fb: link_fb, ig: link_ig });
+  }
 
   // Simpan data ke state memori & database persistence
   if (!window.dataKunjungan) window.dataKunjungan = [];
@@ -1325,11 +1365,14 @@ function handleTambahKunjungan(event) {
   document.getElementById("form-kunjungan-baru")?.reset();
   resetToPilarDefaultPhoto();
 
-  // Alihkan otomatis ke Tab GIS untuk melihat hasilnya di peta
+  // Alihkan otomatis ke Tab GIS untuk melihat hasilnya di peta, lalu buka hub Bagikan WAG/FB/IG jika dicentang
   setTimeout(() => {
     switchTab("gis");
     if (typeof focusVisitOnMap === "function") {
       focusVisitOnMap(lat, lng, newId);
+    }
+    if (autoShareAfterSave && typeof openSocialShareModal === "function") {
+      setTimeout(() => openSocialShareModal(newId), 450);
     }
   }, 900);
 }
@@ -2631,6 +2674,7 @@ function switchAdminSubtab(subtabId) {
     renderDatabasePejabatTable();
   } else if (subtabId === "kop") {
     if (typeof renderMasterKopSuratUI === "function") renderMasterKopSuratUI();
+    if (typeof renderMasterSocialUI === "function") renderMasterSocialUI();
   } else if (subtabId === "users") {
     renderDatabaseUsersTable();
   } else if (subtabId === "audit") {

@@ -11,6 +11,8 @@ const DB_KEYS = {
   DESA: "SIKUNCUNG_DB_DESA_V1",
   PEJABAT: "SIKUNCUNG_DB_PEJABAT_V1",
   KOP_SURAT: "SIKUNCUNG_DB_KOP_SURAT_V1",
+  SOCIAL_CONFIG: "SIKUNCUNG_DB_SOCIAL_CFG_V1",
+  SOCIAL_LINKS: "SIKUNCUNG_DB_SOCIAL_LINKS_V1",
   ASPIRASI: "SIKUNCUNG_DB_ASPIRASI_V1",
   LOGS: "SIKUNCUNG_DB_LOGS_V1",
   SESSION: "SIKUNCUNG_AUTH_SESSION_V1"
@@ -30,6 +32,15 @@ const DEFAULT_KOP_SURAT = {
   namaTtd: "Dr. H. Aep Kurnia, M.Si",
   pangkatTtd: "Pembina Tk. I (IV/b)",
   nipTtd: "NIP. 19720514 199803 1 004"
+};
+
+const DEFAULT_SOCIAL_CONFIG = {
+  facebookUrl: "https://www.facebook.com/",
+  instagramHandle: "@kecamatan_cikancung",
+  instagramUrl: "https://www.instagram.com/",
+  wagName: "WAG Kecamatan Cikancung BEDAS",
+  wagInviteUrl: "",
+  hashtags: "#KecamatanCikancung #BandungBEDAS #KabupatenBandung #SIKUNCUNG"
 };
 
 // Seed Pengguna Awal (Admin & Pengguna)
@@ -118,6 +129,10 @@ class SikuncungDatabase {
     // 3c. Inisialisasi Master Kop Surat Resmi
     if (!localStorage.getItem(DB_KEYS.KOP_SURAT)) {
       localStorage.setItem(DB_KEYS.KOP_SURAT, JSON.stringify(DEFAULT_KOP_SURAT));
+    }
+
+    if (!localStorage.getItem(DB_KEYS.SOCIAL_CONFIG)) {
+      localStorage.setItem(DB_KEYS.SOCIAL_CONFIG, JSON.stringify(DEFAULT_SOCIAL_CONFIG));
     }
 
     // 4. Inisialisasi Aspirasi
@@ -640,6 +655,8 @@ class SikuncungDatabase {
         desa: JSON.parse(localStorage.getItem(DB_KEYS.DESA) || "[]"),
         pejabat: this.getPejabat(),
         kopSurat: this.getKopSurat(),
+        socialConfig: this.getSocialConfig(),
+        socialLinks: this.getAllVisitSocialLinks(),
         aspirasi: JSON.parse(localStorage.getItem(DB_KEYS.ASPIRASI) || "[]"),
         logs: this.getLogs()
       }
@@ -671,6 +688,8 @@ class SikuncungDatabase {
       if (data.tables.desa) localStorage.setItem(DB_KEYS.DESA, JSON.stringify(data.tables.desa));
       if (data.tables.pejabat) this.savePejabat(data.tables.pejabat);
       if (data.tables.kopSurat) this.saveKopSurat(data.tables.kopSurat);
+      if (data.tables.socialConfig) this.saveSocialConfig(data.tables.socialConfig);
+      if (data.tables.socialLinks) localStorage.setItem(DB_KEYS.SOCIAL_LINKS, JSON.stringify(data.tables.socialLinks));
       if (data.tables.aspirasi) localStorage.setItem(DB_KEYS.ASPIRASI, JSON.stringify(data.tables.aspirasi));
 
       this.logActivity("admin", "IMPORT_DATABASE", "Restorasi database dari file JSON berhasil");
@@ -685,6 +704,61 @@ class SikuncungDatabase {
     this.saveKunjungan([]);
     this.logActivity("admin", "RESET_FACTORY", "Database lokal direset (Data kunjungan tetap bersumber dari Google Spreadsheet)");
     return { success: true };
+  }
+
+  // ==========================================
+  // MASTER MEDIA SOSIAL (FACEBOOK, INSTAGRAM) & WAG
+  // ==========================================
+
+  getSocialConfig() {
+    try {
+      const raw = localStorage.getItem(DB_KEYS.SOCIAL_CONFIG);
+      const parsed = raw ? JSON.parse(raw) : {};
+      return { ...DEFAULT_SOCIAL_CONFIG, ...(parsed || {}) };
+    } catch (e) {
+      return { ...DEFAULT_SOCIAL_CONFIG };
+    }
+  }
+
+  saveSocialConfig(cfg) {
+    try {
+      const merged = { ...DEFAULT_SOCIAL_CONFIG, ...(cfg || {}) };
+      localStorage.setItem(DB_KEYS.SOCIAL_CONFIG, JSON.stringify(merged));
+      const actor = this.getCurrentUser()?.username || "admin";
+      this.logActivity(actor, "UPDATE_MEDSOS", `Memperbarui konfigurasi Media Sosial (FB/IG/WAG): ${merged.instagramHandle}`);
+      return { success: true, data: merged };
+    } catch (e) {
+      return { success: false, message: "Gagal menyimpan konfigurasi Medsos: " + e.message };
+    }
+  }
+
+  getAllVisitSocialLinks() {
+    try {
+      const raw = localStorage.getItem(DB_KEYS.SOCIAL_LINKS);
+      return raw ? JSON.parse(raw) : {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  getVisitSocialLinks(visitId) {
+    if (!visitId) return { fb: "", ig: "" };
+    const all = this.getAllVisitSocialLinks();
+    return all[String(visitId)] || { fb: "", ig: "" };
+  }
+
+  saveVisitSocialLinks(visitId, links) {
+    if (!visitId) return;
+    try {
+      const all = this.getAllVisitSocialLinks();
+      all[String(visitId)] = {
+        fb: String(links?.fb || "").trim(),
+        ig: String(links?.ig || "").trim()
+      };
+      localStorage.setItem(DB_KEYS.SOCIAL_LINKS, JSON.stringify(all));
+    } catch (e) {
+      console.warn("saveVisitSocialLinks error:", e);
+    }
   }
 }
 

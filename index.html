@@ -957,6 +957,34 @@
                   placeholder="Rekomendasi instruksi perbaikan teknis, pencairan termin, koordinasi dinas terkait..."></textarea>
               </div>
 
+              <!-- TAUTAN MEDIA SOSIAL (FACEBOOK, INSTAGRAM) & OPSI KIRIM WAG -->
+              <div class="form-group-full" style="background:rgba(15,23,42,0.48); border:1px solid rgba(56,189,248,0.28); border-radius:12px; padding:0.9rem;">
+                <label class="form-label" style="margin-bottom:0.6rem;">
+                  <i class="fas fa-share-nodes" style="color:#4ade80;"></i>
+                  Hubungkan ke Media Sosial (Facebook, Instagram &amp; WAG) <span style="font-size:0.72rem; color:var(--text-muted); font-weight:500;">(Opsional)</span>
+                </label>
+                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); gap:0.75rem;">
+                  <div>
+                    <label style="display:block; font-size:0.74rem; color:#93c5fd; font-weight:600; margin-bottom:4px;">
+                      <i class="fab fa-facebook"></i> Link Postingan Facebook
+                    </label>
+                    <input type="url" id="input-link-fb" class="form-control-input"
+                      placeholder="https://www.facebook.com/... (jika sudah diposting)">
+                  </div>
+                  <div>
+                    <label style="display:block; font-size:0.74rem; color:#f9a8d4; font-weight:600; margin-bottom:4px;">
+                      <i class="fab fa-instagram"></i> Link Postingan / Reel Instagram
+                    </label>
+                    <input type="url" id="input-link-ig" class="form-control-input"
+                      placeholder="https://www.instagram.com/p/... (jika sudah diposting)">
+                  </div>
+                </div>
+                <label style="display:inline-flex; align-items:center; gap:8px; margin-top:0.7rem; font-size:0.78rem; color:#e2e8f0; cursor:pointer;">
+                  <input type="checkbox" id="input-auto-share-after-save" checked>
+                  <span><i class="fab fa-whatsapp" style="color:#4ade80;"></i> Langsung buka menu <strong>Bagikan ke WAG, Facebook &amp; Instagram</strong> setelah kegiatan disimpan</span>
+                </label>
+              </div>
+
               <!-- FOTO DOKUMENTASI KUNJUNGAN LAPANGAN (BANDUNG BEDAS) -->
               <div class="form-group-full">
                 <label class="form-label">
@@ -1951,6 +1979,62 @@
                   </button>
                 </div>
               </form>
+
+              <!-- MASTER PENGATURAN MEDIA SOSIAL (FACEBOOK, INSTAGRAM & WAG) -->
+              <div style="border-top:1px solid var(--border-subtle); padding-top:1.25rem; margin-top:0.5rem;">
+                <h4 style="font-family:var(--font-heading); font-size:1.02rem; font-weight:800; color:#ffffff; display:flex; align-items:center; gap:0.5rem; margin-bottom:0.35rem;">
+                  <i class="fab fa-whatsapp" style="color:#4ade80;"></i>
+                  <span>Master Akun Media Sosial (Facebook, Instagram) &amp; WAG Kecamatan</span>
+                </h4>
+                <p style="font-size:0.76rem; color:var(--text-secondary); margin-bottom:0.85rem;">
+                  Digunakan otomatis pada Poster Kegiatan IG/FB (1080×1080), Caption tagar, dan format laporan siaran WAG (WhatsApp Group).
+                </p>
+                <form id="form-master-social" onsubmit="handleSaveMasterSocial(event)" style="display:flex; flex-direction:column; gap:0.85rem;">
+                  <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:0.85rem;">
+                    <div>
+                      <label style="display:block; font-size:0.75rem; font-weight:700; color:#93c5fd; margin-bottom:4px;">
+                        <i class="fab fa-facebook"></i> URL Halaman Facebook Resmi
+                      </label>
+                      <input type="url" id="social-fb-url" class="form-control-input" placeholder="https://www.facebook.com/kecamatancikancung">
+                    </div>
+                    <div>
+                      <label style="display:block; font-size:0.75rem; font-weight:700; color:#f9a8d4; margin-bottom:4px;">
+                        <i class="fab fa-instagram"></i> Username Instagram (di Poster)
+                      </label>
+                      <input type="text" id="social-ig-handle" class="form-control-input" placeholder="@kecamatan_cikancung">
+                    </div>
+                    <div>
+                      <label style="display:block; font-size:0.75rem; font-weight:700; color:#f9a8d4; margin-bottom:4px;">
+                        <i class="fab fa-instagram"></i> URL Profil Instagram Resmi
+                      </label>
+                      <input type="url" id="social-ig-url" class="form-control-input" placeholder="https://www.instagram.com/kecamatan_cikancung/">
+                    </div>
+                    <div>
+                      <label style="display:block; font-size:0.75rem; font-weight:700; color:#4ade80; margin-bottom:4px;">
+                        <i class="fab fa-whatsapp"></i> Nama WAG Tujuan (Label Tombol)
+                      </label>
+                      <input type="text" id="social-wag-name" class="form-control-input" placeholder="WAG Kecamatan Cikancung BEDAS">
+                    </div>
+                    <div>
+                      <label style="display:block; font-size:0.75rem; font-weight:700; color:#4ade80; margin-bottom:4px;">
+                        <i class="fas fa-link"></i> Link Grup WhatsApp (Opsional)
+                      </label>
+                      <input type="url" id="social-wag-url" class="form-control-input" placeholder="https://chat.whatsapp.com/...">
+                    </div>
+                    <div>
+                      <label style="display:block; font-size:0.75rem; font-weight:700; color:#fde68a; margin-bottom:4px;">
+                        <i class="fas fa-hashtag"></i> Tagar (Hashtag) Default
+                      </label>
+                      <input type="text" id="social-hashtags" class="form-control-input" placeholder="#KecamatanCikancung #BandungBEDAS #SIKUNCUNG">
+                    </div>
+                  </div>
+                  <div style="display:flex; justify-content:flex-end;">
+                    <button type="submit" class="btn-primary-bedas" style="padding:0.65rem 1.3rem;">
+                      <i class="fas fa-save"></i> Simpan Pengaturan Medsos &amp; WAG
+                    </button>
+                  </div>
+                </form>
+              </div>
             </div>
           </div>
 
@@ -2511,6 +2595,14 @@
             <div style="grid-column: 1 / -1;">
               <label class="form-label">Arahan / Disposisi Camat</label>
               <input type="text" id="edit-kunj-disposisi" class="form-control-input">
+            </div>
+            <div>
+              <label class="form-label"><i class="fab fa-facebook" style="color:#60a5fa;"></i> Link Postingan Facebook</label>
+              <input type="url" id="edit-kunj-link-fb" class="form-control-input" placeholder="https://www.facebook.com/...">
+            </div>
+            <div>
+              <label class="form-label"><i class="fab fa-instagram" style="color:#f472b6;"></i> Link Postingan Instagram</label>
+              <input type="url" id="edit-kunj-link-ig" class="form-control-input" placeholder="https://www.instagram.com/p/...">
             </div>
             <div style="grid-column: 1 / -1; background:rgba(15,23,42,0.5); border:1px solid rgba(52,211,153,0.28); border-radius:10px; padding:0.75rem;">
               <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.55rem;">
@@ -3449,6 +3541,7 @@
   <script src="js/gis-map.js"></script>
   <script src="js/dashboard.js"></script>
   <script src="js/report-engine.js"></script>
+  <script src="js/social-share.js"></script>
   <script src="js/app.js"></script>
   <script src="js/wizard.js"></script>
   <script src="js/motion-fx.js"></script>

@@ -233,9 +233,19 @@
 
       // 1. Kunjungan — 100% Single Source of Truth dari Google Spreadsheet (termasuk jika 0 baris / kosong)
       const rawVisits = Array.isArray(res.kunjungan) ? res.kunjungan : [];
+      const savedSocialMap =
+        typeof sikuncungDb !== "undefined" && typeof sikuncungDb.getAllVisitSocialLinks === "function"
+          ? sikuncungDb.getAllVisitSocialLinks()
+          : {};
       window.dataKunjungan = rawVisits.map(v => {
         const parsedList = typeof parseVisitPhotos === "function" ? parseVisitPhotos(v.foto) : (v.foto ? [v.foto] : []);
-        return { ...v, fotos: parsedList };
+        const sl = savedSocialMap[String(v.id)] || {};
+        return {
+          ...v,
+          fotos: parsedList,
+          link_fb: v.link_fb || sl.fb || "",
+          link_ig: v.link_ig || sl.ig || ""
+        };
       });
       if (typeof sikuncungDb !== "undefined") {
         sikuncungDb.saveKunjungan(window.dataKunjungan);

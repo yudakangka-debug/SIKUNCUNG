@@ -308,9 +308,12 @@ function renderVisitMarkers(filteredData = null) {
           ` : ''}
           <div style="display:flex; gap:6px; margin-top:8px;">
             <button onclick="openDetailModal('${item.id}')" style="flex:1; padding:6px 10px; background:linear-gradient(135deg, #059669, #10b981); border:none; border-radius:6px; color:#ffffff; font-size:11px; font-weight:700; cursor:pointer;">
-              <i class="fas fa-eye"></i> Detail Lengkap
+              <i class="fas fa-eye"></i> Detail
             </button>
-            <a href="https://www.google.com/maps/dir/?api=1&destination=${item.lat},${item.lng}" target="_blank" style="padding:6px 10px; background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.15); border-radius:6px; color:#cbd5e1; font-size:11px; text-decoration:none; display:flex; align-items:center;">
+            <button onclick="openSocialShareModal('${item.id}')" title="Bagikan ke WAG, Facebook & Instagram" style="padding:6px 9px; background:rgba(37,211,102,0.18); border:1px solid rgba(37,211,102,0.45); border-radius:6px; color:#4ade80; font-size:11px; font-weight:700; cursor:pointer;">
+              <i class="fab fa-whatsapp"></i> Share
+            </button>
+            <a href="https://www.google.com/maps/dir/?api=1&destination=${item.lat},${item.lng}" target="_blank" style="padding:6px 9px; background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.15); border-radius:6px; color:#cbd5e1; font-size:11px; text-decoration:none; display:flex; align-items:center;">
               <i class="fas fa-directions"></i> Rute
             </a>
           </div>
