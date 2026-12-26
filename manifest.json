@@ -1,0 +1,26 @@
+{
+  "name": "SIKUNCUNG — Sistem Informasi Kunjungan Cikancung",
+  "short_name": "SIKUNCUNG",
+  "description": "Aplikasi Web GIS Monitoring Kunjungan Kerja, Pengaduan Warga & Layanan Publik Kecamatan Cikancung, Kabupaten Bandung BEDAS.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#020617",
+  "theme_color": "#064e3b",
+  "lang": "id-ID",
+  "icons": [
+    {
+      "src": "assets/img/favicon.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/img/sikuncung-emblem.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

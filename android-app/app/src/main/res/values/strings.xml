@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SIKUNCUNG</string>
+    <string name="app_subtitle">Kecamatan Cikancung • Bandung BEDAS</string>
+    <string name="offline_title">Koneksi Internet Terputus</string>
+    <string name="offline_desc">Pastikan data seluler atau Wi-Fi aktif lalu tekan Coba Lagi untuk membuka SIKUNCUNG.</string>
+    <string name="retry_btn">Coba Lagi</string>
+</resources>

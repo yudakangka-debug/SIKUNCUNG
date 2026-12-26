@@ -6,8 +6,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>SIKUNCUNG - Sistem Informasi Kunjungan Cikancung | Kabupaten Bandung BEDAS</title>
 
-  <!-- SEO, Security & Favicon -->
+  <!-- SEO, Security, PWA & Favicon -->
   <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="theme-color" content="#064e3b">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="SIKUNCUNG">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="assets/img/sikuncung-emblem.png">
   <meta name="description"
     content="SIKUNCUNG (Sistem Informasi Kunjungan Cikancung) - Platform Web GIS Monitoring Kunjungan Kerja dan Monev Terpadu 5 Pilar (Pemerintahan, Pembangunan, Pemberdayaan, Sosbud, & Trantibum) di Kecamatan Cikancung, Kabupaten Bandung Bedas.">
   <link rel="icon" type="image/png" href="assets/img/favicon.png">
@@ -271,6 +277,12 @@
             style="white-space:nowrap; border-color:rgba(16,185,129,0.45); color:#34d399;">
             <i class="fas fa-sitemap"></i> Profil &amp; Struktur
           </button>
+          <a href="https://github.com/yudakangka-debug/SIKUNCUNG/releases/latest/download/SIKUNCUNG-Android.apk"
+            target="_blank" rel="noopener" class="btn-table-action"
+            title="Unduh Aplikasi Android (APK) SIKUNCUNG Resmi"
+            style="white-space:nowrap; border-color:rgba(52,211,153,0.55); color:#6ee7b7; background:rgba(16,185,129,0.12); text-decoration:none;">
+            <i class="fab fa-android"></i> Unduh APK Android
+          </a>
           <button type="button" class="btn-primary-bedas" onclick="openWargaPengaduanForm()"
             style="white-space:nowrap;">
             <i class="fas fa-bullhorn"></i> Buat Pengaduan
@@ -3651,6 +3663,13 @@
   <script src="js/app.js"></script>
   <script src="js/wizard.js"></script>
   <script src="js/motion-fx.js"></script>
+  <script>
+    if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+  </script>
 </body>
 
 </html>

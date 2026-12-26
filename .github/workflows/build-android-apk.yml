@@ -1,0 +1,101 @@
+name: Build SIKUNCUNG Android APK
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "android-app/**"
+      - ".github/workflows/build-android-apk.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+
+      - name: Prepare official SIKUNCUNG launcher icons
+        run: |
+          mkdir -p android-app/app/src/main/res/drawable
+          mkdir -p android-app/app/src/main/res/mipmap-xxxhdpi
+          mkdir -p android-app/app/src/main/res/mipmap-xxhdpi
+          mkdir -p android-app/app/src/main/res/mipmap-xhdpi
+          mkdir -p android-app/app/src/main/res/mipmap-hdpi
+          mkdir -p android-app/app/src/main/res/mipmap-mdpi
+          cp assets/img/sikuncung-emblem.png android-app/app/src/main/res/drawable/ic_sikuncung_logo.png
+          cp assets/img/sikuncung-emblem.png android-app/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+          cp assets/img/sikuncung-emblem.png android-app/app/src/main/res/mipmap-xxhdpi/ic_launcher.png
+          cp assets/img/sikuncung-emblem.png android-app/app/src/main/res/mipmap-xhdpi/ic_launcher.png
+          cp assets/img/sikuncung-emblem.png android-app/app/src/main/res/mipmap-hdpi/ic_launcher.png
+          cp assets/img/favicon.png android-app/app/src/main/res/mipmap-mdpi/ic_launcher.png
+
+      - name: Generate ephemeral release signing keystore
+        run: |
+          PASS="sikuncung$(date +%s)bedas"
+          echo "KEYSTORE_PASS=$PASS" >> "$GITHUB_ENV"
+          keytool -genkeypair -v \
+            -keystore /tmp/sikuncung-release.jks \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -alias sikuncung \
+            -storepass "$PASS" -keypass "$PASS" \
+            -dname "CN=SIKUNCUNG Kecamatan Cikancung, OU=Kecamatan Cikancung, O=Pemerintah Kabupaten Bandung, L=Bandung, ST=Jawa Barat, C=ID"
+
+      - name: Build Signed Release APK
+        working-directory: android-app
+        run: |
+          gradle assembleRelease \
+            -PRELEASE_STORE_FILE=/tmp/sikuncung-release.jks \
+            -PRELEASE_STORE_PASSWORD="$KEYSTORE_PASS" \
+            -PRELEASE_KEY_ALIAS=sikuncung \
+            -PRELEASE_KEY_PASSWORD="$KEYSTORE_PASS" \
+            --no-daemon
+          cp app/build/outputs/apk/release/app-release.apk ../SIKUNCUNG-Android.apk
+          ls -lh ../SIKUNCUNG-Android.apk
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SIKUNCUNG-Android-APK
+          path: SIKUNCUNG-Android.apk
+          retention-days: 90
+
+      - name: Publish GitHub Release with Downloadable APK
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v2.6-android
+          name: "SIKUNCUNG v2.6 BEDAS — Aplikasi Android (APK)"
+          body: |
+            ## Aplikasi Android Resmi SIKUNCUNG v2.6 BEDAS
+            **Pemerintah Kecamatan Cikancung, Kabupaten Bandung**
+
+            ### Fitur Lengkap dalam APK:
+            - Peta Web GIS 9 Desa & Monitoring 5 Pilar (termasuk Trantibum)
+            - GPS Presisi Tinggi (izin lokasi langsung perangkat Android)
+            - Upload Multi-Foto (maks. 6 foto, kompresi otomatis ≤ 500 KB) & Kamera langsung
+            - Kirim Laporan ke WAG (WhatsApp Group), Facebook & Instagram + Poster 1080×1080
+            - Cetak / Simpan PDF Laporan Kegiatan A4 lengkap dengan Kop Surat & Logo
+            - Sinkronisasi Real-Time ke Google Spreadsheet & Google Drive
+
+            ### Cara Pasang di HP Android:
+            1. Unduh file **`SIKUNCUNG-Android.apk`** di bawah ini.
+            2. Buka file APK dari menu **Download / File Manager** HP Anda.
+            3. Jika muncul izin *Install dari Sumber Tidak Dikenal (Unknown Sources)*, aktifkan lalu klik **Install**.
+          files: SIKUNCUNG-Android.apk
+          draft: false
+          prerelease: false
+          make_latest: true

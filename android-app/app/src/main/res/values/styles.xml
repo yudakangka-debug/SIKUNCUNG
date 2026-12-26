@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.SIKUNCUNG" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/bedas_emerald_dark</item>
+        <item name="colorPrimaryDark">@color/bedas_dark</item>
+        <item name="colorAccent">@color/bedas_emerald</item>
+        <item name="android:statusBarColor">@color/bedas_emerald_dark</item>
+        <item name="android:navigationBarColor">@color/bedas_dark</item>
+        <item name="android:windowBackground">@color/bedas_dark</item>
+    </style>
+</resources>
