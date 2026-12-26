@@ -4,7 +4,7 @@
    Complete Architectural Visual Identity & Next-Gen Motion System
    ========================================================================== */
 
-@import url('https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap');
 
 @property --bedas-angle {
   syntax: "<angle>";
@@ -19,7 +19,7 @@
 }
 
 /* ==========================================================================
-   1. SIGNATURE COLOR ARCHITECTURE & DISPLAY TYPOGRAPHY
+   1. SIGNATURE COLOR ARCHITECTURE & REFINED EXECUTIVE TYPOGRAPHY SCALE
    ========================================================================== */
 :root {
   --sig-obsidian: #03070b;
@@ -33,8 +33,18 @@
   --sig-cyan: #22d3ee;
   --sig-rim: rgba(255, 255, 255, 0.11);
   --sig-rim-top: rgba(255, 255, 255, 0.22);
-  --font-display: 'Syne', 'Outfit', sans-serif;
-  --font-heading: 'Syne', 'Outfit', sans-serif;
+  --font-display: 'Outfit', 'Plus Jakarta Sans', sans-serif;
+  --font-heading: 'Outfit', 'Plus Jakarta Sans', sans-serif;
+}
+
+html {
+  font-size: 14px;
+}
+
+@media (max-width: 768px) {
+  html {
+    font-size: 13.5px;
+  }
 }
 
 html, body {
@@ -115,9 +125,9 @@ body.light-theme {
 
 .sig-boot-title {
   font-family: var(--font-display);
-  font-size: 1.8rem;
+  font-size: 1.45rem;
   font-weight: 800;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.12em;
   background: linear-gradient(90deg, #ffffff 0%, #6ee7b7 45%, #fde68a 75%, #ffffff 100%);
   background-size: 220% auto;
   -webkit-background-clip: text;
@@ -283,7 +293,8 @@ body.light-theme .header-command-center {
 
 .brand-text h1 {
   font-family: var(--font-display) !important;
-  letter-spacing: 0.04em !important;
+  font-size: 1.18rem !important;
+  letter-spacing: 0.02em !important;
   background: linear-gradient(95deg, #ffffff 15%, #6ee7b7 52%, #fde68a 82%, #ffffff 100%) !important;
   background-size: 200% auto !important;
   -webkit-background-clip: text !important;
@@ -391,7 +402,8 @@ body.light-theme .main-tabs-nav {
   position: relative;
   z-index: 1;
   border-radius: 12px !important;
-  padding: 0.55rem 1rem !important;
+  padding: 0.48rem 0.9rem !important;
+  font-size: 0.82rem !important;
   background: transparent !important;
   border: 1px solid transparent !important;
   font-weight: 700 !important;
@@ -481,13 +493,51 @@ body.light-theme .bedas-hero-banner {
 .warga-banner-title,
 .hero-heading {
   font-family: var(--font-display) !important;
-  font-size: clamp(1.35rem, 2.2vw, 1.85rem) !important;
+  font-size: clamp(1.12rem, 1.55vw, 1.42rem) !important;
   font-weight: 800 !important;
-  letter-spacing: -0.02em !important;
-  line-height: 1.15 !important;
+  letter-spacing: -0.015em !important;
+  line-height: 1.2 !important;
   background: linear-gradient(100deg, #ffffff 30%, #a7f3d0 70%, #fde68a 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
+}
+
+.warga-banner-sub,
+.hero-subheading {
+  font-size: 0.82rem !important;
+  line-height: 1.5 !important;
+}
+
+.kpi-value {
+  font-size: 1.55rem !important;
+}
+
+.kpi-label {
+  font-size: 0.74rem !important;
+}
+
+.pilar-name-title {
+  font-size: 0.88rem !important;
+}
+
+.pilar-card-count {
+  font-size: 0.82rem !important;
+}
+
+.profil-section-header h3 {
+  font-size: 1rem !important;
+}
+
+.org-node-name {
+  font-size: 0.85rem !important;
+}
+
+.pejabat-card-meta h4 {
+  font-size: 0.9rem !important;
+}
+
+.pejabat-card-tupoksi {
+  font-size: 0.76rem !important;
 }
 
 body.light-theme .warga-banner-title,
@@ -514,7 +564,7 @@ body.light-theme .hero-heading {
 
 .warga-mini-stat .num {
   font-family: var(--font-display) !important;
-  font-size: 1.5rem !important;
+  font-size: 1.22rem !important;
 }
 
 /* ==========================================================================
