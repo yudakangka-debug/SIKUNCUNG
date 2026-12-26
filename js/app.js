@@ -329,11 +329,17 @@ function applyWargaAndPengaduanMode() {
   if (tabDashLabel) tabDashLabel.textContent = isWarga ? "Info & Capaian" : "Monitoring Dashboard";
   if (tabAspLabel) tabAspLabel.textContent = isWarga ? "Pengaduan Warga" : "Pengaduan & Aspirasi";
 
-  // Navigasi Mobile Bottom Nav untuk Warga
+  // Navigasi Mobile Bottom Nav untuk Warga vs Staf vs Admin
   const mobInput = document.querySelector('.mobile-nav-item[data-tab="input"]');
   const mobData = document.querySelector('.mobile-nav-item[data-tab="data"]');
+  const mobDb = document.getElementById("mobile-nav-database");
+  const mobStaffLogin = document.getElementById("mobile-nav-staff-login");
+  const isAdminNow = Boolean(window.currentAuthUser && window.currentAuthUser.role === "admin");
+
   if (mobInput) mobInput.style.display = (isWarga || isPerangkatOnly) ? "none" : "flex";
   if (mobData) mobData.style.display = isWarga ? "none" : "flex";
+  if (mobDb) mobDb.style.display = isAdminNow ? "flex" : "none";
+  if (mobStaffLogin) mobStaffLogin.style.display = isWarga ? "flex" : "none";
 
   // Sembunyikan menu ganti password jika login sebagai Warga / Tamu Publik
   const profileActionBtn = document.querySelector('#user-profile-dropdown-menu button[onclick*="openUserProfileModal"]');
@@ -1551,8 +1557,8 @@ function setupEventListeners() {
     });
   });
 
-  // Mobile Bottom Nav Click
-  document.querySelectorAll(".mobile-nav-item").forEach(btn => {
+  // Mobile Bottom Nav Click (abaikan tombol aksi tanpa data-tab seperti Login Staf)
+  document.querySelectorAll(".mobile-nav-item[data-tab]").forEach(btn => {
     btn.addEventListener("click", () => {
       switchTab(btn.dataset.tab);
     });

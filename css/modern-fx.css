@@ -847,23 +847,92 @@ body.light-theme .aspirasi-feed-item {
   100% { opacity: 1; transform: translateY(0); }
 }
 
-/* Floating Glass Capsule Mobile Dock */
+/* Floating Glass Capsule Mobile Dock & Compact Responsive Mobile Header */
 @media (max-width: 768px) {
   .header-command-center {
     margin: 6px 8px 0 8px !important;
     border-radius: 18px !important;
   }
+  .header-topbar {
+    padding: 0.55rem 0.75rem !important;
+    gap: 0.5rem !important;
+    flex-wrap: nowrap !important;
+  }
+  .brand-identity {
+    gap: 0.55rem !important;
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+  .logo-sikuncung-emblem {
+    width: 34px !important;
+    height: 34px !important;
+    flex-shrink: 0;
+  }
+  .brand-text {
+    min-width: 0;
+  }
+  .brand-text h1 {
+    font-size: 1.02rem !important;
+    gap: 0.3rem !important;
+  }
+  .badge-version,
+  .brand-sub {
+    display: none !important;
+  }
+  .header-actions {
+    gap: 0.4rem !important;
+    flex-shrink: 0;
+  }
+  #btn-toggle-audio {
+    display: none !important;
+  }
+  #btn-header-staff-login {
+    padding: 0.42rem 0.72rem !important;
+    font-size: 0.74rem !important;
+    white-space: nowrap !important;
+    flex-shrink: 0;
+    background: rgba(16, 185, 129, 0.16) !important;
+    border: 1px solid rgba(52, 211, 153, 0.6) !important;
+    color: #34d399 !important;
+  }
+  .btn-role-trigger {
+    padding: 0.25rem 0.5rem !important;
+  }
+  .role-info-text {
+    display: none !important;
+  }
   .mobile-bottom-nav {
     bottom: 10px !important;
-    left: 12px !important;
-    right: 12px !important;
+    left: 10px !important;
+    right: 10px !important;
     width: auto !important;
     border-radius: 22px !important;
-    background: rgba(6, 14, 22, 0.88) !important;
+    background: rgba(6, 14, 22, 0.92) !important;
     backdrop-filter: blur(22px) saturate(180%) !important;
     -webkit-backdrop-filter: blur(22px) saturate(180%) !important;
-    border: 1px solid rgba(52, 211, 153, 0.3) !important;
+    border: 1px solid rgba(52, 211, 153, 0.32) !important;
     box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
+    padding: 0.2rem 0.25rem !important;
+  }
+  .mobile-nav-items-grid {
+    display: flex !important;
+    justify-content: space-around !important;
+    align-items: center !important;
+    gap: 2px !important;
+  }
+  .mobile-nav-item {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 0.45rem 0.2rem !important;
+  }
+  .mobile-nav-item span {
+    font-size: 0.64rem !important;
+    white-space: nowrap;
+  }
+  .auth-card-box {
+    max-height: 92vh;
+    overflow-y: auto;
+    margin: 0.75rem;
   }
   .sig-org-svg-connectors {
     display: none !important;
