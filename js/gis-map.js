@@ -427,63 +427,122 @@ function handleMapClick(latlng) {
 }
 
 /**
- * Fitur GPS Geolocation Pengguna ("Lokasi Saya")
+ * Fitur GPS Presisi Tinggi Pengguna ("Lokasi Saya" — Multi-Sample GNSS HP & Wi-Fi + Draggable Pin Laptop)
  */
-function locateUserGPS() {
+let userAccuracyCircle = null;
+
+async function locateUserGPS() {
   if (!mapInstance) return;
 
-  if (navigator.geolocation) {
-    showToast("Mendeteksi koordinat GPS perangkat Anda...", "info");
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        const userLat = pos.coords.latitude;
-        const userLng = pos.coords.longitude;
-
-        if (userLocationMarker) {
-          mapInstance.removeLayer(userLocationMarker);
-        }
-
-        userLocationMarker = L.circleMarker([userLat, userLng], {
-          radius: 9,
-          fillColor: "#3b82f6",
-          color: "#ffffff",
-          weight: 3,
-          opacity: 1,
-          fillOpacity: 0.9
-        }).addTo(mapInstance);
-
-        userLocationMarker.bindPopup("<b>Posisi Anda Saat Ini</b><br>Akurasi: ±" + Math.round(pos.coords.accuracy) + " meter").openPopup();
-        mapInstance.flyTo([userLat, userLng], 15);
-        showToast("Lokasi GPS berhasil ditemukan!", "success");
-      },
-      (err) => {
-        // Fallback simulated GPS di Kantor Camat Cikancung jika GPS ditolak/tidak aktif
-        console.warn("GPS failed, using fallback simulated position:", err.message);
-        const fallbackLat = -6.9922;
-        const fallbackLng = 107.8275;
-
-        if (userLocationMarker) {
-          mapInstance.removeLayer(userLocationMarker);
-        }
-
-        userLocationMarker = L.circleMarker([fallbackLat, fallbackLng], {
-          radius: 9,
-          fillColor: "#3b82f6",
-          color: "#ffffff",
-          weight: 3,
-          opacity: 1,
-          fillOpacity: 0.9
-        }).addTo(mapInstance);
-
-        userLocationMarker.bindPopup("<b>Posisi Kantor Camat Cikancung</b><br>(Simulasi GPS Lapangan)").openPopup();
-        mapInstance.flyTo([fallbackLat, fallbackLng], 15);
-        showToast("GPS aktif: Posisi disimulasikan di Kantor Camat Cikancung", "info");
-      },
-      { timeout: 7000 }
-    );
-  } else {
+  if (!navigator.geolocation) {
     showToast("Browser tidak mendukung Geolocation.", "warning");
+    return;
   }
+
+  const placeUserMarker = (lat, lng, accuracy, labelTitle, qualityText) => {
+    if (userLocationMarker) mapInstance.removeLayer(userLocationMarker);
+    if (userAccuracyCircle) {
+      mapInstance.removeLayer(userAccuracyCircle);
+      userAccuracyCircle = null;
+    }
+
+    if (accuracy && accuracy > 5 && accuracy < 4000) {
+      userAccuracyCircle = L.circle([lat, lng], {
+        radius: accuracy,
+        color: accuracy <= 50 ? "#34d399" : "#fbbf24",
+        weight: 1.5,
+        fillColor: accuracy <= 50 ? "#10b981" : "#f59e0b",
+        fillOpacity: 0.14
+      }).addTo(mapInstance);
+    }
+
+    const pinIcon = L.divIcon({
+      className: "gps-user-live-pin",
+      html: `<div style="width:22px;height:22px;border-radius:50%;background:#3b82f6;border:3px solid #ffffff;box-shadow:0 0 0 6px rgba(59,130,246,0.28),0 4px 12px rgba(0,0,0,0.5);"></div>`,
+      iconSize: [22, 22],
+      iconAnchor: [11, 11]
+    });
+
+    userLocationMarker = L.marker([lat, lng], { draggable: true, icon: pinIcon }).addTo(mapInstance);
+
+    const buildPopupHtml = (la, ln, accText) => `
+      <div style="min-width:210px; line-height:1.45;">
+        <b style="color:#10b981;">${labelTitle}</b><br>
+        <span style="font-family:'JetBrains Mono',monospace; font-size:11px;">${la.toFixed(6)}, ${ln.toFixed(6)}</span><br>
+        <span style="font-size:11px; color:#fbbf24;">${accText}</span><br>
+        <span style="font-size:10.5px; color:#94a3b8;">💡 Geser titik biru ini di peta satelit jika ingin presisi ±1 m.</span>
+      </div>
+    `;
+
+    userLocationMarker.bindPopup(buildPopupHtml(lat, lng, qualityText)).openPopup();
+
+    // Sinkronkan juga ke form input koordinat
+    const latInp = document.getElementById("input-lat");
+    const lngInp = document.getElementById("input-lng");
+    if (latInp) latInp.value = lat.toFixed(6);
+    if (lngInp) lngInp.value = lng.toFixed(6);
+
+    userLocationMarker.on("dragend", () => {
+      const p = userLocationMarker.getLatLng();
+      if (userAccuracyCircle) {
+        mapInstance.removeLayer(userAccuracyCircle);
+        userAccuracyCircle = null;
+      }
+      if (latInp) latInp.value = p.lat.toFixed(6);
+      if (lngInp) lngInp.value = p.lng.toFixed(6);
+      const near = typeof window.sikuncungGPS !== "undefined" ? window.sikuncungGPS.findNearestDesa(p.lat, p.lng) : null;
+      if (near && near.nama && near.distanceMeters < 8000) {
+        const desaSel = document.getElementById("input-desa");
+        if (desaSel) desaSel.value = near.nama;
+      }
+      userLocationMarker.setPopupContent(buildPopupHtml(p.lat, p.lng, "Presisi Manual Satelit (±1 m)")).openPopup();
+      showToast(`Koordinat presisi ditetapkan: ${p.lat.toFixed(6)}, ${p.lng.toFixed(6)}`, "success");
+    });
+
+    const targetZoom = accuracy && accuracy > 300 ? 15 : 17;
+    mapInstance.flyTo([lat, lng], targetZoom, { duration: 1.0 });
+  };
+
+  if (typeof window.sikuncungGPS !== "undefined") {
+    showToast("Mengunci sinyal GPS akurasi tinggi (HP/Laptop)...", "info");
+    try {
+      const res = await window.sikuncungGPS.acquireAccuratePosition({
+        targetAccuracyM: 15,
+        maxWaitMs: window.sikuncungGPS.isMobileDevice() ? 9500 : 6000,
+        onProgress: (p) => {
+          placeUserMarker(p.lat, p.lng, p.accuracy, "Mengkalibrasi GPS...", `Sampel #${p.samples} • ${p.quality.label}`);
+        }
+      });
+      placeUserMarker(
+        res.lat,
+        res.lng,
+        res.accuracy,
+        "Posisi Anda Terkunci",
+        `${res.quality.label} • Dekat Desa ${res.nearestDesa.nama}`
+      );
+      if (res.nearestDesa && res.nearestDesa.distanceMeters < 8000) {
+        const desaSel = document.getElementById("input-desa");
+        if (desaSel) desaSel.value = res.nearestDesa.nama;
+      }
+      showToast(`✅ Lokasi terkunci (±${Math.round(res.accuracy)} m) dekat Desa ${res.nearestDesa.nama}!`, "success");
+    } catch (err) {
+      console.warn("Precision GPS fallback:", err.message);
+      placeUserMarker(-6.9922, 107.8275, null, "Kantor Kecamatan Cikancung", "GPS perangkat tidak aktif — geser pin ke lokasi Anda");
+      showToast(err.message + " Silakan geser pin biru di peta satelit.", "warning");
+    }
+    return;
+  }
+
+  // Fallback jika modul precision-gps belum termuat
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      placeUserMarker(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy, "Posisi Anda Saat Ini", `Akurasi: ±${Math.round(pos.coords.accuracy)} m`);
+    },
+    () => {
+      placeUserMarker(-6.9922, 107.8275, null, "Kantor Kecamatan Cikancung", "Simulasi GPS Lapangan");
+    },
+    { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 }
+  );
 }
 
 /**

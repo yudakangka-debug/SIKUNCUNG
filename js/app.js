@@ -1071,6 +1071,10 @@ function handleInputDesaChange(desaName) {
     const lngInput = document.getElementById("input-lng");
     if (latInput) latInput.value = desaObj.lat.toFixed(6);
     if (lngInput) lngInput.value = desaObj.lng.toFixed(6);
+    const miniWrap = document.getElementById("input-gps-mini-map-wrapper");
+    if (miniWrap && miniWrap.style.display === "block" && typeof window.sikuncungGPS !== "undefined") {
+      window.sikuncungGPS.ensureMiniPinMap(desaObj.lat, desaObj.lng, null);
+    }
     showToast(`Koordinat disesuaikan ke pusat Desa ${desaName} (${desaObj.lat.toFixed(4)}, ${desaObj.lng.toFixed(4)})`, "info");
   }
 }
@@ -3406,7 +3410,22 @@ function selectEditDesaColor(el) {
   if (hiddenInput) hiddenInput.value = color;
 }
 
-function locateDesaPicker() {
+async function locateDesaPicker() {
+  if (typeof window.sikuncungGPS !== "undefined") {
+    showToast("Mengunci GPS akurasi tinggi untuk koordinat desa...", "info");
+    try {
+      const res = await window.sikuncungGPS.acquireAccuratePosition({ targetAccuracyM: 20, maxWaitMs: 7500 });
+      const latInput = document.getElementById("new-desa-lat");
+      const lngInput = document.getElementById("new-desa-lng");
+      if (latInput) latInput.value = res.lat.toFixed(6);
+      if (lngInput) lngInput.value = res.lng.toFixed(6);
+      showToast(`✅ Koordinat GPS terkunci (±${Math.round(res.accuracy)} m)!`, "success");
+      playTone(660, 0.08);
+    } catch (err) {
+      showToast(err.message, "warning");
+    }
+    return;
+  }
   if (navigator.geolocation) {
     navigator.geolocation.getCurrentPosition(
       (pos) => {
@@ -3414,12 +3433,13 @@ function locateDesaPicker() {
         const lngInput = document.getElementById("new-desa-lng");
         if (latInput) latInput.value = pos.coords.latitude.toFixed(6);
         if (lngInput) lngInput.value = pos.coords.longitude.toFixed(6);
-        showToast("Koordinat GPS berhasil diambil!", "success");
+        showToast(`Koordinat GPS diambil (±${Math.round(pos.coords.accuracy)} m)!`, "success");
         playTone(660, 0.08);
       },
       () => {
         showToast("Gagal mengambil GPS. Menggunakan koordinat default Cikancung.", "warning");
-      }
+      },
+      { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 }
     );
   }
 }
