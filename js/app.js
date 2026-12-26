@@ -406,6 +406,11 @@ function applyWargaAndPengaduanMode() {
   }
 
   renderAspirasiFeed();
+
+  // Sinkronkan posisi glider navigasi setelah tab tampil/tersembunyi sesuai role
+  if (typeof window.sikuncungMotion !== "undefined" && typeof window.sikuncungMotion.updateNavGlider === "function") {
+    setTimeout(() => window.sikuncungMotion.updateNavGlider(), 60);
+  }
 }
 
 function updateWargaSimpleStats() {
@@ -1669,8 +1674,18 @@ function renderProfilPejabatDanStruktur() {
     orgContainer.innerHTML = `
       <!-- TINGKAT 1: CAMAT CIKANCUNG -->
       ${camat ? `<div class="org-level">${renderOrgCard(camat, "org-top-leader")}</div>` : ""}
-      <div class="org-connector-v" style="height:22px;"></div>
-      <div class="org-sotk-fork-bar"></div>
+
+      <!-- ANIMATED SVG ENERGY PIPES: Camat -> Kiri (Sekcam) & Kanan (5 Kasi Direct) -->
+      <svg class="sig-org-svg-connectors" viewBox="0 0 920 64" preserveAspectRatio="none" aria-hidden="true">
+        <!-- Jalur Kiri: Camat langsung ke Sekcam (Kesekretariatan) -->
+        <path class="sig-energy-path" d="M 460 0 L 460 24 Q 460 36 446 36 L 210 36 Q 196 36 196 48 L 196 64" stroke="#10b981"/>
+        <path class="sig-energy-pulse" d="M 460 0 L 460 24 Q 460 36 446 36 L 210 36 Q 196 36 196 48 L 196 64" stroke="#34d399" style="color:#34d399;"/>
+        <!-- Jalur Kanan: Camat direct langsung ke 5 Kasi -->
+        <path class="sig-energy-path" d="M 460 0 L 460 24 Q 460 36 474 36 L 675 36 Q 689 36 689 48 L 689 64" stroke="#f59e0b"/>
+        <path class="sig-energy-pulse" d="M 460 0 L 460 24 Q 460 36 474 36 L 675 36 Q 689 36 689 48 L 689 64" stroke="#fde68a" style="color:#fde68a;"/>
+        <!-- Titik Simpul Komando -->
+        <circle cx="460" cy="36" r="4.5" fill="#fde68a"/>
+      </svg>
 
       <!-- 2 CABANG TERPISAH LANGSUNG DI BAWAH CAMAT -->
       <div class="org-sotk-two-wings">
