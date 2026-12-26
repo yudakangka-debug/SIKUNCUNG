@@ -491,6 +491,11 @@ function switchTab(tabId) {
       renderDashboardCharts();
     }, 150);
   }
+
+  // Picu animasi cascade modern saat pindah tab
+  if (typeof window.sikuncungMotion !== "undefined" && typeof window.sikuncungMotion.triggerTabCascade === "function") {
+    setTimeout(() => window.sikuncungMotion.triggerTabCascade(tabId), 20);
+  }
 }
 
 /**

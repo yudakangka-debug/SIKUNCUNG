@@ -1,0 +1,448 @@
+/* ==========================================================================
+   SIKUNCUNG v2.6 BEDAS — NEXT-GEN MODERN GLASSMORPHISM & MOTION FX
+   Aurora Living Atmosphere, Conic Glow Borders, 3D Tilt, Cursor Spotlight,
+   Flowing SOTK Connectors, Liquid Shimmer & Cinematic Staggered Cascades
+   ========================================================================== */
+
+@property --bedas-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+/* 1. LIVING AURORA AMBIENT BACKGROUND + PARTICLE CANVAS */
+#bedas-fx-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.72;
+}
+
+body.light-theme #bedas-fx-canvas {
+  opacity: 0.35;
+}
+
+.bedas-ambient-bg {
+  background:
+    radial-gradient(circle at 12% 18%, rgba(16, 185, 129, 0.22) 0%, transparent 42%),
+    radial-gradient(circle at 86% 20%, rgba(245, 158, 11, 0.16) 0%, transparent 38%),
+    radial-gradient(circle at 52% 88%, rgba(6, 182, 212, 0.15) 0%, transparent 46%),
+    radial-gradient(circle at 75% 72%, rgba(139, 92, 246, 0.1) 0%, transparent 40%);
+  animation: bedasAuroraDrift 18s ease-in-out infinite alternate;
+  will-change: transform, opacity;
+}
+
+@keyframes bedasAuroraDrift {
+  0% {
+    transform: scale(1) translate3d(0, 0, 0);
+    filter: hue-rotate(0deg);
+  }
+  50% {
+    transform: scale(1.06) translate3d(-1.5%, 1.5%, 0);
+    filter: hue-rotate(8deg);
+  }
+  100% {
+    transform: scale(1.03) translate3d(1.5%, -1%, 0);
+    filter: hue-rotate(-6deg);
+  }
+}
+
+.bedas-grid-overlay {
+  mask-image: radial-gradient(ellipse 80% 70% at 50% 25%, #000 35%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 80% 70% at 50% 25%, #000 35%, transparent 100%);
+}
+
+/* 2. FLOATING FROSTED GLASS HEADER & GLOWING NAVIGATION */
+.header-command-center {
+  background: rgba(8, 15, 28, 0.76) !important;
+  backdrop-filter: blur(24px) saturate(165%) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(165%) !important;
+  border-bottom: 1px solid rgba(52, 211, 153, 0.18) !important;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45), 0 1px 0 rgba(255, 255, 255, 0.04) inset !important;
+}
+
+body.light-theme .header-command-center {
+  background: rgba(255, 255, 255, 0.84) !important;
+  border-bottom-color: rgba(16, 185, 129, 0.22) !important;
+}
+
+.logo-sikuncung-emblem {
+  transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.35s ease !important;
+  filter: drop-shadow(0 0 12px rgba(16, 185, 129, 0.45));
+}
+
+.brand-identity:hover .logo-sikuncung-emblem {
+  transform: scale(1.1) rotate(-4deg);
+  filter: drop-shadow(0 0 22px rgba(52, 211, 153, 0.85));
+}
+
+/* Modern Animated Navigation Tabs */
+.tab-btn {
+  position: relative;
+  overflow: hidden;
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+.tab-btn::after {
+  content: "";
+  position: absolute;
+  left: 16%;
+  right: 16%;
+  bottom: 0;
+  height: 2.5px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #10b981, #fbbf24, #34d399);
+  transform: scaleX(0);
+  opacity: 0;
+  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.25s ease;
+  box-shadow: 0 0 12px rgba(16, 185, 129, 0.85);
+}
+
+.tab-btn.active::after {
+  transform: scaleX(1);
+  opacity: 1;
+}
+
+.tab-btn:hover i {
+  transform: translateY(-1px) scale(1.14);
+  transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.tab-btn.active {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.2), rgba(245, 158, 11, 0.08)) !important;
+  box-shadow: 0 4px 18px rgba(16, 185, 129, 0.2), 0 0 0 1px rgba(52, 211, 153, 0.28) inset !important;
+}
+
+/* 3. ANIMATED CONIC-GRADIENT GLOWING BORDERS ON HERO & CAMAT CARDS */
+.warga-simple-banner,
+.bedas-hero-banner,
+.org-node-card.org-top-leader {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid transparent !important;
+  background-clip: padding-box;
+}
+
+.warga-simple-banner::before,
+.bedas-hero-banner::before,
+.org-node-card.org-top-leader::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1.5px;
+  border-radius: inherit;
+  background: conic-gradient(
+    from var(--bedas-angle),
+    rgba(16, 185, 129, 0.85),
+    rgba(251, 191, 36, 0.85),
+    rgba(59, 130, 246, 0.65),
+    rgba(16, 185, 129, 0.15),
+    rgba(16, 185, 129, 0.85)
+  );
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 1;
+  animation: bedasBorderSpin 6.5s linear infinite;
+}
+
+@keyframes bedasBorderSpin {
+  to {
+    --bedas-angle: 360deg;
+  }
+}
+
+/* 4. MOUSE-FOLLOWING SPOTLIGHT & 3D MAGNETIC TILT CARDS */
+.fx-spotlight-card {
+  position: relative;
+  overflow: hidden;
+  transform-style: preserve-3d;
+  transition:
+    transform 0.32s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.32s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.28s ease !important;
+  will-change: transform;
+}
+
+.fx-spotlight-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  opacity: 0;
+  background: radial-gradient(
+    360px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(52, 211, 153, 0.18),
+    rgba(251, 191, 36, 0.06) 42%,
+    transparent 72%
+  );
+  transition: opacity 0.3s ease;
+  z-index: 2;
+}
+
+.fx-spotlight-card:hover::after {
+  opacity: 1;
+}
+
+.fx-spotlight-card:hover {
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.45), 0 0 28px rgba(16, 185, 129, 0.16) !important;
+}
+
+body.light-theme .fx-spotlight-card:hover {
+  box-shadow: 0 16px 36px rgba(15, 23, 42, 0.12), 0 0 22px rgba(16, 185, 129, 0.14) !important;
+}
+
+/* Glassmorphism Depth Enhancement on Surfaces */
+.kpi-card,
+.pilar-overview-card,
+.chart-card-box,
+.table-panel-box,
+.profil-section-card,
+.aspirasi-form-card,
+.aspirasi-feed-card,
+.data-table-wrapper,
+.gis-sidebar-panel {
+  background: linear-gradient(160deg, rgba(16, 28, 48, 0.84), rgba(10, 18, 32, 0.92)) !important;
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+body.light-theme .kpi-card,
+body.light-theme .pilar-overview-card,
+body.light-theme .chart-card-box,
+body.light-theme .table-panel-box,
+body.light-theme .profil-section-card,
+body.light-theme .aspirasi-form-card,
+body.light-theme .aspirasi-feed-card,
+body.light-theme .data-table-wrapper,
+body.light-theme .gis-sidebar-panel {
+  background: rgba(255, 255, 255, 0.92) !important;
+  border-color: rgba(15, 23, 42, 0.09);
+}
+
+/* 5. LIQUID GLASS SHIMMER SWEEP ON PRIMARY BUTTONS & PILLS */
+.btn-primary-bedas,
+.btn-quick-add {
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.28s ease !important;
+}
+
+.btn-primary-bedas::before,
+.btn-quick-add::before {
+  content: "";
+  position: absolute;
+  top: -20%;
+  left: -130%;
+  width: 65%;
+  height: 140%;
+  background: linear-gradient(
+    115deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.32) 50%,
+    transparent 100%
+  );
+  transform: skewX(-20deg);
+  pointer-events: none;
+  transition: left 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.btn-primary-bedas:hover::before,
+.btn-quick-add:hover::before {
+  left: 145%;
+}
+
+.btn-primary-bedas:hover,
+.btn-quick-add:hover {
+  transform: translateY(-2px) scale(1.02) !important;
+  box-shadow: 0 10px 28px rgba(16, 185, 129, 0.42), 0 0 16px rgba(251, 191, 36, 0.22) !important;
+}
+
+.btn-primary-bedas:active,
+.btn-quick-add:active {
+  transform: translateY(0) scale(0.98) !important;
+}
+
+/* Animated Shimmer Inside Pilar Progress Bars */
+.pilar-progress-fill {
+  position: relative;
+  overflow: hidden;
+  transition: width 1.1s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+.pilar-progress-fill::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.45) 50%,
+    transparent 100%
+  );
+  transform: translateX(-100%);
+  animation: bedasBarSheen 2.8s ease-in-out infinite;
+}
+
+@keyframes bedasBarSheen {
+  0% { transform: translateX(-120%); }
+  60%, 100% { transform: translateX(160%); }
+}
+
+/* 6. ANIMATED ENERGY-FLOW SOTK ORG CHART CONNECTORS & ORBITING AVATAR HALO */
+.org-connector-v {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(180deg, rgba(251, 191, 36, 0.35), rgba(16, 185, 129, 0.55)) !important;
+}
+
+.org-connector-v::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(180deg, transparent, #fde68a, #34d399, transparent);
+  animation: bedasFlowDown 2.2s linear infinite;
+}
+
+@keyframes bedasFlowDown {
+  0% { top: -100%; }
+  100% { top: 120%; }
+}
+
+.org-sotk-fork-bar {
+  position: relative;
+  box-shadow: 0 -2px 14px rgba(251, 191, 36, 0.2);
+}
+
+.org-node-card.org-top-leader .org-node-avatar {
+  box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.25), 0 0 22px rgba(251, 191, 36, 0.45);
+  animation: bedasHaloPulse 3.2s ease-in-out infinite;
+}
+
+@keyframes bedasHaloPulse {
+  0%, 100% {
+    box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.25), 0 0 18px rgba(251, 191, 36, 0.4);
+  }
+  50% {
+    box-shadow: 0 0 0 7px rgba(251, 191, 36, 0.08), 0 0 30px rgba(16, 185, 129, 0.55);
+  }
+}
+
+.org-wing-panel {
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.org-wing-sekretariat:hover {
+  box-shadow: 0 0 30px rgba(16, 185, 129, 0.15);
+}
+
+.org-wing-kasi:hover {
+  box-shadow: 0 0 30px rgba(251, 191, 36, 0.15);
+}
+
+/* 7. CINEMATIC STAGGERED CASCADE ENTRANCE */
+@keyframes bedasCascadeIn {
+  0% {
+    opacity: 0;
+    transform: translateY(20px) scale(0.975);
+    filter: blur(5px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+}
+
+.fx-cascade-item {
+  animation: bedasCascadeIn 0.58s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(var(--stagger-idx, 0) * 55ms);
+}
+
+/* Tab Content Panel Entrance */
+.tab-content-panel.active {
+  animation: bedasPanelGlide 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes bedasPanelGlide {
+  0% {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Floating Micro-Stats Glow on Warga Banner */
+.warga-mini-stat {
+  transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.25s ease, background 0.25s ease;
+}
+
+.warga-mini-stat:hover {
+  transform: translateY(-3px) scale(1.04);
+  border-color: rgba(52, 211, 153, 0.55);
+  background: rgba(16, 185, 129, 0.12);
+}
+
+/* Aspirasi & Pejabat Avatar Hover Zoom */
+.pejabat-card-avatar,
+.org-node-avatar {
+  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease;
+}
+
+.pejabat-profile-card:hover .pejabat-card-avatar,
+.org-node-card:hover .org-node-avatar {
+  transform: scale(1.09);
+  box-shadow: 0 0 20px rgba(52, 211, 153, 0.45);
+}
+
+/* Smooth Custom Scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(7, 13, 22, 0.5);
+}
+
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, rgba(16, 185, 129, 0.55), rgba(245, 158, 11, 0.5));
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, #10b981, #fbbf24);
+}
+
+/* Accessibility: Respect Prefers Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+  .bedas-ambient-bg,
+  .warga-simple-banner::before,
+  .bedas-hero-banner::before,
+  .org-node-card.org-top-leader::before,
+  .org-connector-v::after,
+  .pilar-progress-fill::after,
+  .org-node-card.org-top-leader .org-node-avatar,
+  .fx-cascade-item,
+  .tab-content-panel.active {
+    animation: none !important;
+  }
+  #bedas-fx-canvas {
+    display: none !important;
+  }
+}
