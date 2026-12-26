@@ -47,8 +47,9 @@ function updateKpiMetrics() {
     }
   }
 
-  // 4. Kunjungan Bulan Ini (Oktober 2026)
-  const bulanIniCount = visits.filter(v => v.tanggal && v.tanggal.includes("2026-10")).length;
+  // 4. Kunjungan Bulan Ini (dinamis sesuai bulan berjalan)
+  const nowYM = new Date().toISOString().slice(0, 7);
+  const bulanIniCount = visits.filter(v => v.tanggal && String(v.tanggal).startsWith(nowYM)).length;
   const elBulanIni = document.getElementById("kpi-bulan-ini");
   if (elBulanIni) elBulanIni.textContent = bulanIniCount;
 
@@ -119,13 +120,24 @@ function renderTrendChart(visits) {
     chartTrendInstance.destroy();
   }
 
-  // Kelompokkan data per bulan atau minggu
-  const labels = ["Mei", "Jun", "Jul", "Agu", "Sep", "Okt 2026"];
-  const dataPemerintahan = [3, 4, 2, 5, 4, visits.filter(v => v.kategori === "pemerintahan").length];
-  const dataPembangunan = [2, 5, 4, 6, 7, visits.filter(v => v.kategori === "pembangunan").length];
-  const dataPemberdayaan = [4, 3, 5, 4, 6, visits.filter(v => v.kategori === "pemberdayaan").length];
-  const dataSosbud = [3, 2, 4, 3, 5, visits.filter(v => v.kategori === "sosbud").length];
-  const dataTrantibum = [2, 3, 2, 4, 3, visits.filter(v => v.kategori === "trantibum").length];
+  // Kelompokkan data riil 6 bulan terakhir berdasarkan tanggal kunjungan dari Google Spreadsheet
+  const monthNames = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+  const now = new Date();
+  const buckets = [];
+  for (let i = 5; i >= 0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+    buckets.push({ ym, label: `${monthNames[d.getMonth()]} ${d.getFullYear()}` });
+  }
+  const labels = buckets.map(b => b.label);
+  const countByCat = (cat) => buckets.map(b =>
+    visits.filter(v => v.kategori === cat && v.tanggal && String(v.tanggal).startsWith(b.ym)).length
+  );
+  const dataPemerintahan = countByCat("pemerintahan");
+  const dataPembangunan = countByCat("pembangunan");
+  const dataPemberdayaan = countByCat("pemberdayaan");
+  const dataSosbud = countByCat("sosbud");
+  const dataTrantibum = countByCat("trantibum");
 
   chartTrendInstance = new Chart(ctx, {
     type: "line",

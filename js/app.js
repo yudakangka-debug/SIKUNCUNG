@@ -533,9 +533,9 @@ function renderDataTable(filteredData = null) {
   if (list.length === 0) {
     tbody.innerHTML = `
       <tr>
-        <td colspan="7" style="text-align:center; padding:3rem; color:#94a3b8;">
-          <i class="fas fa-search" style="font-size:2rem; margin-bottom:0.75rem; opacity:0.5;"></i>
-          <p>Tidak ada kegiatan kunjungan yang sesuai dengan filter pencarian.</p>
+        <td colspan="8" style="text-align:center; padding:3rem; color:#94a3b8;">
+          <i class="fas fa-table" style="font-size:2rem; margin-bottom:0.75rem; opacity:0.5; display:block;"></i>
+          <p>Belum ada data kunjungan di Google Spreadsheet. Silakan tambahkan melalui menu <strong>Input Kunjungan Baru</strong>.</p>
         </td>
       </tr>
     `;
@@ -544,6 +544,10 @@ function renderDataTable(filteredData = null) {
 
   const roleObj = DAFTAR_ROLES.find(r => r.id === window.currentUserRole) || DAFTAR_ROLES[0];
   const authUser = window.currentAuthUser || (typeof sikuncungDb !== "undefined" ? sikuncungDb.getCurrentUser() : null);
+  const canEditVisit = Boolean(
+    roleObj.bisaEdit ||
+    (authUser && ["admin", "camat", "kasi", "trantibum", "pengguna"].includes(authUser.role))
+  );
   const canDeleteVisit = Boolean(
     roleObj.bisaHapus ||
     (authUser && (authUser.role === "admin" || authUser.role === "camat"))
@@ -609,6 +613,11 @@ function renderDataTable(filteredData = null) {
             <button class="btn-cell-icon" title="Lihat di Peta GIS" onclick="viewOnGisMap('${item.id}')">
               <i class="fas fa-map-marked-alt"></i>
             </button>
+            ${canEditVisit ? `
+              <button class="btn-cell-icon" title="Edit Data Kunjungan" onclick="openEditKunjunganModal('${item.id}')" style="color:#fbbf24;">
+                <i class="fas fa-pen-to-square"></i>
+              </button>
+            ` : ''}
             ${canDeleteVisit ? `
               <button class="btn-cell-icon btn-delete" title="Hapus Kunjungan" onclick="confirmDeleteVisit('${item.id}')">
                 <i class="fas fa-trash-alt"></i>
@@ -762,6 +771,11 @@ function openDetailModal(id) {
           <i class="fas fa-print"></i> Cetak Lembar Kendali
         </button>
         <div style="display:flex; gap:8px;">
+          ${roleObj.bisaEdit ? `
+            <button onclick="closeModal('kunjungan-detail-modal'); openEditKunjunganModal('${item.id}');" class="btn-table-action" style="font-size:12px; color:#fbbf24; border-color:rgba(245,158,11,0.45); background:rgba(245,158,11,0.12);">
+              <i class="fas fa-pen-to-square"></i> Edit Kunjungan
+            </button>
+          ` : ''}
           ${roleObj.bisaHapus ? `
             <button onclick="closeModal('kunjungan-detail-modal'); confirmDeleteVisit('${item.id}');" class="btn-table-action" style="font-size:12px; color:#f87171; border-color:#ef4444; background:rgba(239,68,68,0.12);">
               <i class="fas fa-trash-alt"></i> Hapus Kegiatan
@@ -802,6 +816,98 @@ function saveCamatDisposisi(id) {
 function closeModal(modalId) {
   const modal = document.getElementById(modalId);
   if (modal) modal.classList.remove("active");
+}
+
+/**
+ * Buka Modal Edit Kunjungan (UPDATE penuh ke Google Spreadsheet)
+ */
+function openEditKunjunganModal(id) {
+  const item = (window.dataKunjungan || []).find(v => String(v.id) === String(id));
+  if (!item) return;
+
+  // Populate pilihan desa dari master desa terkini
+  const desaSel = document.getElementById("edit-kunj-desa");
+  if (desaSel && typeof sikuncungDb !== "undefined") {
+    const villages = sikuncungDb.getDesa();
+    if (villages.length > 0) {
+      desaSel.innerHTML = villages.map(d => `<option value="${d.nama}">Desa ${d.nama}</option>`).join("");
+    }
+  }
+
+  document.getElementById("edit-kunj-id").value = item.id;
+  document.getElementById("edit-kunj-judul").value = item.judul || "";
+  document.getElementById("edit-kunj-kategori").value = item.kategori || "pemerintahan";
+  if (desaSel) desaSel.value = item.desa || "Cikancung";
+  document.getElementById("edit-kunj-lokasi").value = item.lokasi_detail || "";
+  document.getElementById("edit-kunj-tanggal").value = item.tanggal || "";
+  document.getElementById("edit-kunj-waktu").value = item.waktu || "";
+  document.getElementById("edit-kunj-lat").value = item.lat ?? -6.9922;
+  document.getElementById("edit-kunj-lng").value = item.lng ?? 107.8275;
+  document.getElementById("edit-kunj-anggaran").value = item.anggaran || 0;
+  document.getElementById("edit-kunj-progres").value = item.progres_fisik ?? 0;
+  document.getElementById("edit-kunj-status").value = item.status || "proses";
+  document.getElementById("edit-kunj-rombongan").value = item.rombongan || "";
+  document.getElementById("edit-kunj-deskripsi").value = item.deskripsi || "";
+  document.getElementById("edit-kunj-tindaklanjut").value = item.tindak_lanjut || "";
+  document.getElementById("edit-kunj-disposisi").value = item.disposisi || "";
+
+  const modal = document.getElementById("modal-edit-kunjungan");
+  if (modal) modal.classList.add("active");
+  playTone(540, 0.08);
+}
+
+/**
+ * Simpan Perubahan Edit Kunjungan -> Update State + Sync ke Google Spreadsheet
+ */
+function handleSimpanEditKunjungan(event) {
+  if (event) event.preventDefault();
+  const id = document.getElementById("edit-kunj-id")?.value;
+  const idx = (window.dataKunjungan || []).findIndex(v => String(v.id) === String(id));
+  if (idx === -1) return;
+
+  const existing = window.dataKunjungan[idx];
+  const updated = {
+    ...existing,
+    id: existing.id,
+    judul: document.getElementById("edit-kunj-judul")?.value.trim() || existing.judul,
+    kategori: document.getElementById("edit-kunj-kategori")?.value || existing.kategori,
+    desa: document.getElementById("edit-kunj-desa")?.value || existing.desa,
+    lokasi_detail: document.getElementById("edit-kunj-lokasi")?.value.trim() || existing.lokasi_detail,
+    tanggal: document.getElementById("edit-kunj-tanggal")?.value || existing.tanggal,
+    waktu: document.getElementById("edit-kunj-waktu")?.value.trim() || existing.waktu,
+    lat: parseFloat(document.getElementById("edit-kunj-lat")?.value) || existing.lat,
+    lng: parseFloat(document.getElementById("edit-kunj-lng")?.value) || existing.lng,
+    anggaran: parseInt(document.getElementById("edit-kunj-anggaran")?.value, 10) || 0,
+    progres_fisik: Math.max(0, Math.min(100, parseInt(document.getElementById("edit-kunj-progres")?.value, 10) || 0)),
+    status: document.getElementById("edit-kunj-status")?.value || existing.status,
+    rombongan: document.getElementById("edit-kunj-rombongan")?.value.trim() || existing.rombongan,
+    deskripsi: document.getElementById("edit-kunj-deskripsi")?.value.trim() || existing.deskripsi,
+    tindak_lanjut: document.getElementById("edit-kunj-tindaklanjut")?.value.trim() || existing.tindak_lanjut,
+    disposisi: document.getElementById("edit-kunj-disposisi")?.value.trim() || existing.disposisi
+  };
+
+  window.dataKunjungan[idx] = updated;
+  saveStateToLocalStorage();
+  if (typeof renderVisitMarkers === "function") renderVisitMarkers();
+  if (typeof updateGisSidebarList === "function") updateGisSidebarList(window.dataKunjungan);
+  if (typeof initDashboard === "function") initDashboard();
+  if (typeof renderDataTable === "function") renderDataTable();
+  if (typeof updateWargaSimpleStats === "function") updateWargaSimpleStats();
+
+  if (typeof sikuncungDb !== "undefined") {
+    const actor = window.currentAuthUser?.username || "admin";
+    sikuncungDb.logActivity(actor, "UPDATE_KUNJUNGAN", `Memperbarui kegiatan [${id}] ${updated.judul}`);
+    if (typeof renderDatabaseAuditLogs === "function") renderDatabaseAuditLogs();
+  }
+
+  closeModal("modal-edit-kunjungan");
+  playTone(760, 0.14);
+
+  if (typeof window.sikuncungCloud !== "undefined" && window.sikuncungCloud.isConfigured()) {
+    window.sikuncungCloud.updateKunjungan(id, updated);
+  } else {
+    showToast("Perubahan disimpan lokal. Hubungkan Google Spreadsheet untuk sinkron cloud.", "warning");
+  }
 }
 
 /**
@@ -1107,9 +1213,17 @@ function handleTambahKunjungan(event) {
     fotoUrl = def.url;
   }
 
-  // Generate ID baru
-  const newIndex = (window.dataKunjungan ? window.dataKunjungan.length : 0) + 1;
-  const newId = `KJC-2026-${String(newIndex).padStart(3, "0")}`;
+  // Generate ID baru yang unik (anti bentrok meski data sebelumnya dihapus)
+  const currentYear = new Date().getFullYear();
+  let maxNum = 0;
+  (window.dataKunjungan || []).forEach(v => {
+    const m = String(v.id || "").match(/(\d+)$/);
+    if (m) {
+      const n = parseInt(m[1], 10);
+      if (!isNaN(n) && n > maxNum) maxNum = n;
+    }
+  });
+  const newId = `KJC-${currentYear}-${String(maxNum + 1).padStart(3, "0")}`;
 
   const newVisit = {
     id: newId,

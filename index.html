@@ -1,26 +1,29 @@
 <!DOCTYPE html>
 <html lang="id">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>SIKUNCUNG - Sistem Informasi Kunjungan Cikancung | Kabupaten Bandung BEDAS</title>
-  
+
   <!-- SEO, Security & Favicon -->
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <meta name="description" content="SIKUNCUNG (Sistem Informasi Kunjungan Cikancung) - Platform Web GIS Monitoring Kunjungan Kerja dan Monev Terpadu 5 Pilar (Pemerintahan, Pembangunan, Pemberdayaan, Sosbud, & Trantibum) di Kecamatan Cikancung, Kabupaten Bandung Bedas.">
+  <meta name="description"
+    content="SIKUNCUNG (Sistem Informasi Kunjungan Cikancung) - Platform Web GIS Monitoring Kunjungan Kerja dan Monev Terpadu 5 Pilar (Pemerintahan, Pembangunan, Pemberdayaan, Sosbud, & Trantibum) di Kecamatan Cikancung, Kabupaten Bandung Bedas.">
   <link rel="icon" type="image/png" href="assets/img/favicon.png">
 
   <!-- Leaflet GIS CSS & JS (Cloudflare CDN - Reliable & Works on file://) -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-  
+
   <!-- FontAwesome 6 Icons -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"/>
-  
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
   <!-- Custom SIKUNCUNG Stylesheet -->
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/modern-fx.css">
 </head>
+
 <body>
 
   <!-- Ambient Glowing Background Grid -->
@@ -37,7 +40,7 @@
          ====================================================================== -->
     <header class="header-command-center">
       <div class="header-topbar">
-        
+
         <!-- Logo & Branding Resmi SIKUNCUNG -->
         <div class="brand-identity" onclick="switchTab('dashboard')" title="Kembali ke Beranda SIKUNCUNG">
           <div class="emblem-wrapper">
@@ -47,8 +50,10 @@
             <h1>
               SIKUNCUNG
               <span class="badge-version">v2.6 BEDAS</span>
-              <span class="badge-wizard" onclick="openWizardModal()" title="Buka Panduan Memulai"><i class="fas fa-wand-magic-sparkles"></i> Panduan Wizard</span>
-              <a href="manual-book.html" target="_blank" class="badge-manual" title="Buka Buku Panduan Pengguna (User Manual)"><i class="fas fa-book-open"></i> Manual Book</a>
+              <span class="badge-wizard" onclick="openWizardModal()" title="Buka Panduan Memulai"><i
+                  class="fas fa-wand-magic-sparkles"></i> Panduan Wizard</span>
+              <a href="manual-book.html" target="_blank" class="badge-manual"
+                title="Buka Buku Panduan Pengguna (User Manual)"><i class="fas fa-book-open"></i> Manual Book</a>
             </h1>
             <div class="brand-sub">
               <span>Sistem Informasi Kunjungan Cikancung</span>
@@ -71,23 +76,29 @@
 
         <!-- Role Switcher & Utility Actions -->
         <div class="header-actions">
-          
+
           <!-- Tombol Quick Add (Muncul untuk Camat/Admin/Petugas) -->
-          <button id="btn-header-quick-add" class="btn-quick-add" onclick="switchTab('input')" title="Catat Kunjungan Baru" style="display:none;">
+          <button id="btn-header-quick-add" class="btn-quick-add" onclick="switchTab('input')"
+            title="Catat Kunjungan Baru" style="display:none;">
             <i class="fas fa-plus-circle"></i>
             <span>Input Kunjungan</span>
           </button>
 
           <!-- Tombol Login Staf (Muncul saat mode Portal Warga / belum login staf) -->
-          <button id="btn-header-staff-login" class="btn-table-action" onclick="openStaffLoginModal()" title="Masuk Khusus Perangkat Kecamatan / Kasi / Admin" style="border-color:rgba(16,185,129,0.5); color:#34d399; font-weight:700;">
+          <button id="btn-header-staff-login" class="btn-table-action" onclick="openStaffLoginModal()"
+            title="Masuk Khusus Perangkat Kecamatan / Kasi / Admin"
+            style="border-color:rgba(16,185,129,0.5); color:#34d399; font-weight:700;">
             <i class="fas fa-user-shield"></i>
             <span>Login Staf</span>
           </button>
 
           <!-- Real Logged In User Profile (Hanya tampil saat Staf/Kasi/Admin login) -->
           <div id="user-profile-hud-box" class="user-profile-hud-dropdown" style="display:none;">
-            <button id="btn-user-profile-trigger" class="btn-role-trigger" onclick="toggleUserProfileDropdown(event)" title="Menu Akun Pengguna">
-              <img id="active-user-avatar" src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=160&q=80" alt="Avatar" class="role-avatar">
+            <button id="btn-user-profile-trigger" class="btn-role-trigger" onclick="toggleUserProfileDropdown(event)"
+              title="Menu Akun Pengguna">
+              <img id="active-user-avatar"
+                src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=160&q=80"
+                alt="Avatar" class="role-avatar">
               <div class="role-info-text">
                 <div id="active-user-name" class="role-user-name">Memuat Sesi...</div>
                 <div id="active-user-badge" class="role-user-badge">Role: -</div>
@@ -99,36 +110,51 @@
             <div id="user-profile-dropdown-menu" class="role-dropdown-menu">
               <div class="role-menu-header" style="display:flex; justify-content:space-between; align-items:center;">
                 <span>SESI PENGGUNA AKTIF</span>
-                <span id="menu-user-status" class="status-indicator-badge status-selesai" style="font-size:9px;">AKTIF</span>
+                <span id="menu-user-status" class="status-indicator-badge status-selesai"
+                  style="font-size:9px;">AKTIF</span>
               </div>
-              
-              <div style="padding:0.75rem; display:flex; align-items:center; gap:0.75rem; background:rgba(255,255,255,0.03); border-radius:var(--radius-sm); margin-bottom:0.5rem;">
-                <img id="menu-user-avatar" src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=160&q=80" style="width:40px; height:40px; border-radius:50%; object-fit:cover; border:2px solid var(--bedas-emerald-400);">
+
+              <div
+                style="padding:0.75rem; display:flex; align-items:center; gap:0.75rem; background:rgba(255,255,255,0.03); border-radius:var(--radius-sm); margin-bottom:0.5rem;">
+                <img id="menu-user-avatar"
+                  src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=160&q=80"
+                  style="width:40px; height:40px; border-radius:50%; object-fit:cover; border:2px solid var(--bedas-emerald-400);">
                 <div style="line-height:1.25; flex:1; min-width:0;">
-                  <div id="menu-user-fullname" style="font-weight:700; color:#ffffff; font-size:0.85rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">-</div>
-                  <div id="menu-user-jabatan" style="font-size:0.72rem; color:var(--text-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">-</div>
-                  <div id="menu-user-username" style="font-family:'JetBrains Mono',monospace; font-size:0.7rem; color:var(--bedas-emerald-400); margin-top:2px;">@user</div>
+                  <div id="menu-user-fullname"
+                    style="font-weight:700; color:#ffffff; font-size:0.85rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                    -</div>
+                  <div id="menu-user-jabatan"
+                    style="font-size:0.72rem; color:var(--text-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                    -</div>
+                  <div id="menu-user-username"
+                    style="font-family:'JetBrains Mono',monospace; font-size:0.7rem; color:var(--bedas-emerald-400); margin-top:2px;">
+                    @user</div>
                 </div>
               </div>
 
-              <button type="button" class="btn-role-menu-action" onclick="openUserProfileModal(); toggleUserProfileDropdown(false);">
+              <button type="button" class="btn-role-menu-action"
+                onclick="openUserProfileModal(); toggleUserProfileDropdown(false);">
                 <i class="fas fa-key" style="color:var(--bedas-gold-400);"></i> Profil & Ganti Password
               </button>
 
-              <button type="button" id="btn-menu-manage-users" class="btn-role-menu-action" onclick="switchTab('database'); setAdminSubtab('users'); toggleUserProfileDropdown(false);" style="display:none;">
+              <button type="button" id="btn-menu-manage-users" class="btn-role-menu-action"
+                onclick="switchTab('database'); setAdminSubtab('users'); toggleUserProfileDropdown(false);"
+                style="display:none;">
                 <i class="fas fa-users-cog" style="color:#60a5fa;"></i> Manajemen Pengguna (Admin)
               </button>
 
               <div style="border-top:1px solid var(--border-subtle); margin:0.4rem 0;"></div>
 
-              <button type="button" class="btn-role-menu-action text-danger" onclick="handleLogout()" style="color:#f87171;">
+              <button type="button" class="btn-role-menu-action text-danger" onclick="handleLogout()"
+                style="color:#f87171;">
                 <i class="fas fa-sign-out-alt"></i> Keluar dari Sistem (Logout)
               </button>
             </div>
           </div>
 
           <!-- Utility Icon Buttons -->
-          <button id="btn-trigger-wizard" class="btn-icon-hud" title="Panduan Memulai (Wizard)" onclick="openWizardModal()">
+          <button id="btn-trigger-wizard" class="btn-icon-hud" title="Panduan Memulai (Wizard)"
+            onclick="openWizardModal()">
             <i class="fas fa-magic" style="color:var(--bedas-gold-400);"></i>
           </button>
           <button id="btn-toggle-audio" class="btn-icon-hud" title="Efek Suara HUD">
@@ -137,7 +163,8 @@
           <button id="btn-toggle-theme" class="btn-icon-hud" title="Ganti Mode Terang/Gelap">
             <i class="fas fa-moon"></i>
           </button>
-          <button id="btn-header-logout" class="btn-icon-hud" title="Keluar / Ganti Akun" onclick="handleLogout()" style="color:#f87171; display:none;">
+          <button id="btn-header-logout" class="btn-icon-hud" title="Keluar / Ganti Akun" onclick="handleLogout()"
+            style="color:#f87171; display:none;">
             <i class="fas fa-right-from-bracket"></i>
           </button>
 
@@ -158,7 +185,7 @@
           <button class="tab-btn" data-tab="data" onclick="switchTab('data')">
             <i class="fas fa-table-list"></i>
             <span>Data Kunjungan</span>
-            <span class="tab-badge" id="nav-count-badge">20</span>
+            <span class="tab-badge" id="nav-count-badge">0</span>
           </button>
           <button class="tab-btn" data-tab="input" onclick="switchTab('input')">
             <i class="fas fa-file-signature"></i>
@@ -195,12 +222,13 @@
           </div>
           <h2 class="warga-banner-title">Pantau Kegiatan 9 Desa &amp; Sampaikan Pengaduan Anda</h2>
           <p class="warga-banner-sub">
-            Transparansi kunjungan kerja kecamatan secara terbuka. Laporkan jalan rusak, saluran air, ketertiban umum (Trantibum), atau usulan desa Anda — langsung ditindaklanjuti Kasi terkait.
+            Transparansi kunjungan kerja kecamatan secara terbuka. Laporkan jalan rusak, saluran air, ketertiban umum
+            (Trantibum), atau usulan desa Anda — langsung ditindaklanjuti Kasi terkait.
           </p>
         </div>
         <div class="warga-banner-stats">
           <div class="warga-mini-stat">
-            <span class="num" id="warga-stat-kunjungan">22</span>
+            <span class="num" id="warga-stat-kunjungan">0</span>
             <span class="lbl">Kegiatan 9 Desa</span>
           </div>
           <div class="warga-mini-stat">
@@ -211,10 +239,12 @@
             <span class="num" id="warga-stat-selesai" style="color:#34d399;">2</span>
             <span class="lbl">Ditindaklanjuti</span>
           </div>
-          <button type="button" class="btn-table-action" onclick="switchTab('profil')" style="white-space:nowrap; border-color:rgba(16,185,129,0.45); color:#34d399;">
+          <button type="button" class="btn-table-action" onclick="switchTab('profil')"
+            style="white-space:nowrap; border-color:rgba(16,185,129,0.45); color:#34d399;">
             <i class="fas fa-sitemap"></i> Profil &amp; Struktur
           </button>
-          <button type="button" class="btn-primary-bedas" onclick="openWargaPengaduanForm()" style="white-space:nowrap;">
+          <button type="button" class="btn-primary-bedas" onclick="openWargaPengaduanForm()"
+            style="white-space:nowrap;">
             <i class="fas fa-bullhorn"></i> Buat Pengaduan
           </button>
         </div>
@@ -225,10 +255,10 @@
            ==================================================================== -->
       <section id="tab-gis" class="tab-content-panel active">
         <div class="gis-layout-wrapper">
-          
+
           <!-- Leaflet GIS Map Container -->
           <div class="gis-map-container-box">
-            
+
             <!-- Floating Top HUD Controls: Search & 4 Pilar Filter -->
             <div class="map-floating-hud-top">
               <div class="gis-search-bar">
@@ -241,19 +271,24 @@
                 <button class="filter-pill active" data-kategori="semua" onclick="filterVisitsByCategory('semua')">
                   <i class="fas fa-layer-group"></i> Semua Pilar
                 </button>
-                <button class="filter-pill pilar-pemerintahan" data-kategori="pemerintahan" onclick="filterVisitsByCategory('pemerintahan')">
+                <button class="filter-pill pilar-pemerintahan" data-kategori="pemerintahan"
+                  onclick="filterVisitsByCategory('pemerintahan')">
                   <i class="fas fa-landmark"></i> Pemerintahan
                 </button>
-                <button class="filter-pill pilar-pembangunan" data-kategori="pembangunan" onclick="filterVisitsByCategory('pembangunan')">
+                <button class="filter-pill pilar-pembangunan" data-kategori="pembangunan"
+                  onclick="filterVisitsByCategory('pembangunan')">
                   <i class="fas fa-hard-hat"></i> Pembangunan
                 </button>
-                <button class="filter-pill pilar-pemberdayaan" data-kategori="pemberdayaan" onclick="filterVisitsByCategory('pemberdayaan')">
+                <button class="filter-pill pilar-pemberdayaan" data-kategori="pemberdayaan"
+                  onclick="filterVisitsByCategory('pemberdayaan')">
                   <i class="fas fa-seedling"></i> Pemberdayaan
                 </button>
-                <button class="filter-pill pilar-sosbud" data-kategori="sosbud" onclick="filterVisitsByCategory('sosbud')">
+                <button class="filter-pill pilar-sosbud" data-kategori="sosbud"
+                  onclick="filterVisitsByCategory('sosbud')">
                   <i class="fas fa-users"></i> Sosbud
                 </button>
-                <button class="filter-pill pilar-trantibum" data-kategori="trantibum" onclick="filterVisitsByCategory('trantibum')">
+                <button class="filter-pill pilar-trantibum" data-kategori="trantibum"
+                  onclick="filterVisitsByCategory('trantibum')">
                   <i class="fas fa-shield-halved"></i> Trantibum
                 </button>
               </div>
@@ -264,19 +299,23 @@
 
             <!-- Floating Bottom HUD: Basemap Switcher & Spatial Tools -->
             <div class="map-floating-hud-bottom">
-              
+
               <!-- Basemap Selector -->
               <div class="basemap-switcher">
-                <button class="basemap-opt active" data-basemap="google_sat" onclick="setBasemap('google_sat')" title="Satelit Google HD (Jernih & Lengkap)">
+                <button class="basemap-opt active" data-basemap="google_sat" onclick="setBasemap('google_sat')"
+                  title="Satelit Google HD (Jernih & Lengkap)">
                   <i class="fas fa-satellite"></i> Satelit Google
                 </button>
-                <button class="basemap-opt" data-basemap="dark" onclick="setBasemap('dark')" title="Tema Cyber Bedas Dark">
+                <button class="basemap-opt" data-basemap="dark" onclick="setBasemap('dark')"
+                  title="Tema Cyber Bedas Dark">
                   <i class="fas fa-moon"></i> Bedas Dark
                 </button>
-                <button class="basemap-opt" data-basemap="google_street" onclick="setBasemap('google_street')" title="Peta Jalan">
+                <button class="basemap-opt" data-basemap="google_street" onclick="setBasemap('google_street')"
+                  title="Peta Jalan">
                   <i class="fas fa-road"></i> Jalan
                 </button>
-                <button class="basemap-opt" data-basemap="satellite" onclick="setBasemap('satellite')" title="Satelit ESRI">
+                <button class="basemap-opt" data-basemap="satellite" onclick="setBasemap('satellite')"
+                  title="Satelit ESRI">
                   <i class="fas fa-globe-asia"></i> ESRI
                 </button>
                 <button class="basemap-opt" data-basemap="osm" onclick="setBasemap('osm')" title="OpenStreetMap">
@@ -289,7 +328,8 @@
                 <button class="map-tool-btn" onclick="locateUserGPS()" title="Deteksi Posisi GPS Saya">
                   <i class="fas fa-location-crosshairs"></i>
                 </button>
-                <button id="btn-tool-radius" class="map-tool-btn" onclick="toggleRadiusBufferTool()" title="Analisis Radius Buffer (2 KM)">
+                <button id="btn-tool-radius" class="map-tool-btn" onclick="toggleRadiusBufferTool()"
+                  title="Analisis Radius Buffer (2 KM)">
                   <i class="fas fa-bullseye"></i>
                 </button>
                 <button class="map-tool-btn" onclick="resetGisZoom()" title="Reset Tampilan Cikancung">
@@ -307,12 +347,13 @@
                 <i class="fas fa-map-pin" style="color:var(--bedas-emerald-400);"></i>
                 <span>Titik Kunjungan</span>
               </div>
-              <span id="gis-counter-badge" class="sidebar-count-badge">20 Titik</span>
+              <span id="gis-counter-badge" class="sidebar-count-badge">0 Titik</span>
             </div>
 
             <!-- Filter Pilih Desa -->
             <div class="sidebar-village-filter">
-              <select id="gis-village-select" class="sidebar-select-village" onchange="filterVisitsByVillage(this.value)">
+              <select id="gis-village-select" class="sidebar-select-village"
+                onchange="filterVisitsByVillage(this.value)">
                 <option value="semua">🔍 Tampilkan Semua Desa (9 Desa)</option>
                 <option value="Cikancung">Desa Cikancung (Pusat)</option>
                 <option value="Cihanyir">Desa Cihanyir</option>
@@ -340,7 +381,7 @@
            ==================================================================== -->
       <section id="tab-dashboard" class="tab-content-panel">
         <div class="dashboard-view-grid">
-          
+
           <!-- Hero Banner Sambutan & Indikator Bedas -->
           <div class="bedas-hero-banner">
             <div class="hero-left-text">
@@ -351,12 +392,14 @@
                 Command Center Monitoring Kunjungan & Monev Lapangan
               </h2>
               <p class="hero-subheading">
-                Sinergi pembinaan kewilayahan 5 Pilar: Pemerintahan yang melayani, pembangunan infrastruktur merata, pemberdayaan ekonomi masyarakat, pemajuan sosial budaya Sunda, serta ketenteraman &amp; ketertiban umum (Trantibum) di 9 Desa Cikancung.
+                Sinergi pembinaan kewilayahan 5 Pilar: Pemerintahan yang melayani, pembangunan infrastruktur merata,
+                pemberdayaan ekonomi masyarakat, pemajuan sosial budaya Sunda, serta ketenteraman &amp; ketertiban umum
+                (Trantibum) di 9 Desa Cikancung.
               </p>
             </div>
             <div class="hero-right-action">
               <div class="hero-stat-highlight">
-                <div class="big-num" id="hero-kunjungan-count">20</div>
+                <div class="big-num" id="hero-kunjungan-count">0</div>
                 <div class="stat-lbl">Total Agenda Terpantau</div>
               </div>
               <button class="btn-primary-bedas" onclick="switchTab('gis')">
@@ -370,7 +413,7 @@
             <div class="kpi-card">
               <div class="kpi-content">
                 <span class="kpi-label">Total Kunjungan</span>
-                <span class="kpi-value" id="kpi-total-kunjungan">20</span>
+                <span class="kpi-value" id="kpi-total-kunjungan">0</span>
                 <span class="kpi-footer-sub"><i class="fas fa-check-double"></i> 9 Desa Terjangkau</span>
               </div>
               <div class="kpi-icon-box">
@@ -381,8 +424,9 @@
             <div class="kpi-card kpi-gold">
               <div class="kpi-content">
                 <span class="kpi-label">Penyelesaian Monev</span>
-                <span class="kpi-value" id="kpi-persen-selesai">75%</span>
-                <span class="kpi-footer-sub" style="color:var(--bedas-gold-400);"><i class="fas fa-spinner"></i> On Progress Verifikasi</span>
+                <span class="kpi-value" id="kpi-persen-selesai">0%</span>
+                <span class="kpi-footer-sub" style="color:var(--bedas-gold-400);"><i class="fas fa-spinner"></i> On
+                  Progress Verifikasi</span>
               </div>
               <div class="kpi-icon-box">
                 <i class="fas fa-tasks"></i>
@@ -392,8 +436,9 @@
             <div class="kpi-card kpi-blue">
               <div class="kpi-content">
                 <span class="kpi-label">Anggaran Terpantau</span>
-                <span class="kpi-value" id="kpi-total-anggaran">Rp 1.48 M</span>
-                <span class="kpi-footer-sub" style="color:#60a5fa;"><i class="fas fa-coins"></i> Alokasi DD & ADD 2026</span>
+                <span class="kpi-value" id="kpi-total-anggaran">Rp 0 Jt</span>
+                <span class="kpi-footer-sub" style="color:#60a5fa;"><i class="fas fa-coins"></i> Alokasi DD & ADD
+                  2026</span>
               </div>
               <div class="kpi-icon-box">
                 <i class="fas fa-wallet"></i>
@@ -403,8 +448,9 @@
             <div class="kpi-card kpi-pink">
               <div class="kpi-content">
                 <span class="kpi-label">Kunjungan Bulan Ini</span>
-                <span class="kpi-value" id="kpi-bulan-ini">14</span>
-                <span class="kpi-footer-sub" style="color:#f472b6;"><i class="fas fa-calendar-check"></i> Periode Oktober 2026</span>
+                <span class="kpi-value" id="kpi-bulan-ini">0</span>
+                <span class="kpi-footer-sub" style="color:#f472b6;"><i class="fas fa-calendar-check"></i> Periode
+                  Oktober 2026</span>
               </div>
               <div class="kpi-icon-box">
                 <i class="fas fa-calendar-alt"></i>
@@ -414,18 +460,21 @@
 
           <!-- Breakdown 4 Pilar BEDAS -->
           <div class="pilar-cards-breakdown-grid">
-            
+
             <!-- Pilar 1: Pemerintahan -->
             <div class="pilar-overview-card" style="border-top:3px solid var(--pilar-pemerintahan);">
               <div class="pilar-card-top">
-                <div class="pilar-icon-badge" style="background:rgba(59,130,246,0.15); color:var(--pilar-pemerintahan);">
+                <div class="pilar-icon-badge"
+                  style="background:rgba(59,130,246,0.15); color:var(--pilar-pemerintahan);">
                   <i class="fas fa-landmark"></i>
                 </div>
-                <div class="pilar-card-count" id="count-pilar-pemerintahan" style="color:var(--pilar-pemerintahan);">5 Giat</div>
+                <div class="pilar-card-count" id="count-pilar-pemerintahan" style="color:var(--pilar-pemerintahan);">5
+                  Giat</div>
               </div>
               <div class="pilar-name-title">1. Pemerintahan</div>
               <div class="pilar-progress-bar-track">
-                <div id="bar-pilar-pemerintahan" class="pilar-progress-fill" style="width:25%; background:var(--pilar-pemerintahan);"></div>
+                <div id="bar-pilar-pemerintahan" class="pilar-progress-fill"
+                  style="width:25%; background:var(--pilar-pemerintahan);"></div>
               </div>
               <p class="pilar-footer-desc">Supervisi APBDes, adminduk, dan koordinasi Forkopimcam.</p>
             </div>
@@ -436,11 +485,13 @@
                 <div class="pilar-icon-badge" style="background:rgba(245,158,11,0.15); color:var(--pilar-pembangunan);">
                   <i class="fas fa-hard-hat"></i>
                 </div>
-                <div class="pilar-card-count" id="count-pilar-pembangunan" style="color:var(--pilar-pembangunan);">7 Giat</div>
+                <div class="pilar-card-count" id="count-pilar-pembangunan" style="color:var(--pilar-pembangunan);">7
+                  Giat</div>
               </div>
               <div class="pilar-name-title">2. Pembangunan</div>
               <div class="pilar-progress-bar-track">
-                <div id="bar-pilar-pembangunan" class="pilar-progress-fill" style="width:35%; background:var(--pilar-pembangunan);"></div>
+                <div id="bar-pilar-pembangunan" class="pilar-progress-fill"
+                  style="width:35%; background:var(--pilar-pembangunan);"></div>
               </div>
               <p class="pilar-footer-desc">Monitoring jalan, rutilahu bedas, TPT, dan infrastruktur desa.</p>
             </div>
@@ -448,14 +499,17 @@
             <!-- Pilar 3: Pemberdayaan -->
             <div class="pilar-overview-card" style="border-top:3px solid var(--pilar-pemberdayaan);">
               <div class="pilar-card-top">
-                <div class="pilar-icon-badge" style="background:rgba(16,185,129,0.15); color:var(--pilar-pemberdayaan);">
+                <div class="pilar-icon-badge"
+                  style="background:rgba(16,185,129,0.15); color:var(--pilar-pemberdayaan);">
                   <i class="fas fa-seedling"></i>
                 </div>
-                <div class="pilar-card-count" id="count-pilar-pemberdayaan" style="color:var(--pilar-pemberdayaan);">5 Giat</div>
+                <div class="pilar-card-count" id="count-pilar-pemberdayaan" style="color:var(--pilar-pemberdayaan);">5
+                  Giat</div>
               </div>
               <div class="pilar-name-title">3. Pemberdayaan Masy.</div>
               <div class="pilar-progress-bar-track">
-                <div id="bar-pilar-pemberdayaan" class="pilar-progress-fill" style="width:25%; background:var(--pilar-pemberdayaan);"></div>
+                <div id="bar-pilar-pemberdayaan" class="pilar-progress-fill"
+                  style="width:25%; background:var(--pilar-pemberdayaan);"></div>
               </div>
               <p class="pilar-footer-desc">Penguatan UMKM, kelompok tani, posyandu & stunting.</p>
             </div>
@@ -470,7 +524,8 @@
               </div>
               <div class="pilar-name-title">4. Sosial Budaya</div>
               <div class="pilar-progress-bar-track">
-                <div id="bar-pilar-sosbud" class="pilar-progress-fill" style="width:15%; background:var(--pilar-sosbud);"></div>
+                <div id="bar-pilar-sosbud" class="pilar-progress-fill"
+                  style="width:15%; background:var(--pilar-sosbud);"></div>
               </div>
               <p class="pilar-footer-desc">Safari Jumat Bedas, silaturahmi ulama, seni budaya Sunda.</p>
             </div>
@@ -481,20 +536,23 @@
                 <div class="pilar-icon-badge" style="background:rgba(239,68,68,0.15); color:var(--pilar-trantibum);">
                   <i class="fas fa-shield-halved"></i>
                 </div>
-                <div class="pilar-card-count" id="count-pilar-trantibum" style="color:var(--pilar-trantibum);">3 Giat</div>
+                <div class="pilar-card-count" id="count-pilar-trantibum" style="color:var(--pilar-trantibum);">3 Giat
+                </div>
               </div>
               <div class="pilar-name-title">5. Trantibum</div>
               <div class="pilar-progress-bar-track">
-                <div id="bar-pilar-trantibum" class="pilar-progress-fill" style="width:15%; background:var(--pilar-trantibum);"></div>
+                <div id="bar-pilar-trantibum" class="pilar-progress-fill"
+                  style="width:15%; background:var(--pilar-trantibum);"></div>
               </div>
-              <p class="pilar-footer-desc">Patroli Satpol PP &amp; Linmas, penegakan Perda, kamtibmas &amp; siaga bencana.</p>
+              <p class="pilar-footer-desc">Patroli Satpol PP &amp; Linmas, penegakan Perda, kamtibmas &amp; siaga
+                bencana.</p>
             </div>
 
           </div>
 
           <!-- Charts Grid Visualizations -->
           <div class="charts-grid-container">
-            
+
             <!-- Chart 1: Tren Aktivitas Kunjungan (Area Line) -->
             <div class="chart-card-box">
               <div class="chart-card-header">
@@ -526,7 +584,7 @@
 
           <!-- Bottom Split: Sebaran Desa & Leaderboard -->
           <div class="dashboard-bottom-split">
-            
+
             <!-- Chart 3: Sebaran 9 Desa -->
             <div class="table-panel-box">
               <div class="chart-card-header">
@@ -563,12 +621,13 @@
            ==================================================================== -->
       <section id="tab-data" class="tab-content-panel">
         <div class="data-table-wrapper">
-          
+
           <!-- Table Toolbar Filters & Export Actions -->
           <div class="table-toolbar-box">
             <div class="toolbar-filter-controls">
-              <input type="text" id="table-search-input" class="filter-input-search" placeholder="Cari nomor ID, judul, petugas...">
-              
+              <input type="text" id="table-search-input" class="filter-input-search"
+                placeholder="Cari nomor ID, judul, petugas...">
+
               <!-- Filter Kategori -->
               <select id="table-filter-kategori" class="filter-select">
                 <option value="semua">Semua Pilar</option>
@@ -640,7 +699,8 @@
           <!-- Table Footer -->
           <div class="table-footer-pagination">
             <span id="table-total-count">Menampilkan 20 Kegiatan Kunjungan</span>
-            <span style="color:var(--bedas-emerald-400); font-weight:700;"><i class="fas fa-shield-alt"></i> Data Terverifikasi Kecamatan Cikancung</span>
+            <span style="color:var(--bedas-emerald-400); font-weight:700;"><i class="fas fa-shield-alt"></i> Data
+              Terverifikasi Kecamatan Cikancung</span>
           </div>
 
         </div>
@@ -651,7 +711,7 @@
            ==================================================================== -->
       <section id="tab-input" class="tab-content-panel">
         <div class="form-input-container">
-          
+
           <div class="form-header-banner">
             <div>
               <h3 class="form-header-title">
@@ -669,20 +729,22 @@
 
           <form id="form-kunjungan-baru">
             <div class="form-body-grid">
-              
+
               <!-- Judul Kegiatan -->
               <div class="form-group-full">
                 <label class="form-label">Judul Kunjungan / Kegiatan Monitoring <span class="req">*</span></label>
-                <input type="text" id="input-judul" class="form-control-input" placeholder="Contoh: Monitoring Pembangunan Jalan Usaha Tani RW 04 Cihanyir" required>
+                <input type="text" id="input-judul" class="form-control-input"
+                  placeholder="Contoh: Monitoring Pembangunan Jalan Usaha Tani RW 04 Cihanyir" required>
               </div>
 
               <!-- Pilihan 5 Pilar Kunjungan (Radio Pills) -->
               <div class="form-group-full">
                 <label class="form-label">Jenis / 5 Pilar Kunjungan <span class="req">*</span></label>
                 <div class="category-radio-grid">
-                  
+
                   <label class="category-radio-card">
-                    <input type="radio" name="kategori_radio" value="pemerintahan" checked onchange="handleKategoriChange(this.value)">
+                    <input type="radio" name="kategori_radio" value="pemerintahan" checked
+                      onchange="handleKategoriChange(this.value)">
                     <div class="category-radio-box">
                       <i class="fas fa-landmark" style="color:#3b82f6;"></i>
                       <span>Pemerintahan</span>
@@ -690,7 +752,8 @@
                   </label>
 
                   <label class="category-radio-card">
-                    <input type="radio" name="kategori_radio" value="pembangunan" onchange="handleKategoriChange(this.value)">
+                    <input type="radio" name="kategori_radio" value="pembangunan"
+                      onchange="handleKategoriChange(this.value)">
                     <div class="category-radio-box">
                       <i class="fas fa-hard-hat" style="color:#f59e0b;"></i>
                       <span>Pembangunan</span>
@@ -698,7 +761,8 @@
                   </label>
 
                   <label class="category-radio-card">
-                    <input type="radio" name="kategori_radio" value="pemberdayaan" onchange="handleKategoriChange(this.value)">
+                    <input type="radio" name="kategori_radio" value="pemberdayaan"
+                      onchange="handleKategoriChange(this.value)">
                     <div class="category-radio-box">
                       <i class="fas fa-seedling" style="color:#10b981;"></i>
                       <span>Pemberdayaan</span>
@@ -706,7 +770,8 @@
                   </label>
 
                   <label class="category-radio-card">
-                    <input type="radio" name="kategori_radio" value="sosbud" onchange="handleKategoriChange(this.value)">
+                    <input type="radio" name="kategori_radio" value="sosbud"
+                      onchange="handleKategoriChange(this.value)">
                     <div class="category-radio-box">
                       <i class="fas fa-users" style="color:#ec4899;"></i>
                       <span>Sosial Budaya</span>
@@ -714,7 +779,8 @@
                   </label>
 
                   <label class="category-radio-card">
-                    <input type="radio" name="kategori_radio" value="trantibum" onchange="handleKategoriChange(this.value)">
+                    <input type="radio" name="kategori_radio" value="trantibum"
+                      onchange="handleKategoriChange(this.value)">
                     <div class="category-radio-box">
                       <i class="fas fa-shield-halved" style="color:#ef4444;"></i>
                       <span>Trantibum</span>
@@ -743,15 +809,18 @@
               <!-- Lokasi Spesifik -->
               <div>
                 <label class="form-label">Lokasi Spesifik (RW / Dusun / Kampung) <span class="req">*</span></label>
-                <input type="text" id="input-lokasi" class="form-control-input" placeholder="Contoh: Kp. Pasir Pogor RW 04" required>
+                <input type="text" id="input-lokasi" class="form-control-input"
+                  placeholder="Contoh: Kp. Pasir Pogor RW 04" required>
               </div>
 
               <!-- Koordinat Spasial GIS (Latitude & Longitude) -->
               <div class="form-group-full">
                 <label class="form-label">Koordinat Spasial GIS (Latitude, Longitude)</label>
                 <div class="coordinate-picker-group">
-                  <input type="number" step="any" id="input-lat" class="form-control-input" placeholder="Latitude (-6.992200)" value="-6.992200">
-                  <input type="number" step="any" id="input-lng" class="form-control-input" placeholder="Longitude (107.827500)" value="107.827500">
+                  <input type="number" step="any" id="input-lat" class="form-control-input"
+                    placeholder="Latitude (-6.992200)" value="-6.992200">
+                  <input type="number" step="any" id="input-lng" class="form-control-input"
+                    placeholder="Longitude (107.827500)" value="107.827500">
                   <button type="button" class="btn-coord-pick" onclick="locateUserGPS()">
                     <i class="fas fa-location-arrow"></i> Ambil GPS
                   </button>
@@ -766,13 +835,15 @@
 
               <div>
                 <label class="form-label">Waktu Kunjungan</label>
-                <input type="text" id="input-waktu" class="form-control-input" placeholder="Contoh: 09:30 WIB" value="09:30 WIB">
+                <input type="text" id="input-waktu" class="form-control-input" placeholder="Contoh: 09:30 WIB"
+                  value="09:30 WIB">
               </div>
 
               <!-- Tim / Rombongan Monev -->
               <div class="form-group-full">
                 <label class="form-label">Tim / Pejabat yang Hadir</label>
-                <input type="text" id="input-rombongan" class="form-control-input" placeholder="Contoh: Camat Cikancung, Kasi Pembangunan, Babinsa, Kades">
+                <input type="text" id="input-rombongan" class="form-control-input"
+                  placeholder="Contoh: Camat Cikancung, Kasi Pembangunan, Babinsa, Kades">
               </div>
 
               <!-- Anggaran & Progres Fisik -->
@@ -783,7 +854,8 @@
 
               <div>
                 <label class="form-label">Progres Fisik (%)</label>
-                <input type="number" min="0" max="100" id="input-progres" class="form-control-input" placeholder="100" value="100">
+                <input type="number" min="0" max="100" id="input-progres" class="form-control-input" placeholder="100"
+                  value="100">
               </div>
 
               <!-- Status Kunjungan -->
@@ -800,35 +872,42 @@
               <!-- Hasil Temuan & Rekomendasi -->
               <div class="form-group-full">
                 <label class="form-label">Hasil Temuan / Ringkasan Kunjungan</label>
-                <textarea id="input-deskripsi" rows="3" class="form-control-textarea" placeholder="Tuliskan temuan fisik lapangan, kualitas pekerjaan, aspirasi warga, atau catatan administrasi..."></textarea>
+                <textarea id="input-deskripsi" rows="3" class="form-control-textarea"
+                  placeholder="Tuliskan temuan fisik lapangan, kualitas pekerjaan, aspirasi warga, atau catatan administrasi..."></textarea>
               </div>
 
               <div class="form-group-full">
                 <label class="form-label">Rekomendasi Tindak Lanjut untuk Camat</label>
-                <textarea id="input-tindak-lanjut" rows="2" class="form-control-textarea" placeholder="Rekomendasi instruksi perbaikan teknis, pencairan termin, koordinasi dinas terkait..."></textarea>
+                <textarea id="input-tindak-lanjut" rows="2" class="form-control-textarea"
+                  placeholder="Rekomendasi instruksi perbaikan teknis, pencairan termin, koordinasi dinas terkait..."></textarea>
               </div>
 
               <!-- FOTO DOKUMENTASI KUNJUNGAN LAPANGAN (BANDUNG BEDAS) -->
               <div class="form-group-full">
                 <label class="form-label">
-                  <i class="fas fa-camera" style="color:var(--bedas-emerald-400);"></i> 
+                  <i class="fas fa-camera" style="color:var(--bedas-emerald-400);"></i>
                   Foto Dokumentasi Kunjungan / Bukti Fisik Lapangan <span class="req">*</span>
                 </label>
-                
+
                 <div class="photo-component-wrapper">
-                  
+
                   <!-- Main Photo Preview & Status Card (Selalu Tampil & Aktif!) -->
                   <div class="photo-preview-main-card" id="photo-preview-main-card">
                     <div class="photo-preview-img-box">
-                      <img id="img-preview-tag" src="https://images.unsplash.com/photo-1497215728101-856f4ea42174?w=600&q=80" alt="Preview Foto Dokumentasi" onerror="this.src='https://images.unsplash.com/photo-1541888946425-d0fbb1861593?w=500&q=80'">
+                      <img id="img-preview-tag"
+                        src="https://images.unsplash.com/photo-1497215728101-856f4ea42174?w=600&q=80"
+                        alt="Preview Foto Dokumentasi"
+                        onerror="this.src='https://images.unsplash.com/photo-1541888946425-d0fbb1861593?w=500&q=80'">
                     </div>
 
                     <div class="photo-preview-info-box">
-                      <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px;">
+                      <div
+                        style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px;">
                         <span class="photo-status-indicator">
                           <i class="fas fa-circle-check"></i> <span id="photo-status-text">Foto Siap Disimpan</span>
                         </span>
-                        <span id="photo-pilar-badge" class="category-tag" style="background:rgba(59,130,246,0.15); color:#60a5fa; border:1px solid rgba(59,130,246,0.4);">
+                        <span id="photo-pilar-badge" class="category-tag"
+                          style="background:rgba(59,130,246,0.15); color:#60a5fa; border:1px solid rgba(59,130,246,0.4);">
                           PEMERINTAHAN
                         </span>
                       </div>
@@ -836,23 +915,28 @@
                       <div class="photo-title-display" id="photo-filename-label">
                         Pelayanan Adminduk Kantor Desa
                       </div>
-                      
+
                       <div class="photo-source-sub" id="photo-source-label">
-                        <i class="fas fa-info-circle" style="color:var(--bedas-emerald-400);"></i> Rekomendasi otomatis sesuai pilar. Anda dapat mengganti dengan kamera/galeri di bawah.
+                        <i class="fas fa-info-circle" style="color:var(--bedas-emerald-400);"></i> Rekomendasi otomatis
+                        sesuai pilar. Anda dapat mengganti dengan kamera/galeri di bawah.
                       </div>
 
                       <!-- Quick Action Buttons for Photo -->
                       <div class="photo-actions-toolbar">
-                        <button type="button" class="btn-photo-action btn-camera" onclick="triggerCameraCapture()" title="Jepret kamera langsung dari HP atau Laptop">
+                        <button type="button" class="btn-photo-action btn-camera" onclick="triggerCameraCapture()"
+                          title="Jepret kamera langsung dari HP atau Laptop">
                           <i class="fas fa-camera"></i> Ambil Kamera
                         </button>
-                        <button type="button" class="btn-photo-action btn-upload" onclick="triggerFileUpload()" title="Pilih file gambar dari galeri HP atau folder komputer">
+                        <button type="button" class="btn-photo-action btn-upload" onclick="triggerFileUpload()"
+                          title="Pilih file gambar dari galeri HP atau folder komputer">
                           <i class="fas fa-folder-open"></i> Upload File
                         </button>
-                        <button type="button" class="btn-photo-action" onclick="promptPhotoUrl()" title="Masukkan link URL gambar dari internet">
+                        <button type="button" class="btn-photo-action" onclick="promptPhotoUrl()"
+                          title="Masukkan link URL gambar dari internet">
                           <i class="fas fa-link"></i> Input URL
                         </button>
-                        <button type="button" class="btn-photo-action" onclick="resetToPilarDefaultPhoto()" title="Kembalikan ke foto bawaan pilar">
+                        <button type="button" class="btn-photo-action" onclick="resetToPilarDefaultPhoto()"
+                          title="Kembalikan ke foto bawaan pilar">
                           <i class="fas fa-rotate-left"></i> Default
                         </button>
                       </div>
@@ -860,61 +944,83 @@
                   </div>
 
                   <!-- Hidden Input Elements for Real Upload & Camera -->
-                  <input type="file" id="input-foto-file" accept="image/*" style="display:none;" onchange="handleFotoFileSelect(event, 'file')">
-                  <input type="file" id="input-foto-camera" accept="image/*" capture="environment" style="display:none;" onchange="handleFotoFileSelect(event, 'camera')">
-                  <input type="hidden" id="input-foto-dataurl" value="https://images.unsplash.com/photo-1497215728101-856f4ea42174?w=600&q=80">
+                  <input type="file" id="input-foto-file" accept="image/*" style="display:none;"
+                    onchange="handleFotoFileSelect(event, 'file')">
+                  <input type="file" id="input-foto-camera" accept="image/*" capture="environment" style="display:none;"
+                    onchange="handleFotoFileSelect(event, 'camera')">
+                  <input type="hidden" id="input-foto-dataurl"
+                    value="https://images.unsplash.com/photo-1497215728101-856f4ea42174?w=600&q=80">
 
                   <!-- Galeri 6 Sampel Lapangan Cepat Bandung Bedas -->
                   <div class="preset-sample-gallery-wrapper">
                     <div class="preset-gallery-label">
-                      <i class="fas fa-images"></i> Pilihan Cepat: Klik Salah Satu Sampel Lapangan di Bawah untuk Memilih:
+                      <i class="fas fa-images"></i> Pilihan Cepat: Klik Salah Satu Sampel Lapangan di Bawah untuk
+                      Memilih:
                     </div>
-                    
+
                     <div class="preset-gallery-cards-grid" id="preset-gallery-cards-grid">
-                      
+
                       <!-- Sampel 1: Rabat Beton -->
-                      <div class="preset-card-item" data-url="https://images.unsplash.com/photo-1541888946425-d0fbb1861593?w=600&q=80" onclick="selectPresetPhoto('https://images.unsplash.com/photo-1541888946425-d0fbb1861593?w=600&q=80', 'Rabat Beton Jalan RW', this)">
-                        <img src="https://images.unsplash.com/photo-1541888946425-d0fbb1861593?w=200&q=80" class="preset-card-img" alt="Rabat Beton">
+                      <div class="preset-card-item"
+                        data-url="https://images.unsplash.com/photo-1541888946425-d0fbb1861593?w=600&q=80"
+                        onclick="selectPresetPhoto('https://images.unsplash.com/photo-1541888946425-d0fbb1861593?w=600&q=80', 'Rabat Beton Jalan RW', this)">
+                        <img src="https://images.unsplash.com/photo-1541888946425-d0fbb1861593?w=200&q=80"
+                          class="preset-card-img" alt="Rabat Beton">
                         <div class="preset-card-title">Rabat Beton</div>
                         <div class="preset-card-pilar-tag">Pembangunan</div>
                         <div class="preset-card-check"><i class="fas fa-check"></i></div>
                       </div>
 
                       <!-- Sampel 2: Rutilahu -->
-                      <div class="preset-card-item" data-url="https://images.unsplash.com/photo-1503387762-592deb58ef4e?w=600&q=80" onclick="selectPresetPhoto('https://images.unsplash.com/photo-1503387762-592deb58ef4e?w=600&q=80', 'Rutilahu Bedas Cikancung', this)">
-                        <img src="https://images.unsplash.com/photo-1503387762-592deb58ef4e?w=200&q=80" class="preset-card-img" alt="Rutilahu">
+                      <div class="preset-card-item"
+                        data-url="https://images.unsplash.com/photo-1503387762-592deb58ef4e?w=600&q=80"
+                        onclick="selectPresetPhoto('https://images.unsplash.com/photo-1503387762-592deb58ef4e?w=600&q=80', 'Rutilahu Bedas Cikancung', this)">
+                        <img src="https://images.unsplash.com/photo-1503387762-592deb58ef4e?w=200&q=80"
+                          class="preset-card-img" alt="Rutilahu">
                         <div class="preset-card-title">Rutilahu Bedas</div>
                         <div class="preset-card-pilar-tag">Pembangunan</div>
                         <div class="preset-card-check"><i class="fas fa-check"></i></div>
                       </div>
 
                       <!-- Sampel 3: Adminduk (Default Active) -->
-                      <div class="preset-card-item active-preset" data-url="https://images.unsplash.com/photo-1497215728101-856f4ea42174?w=600&q=80" onclick="selectPresetPhoto('https://images.unsplash.com/photo-1497215728101-856f4ea42174?w=600&q=80', 'Pelayanan Adminduk Desa', this)">
-                        <img src="https://images.unsplash.com/photo-1497215728101-856f4ea42174?w=200&q=80" class="preset-card-img" alt="Adminduk">
+                      <div class="preset-card-item active-preset"
+                        data-url="https://images.unsplash.com/photo-1497215728101-856f4ea42174?w=600&q=80"
+                        onclick="selectPresetPhoto('https://images.unsplash.com/photo-1497215728101-856f4ea42174?w=600&q=80', 'Pelayanan Adminduk Desa', this)">
+                        <img src="https://images.unsplash.com/photo-1497215728101-856f4ea42174?w=200&q=80"
+                          class="preset-card-img" alt="Adminduk">
                         <div class="preset-card-title">Adminduk Desa</div>
                         <div class="preset-card-pilar-tag">Pemerintahan</div>
                         <div class="preset-card-check"><i class="fas fa-check"></i></div>
                       </div>
 
                       <!-- Sampel 4: Sentra UMKM -->
-                      <div class="preset-card-item" data-url="https://images.unsplash.com/photo-1595246140625-573b715d11dc?w=600&q=80" onclick="selectPresetPhoto('https://images.unsplash.com/photo-1595246140625-573b715d11dc?w=600&q=80', 'Sentra KWT & UMKM Pangan', this)">
-                        <img src="https://images.unsplash.com/photo-1595246140625-573b715d11dc?w=200&q=80" class="preset-card-img" alt="UMKM Pangan">
+                      <div class="preset-card-item"
+                        data-url="https://images.unsplash.com/photo-1595246140625-573b715d11dc?w=600&q=80"
+                        onclick="selectPresetPhoto('https://images.unsplash.com/photo-1595246140625-573b715d11dc?w=600&q=80', 'Sentra KWT & UMKM Pangan', this)">
+                        <img src="https://images.unsplash.com/photo-1595246140625-573b715d11dc?w=200&q=80"
+                          class="preset-card-img" alt="UMKM Pangan">
                         <div class="preset-card-title">UMKM Pangan</div>
                         <div class="preset-card-pilar-tag">Pemberdayaan</div>
                         <div class="preset-card-check"><i class="fas fa-check"></i></div>
                       </div>
 
                       <!-- Sampel 5: Safari Keagamaan -->
-                      <div class="preset-card-item" data-url="https://images.unsplash.com/photo-1584551246679-0daf3d275d0f?w=600&q=80" onclick="selectPresetPhoto('https://images.unsplash.com/photo-1584551246679-0daf3d275d0f?w=600&q=80', 'Safari Jumat & Sosbud Bedas', this)">
-                        <img src="https://images.unsplash.com/photo-1584551246679-0daf3d275d0f?w=200&q=80" class="preset-card-img" alt="Safari Jumat">
+                      <div class="preset-card-item"
+                        data-url="https://images.unsplash.com/photo-1584551246679-0daf3d275d0f?w=600&q=80"
+                        onclick="selectPresetPhoto('https://images.unsplash.com/photo-1584551246679-0daf3d275d0f?w=600&q=80', 'Safari Jumat & Sosbud Bedas', this)">
+                        <img src="https://images.unsplash.com/photo-1584551246679-0daf3d275d0f?w=200&q=80"
+                          class="preset-card-img" alt="Safari Jumat">
                         <div class="preset-card-title">Safari Jumat</div>
                         <div class="preset-card-pilar-tag">Sosial Budaya</div>
                         <div class="preset-card-check"><i class="fas fa-check"></i></div>
                       </div>
 
                       <!-- Sampel 6: Lumbung Pangan / Pertanian -->
-                      <div class="preset-card-item" data-url="https://images.unsplash.com/photo-1500937386664-56d1dfef3854?w=600&q=80" onclick="selectPresetPhoto('https://images.unsplash.com/photo-1500937386664-56d1dfef3854?w=600&q=80', 'Lumbung Pangan & Pertanian', this)">
-                        <img src="https://images.unsplash.com/photo-1500937386664-56d1dfef3854?w=200&q=80" class="preset-card-img" alt="Pertanian">
+                      <div class="preset-card-item"
+                        data-url="https://images.unsplash.com/photo-1500937386664-56d1dfef3854?w=600&q=80"
+                        onclick="selectPresetPhoto('https://images.unsplash.com/photo-1500937386664-56d1dfef3854?w=600&q=80', 'Lumbung Pangan & Pertanian', this)">
+                        <img src="https://images.unsplash.com/photo-1500937386664-56d1dfef3854?w=200&q=80"
+                          class="preset-card-img" alt="Pertanian">
                         <div class="preset-card-title">Pertanian Pangan</div>
                         <div class="preset-card-pilar-tag">Pemberdayaan</div>
                         <div class="preset-card-check"><i class="fas fa-check"></i></div>
@@ -949,7 +1055,8 @@
         <div class="profil-kecamatan-wrapper">
 
           <!-- Banner Identitas Kecamatan Cikancung -->
-          <div class="bedas-hero-banner" style="background:linear-gradient(135deg, rgba(6, 78, 59, 0.7), rgba(12, 21, 36, 0.95));">
+          <div class="bedas-hero-banner"
+            style="background:linear-gradient(135deg, rgba(6, 78, 59, 0.7), rgba(12, 21, 36, 0.95));">
             <div class="hero-left-text">
               <div class="hero-pill-tag">
                 <i class="fas fa-building-columns"></i> PEMERINTAH KABUPATEN BANDUNG &bull; BANDUNG BEDAS
@@ -958,13 +1065,16 @@
                 Profil Pejabat &amp; Struktur Organisasi Kecamatan Cikancung
               </h2>
               <p class="hero-subheading">
-                Informasi resmi jajaran pimpinan, sekretariat, 5 Kepala Seksi (Pemerintahan, Pembangunan, Pemberdayaan Masyarakat, Sosial Budaya, dan Trantibum), serta 9 Kepala Desa se-Kecamatan Cikancung.
+                Informasi resmi jajaran pimpinan, sekretariat, 5 Kepala Seksi (Pemerintahan, Pembangunan, Pemberdayaan
+                Masyarakat, Sosial Budaya, dan Trantibum), serta 9 Kepala Desa se-Kecamatan Cikancung.
               </p>
             </div>
             <div class="profil-info-quick-box">
-              <div><i class="fas fa-location-dot" style="color:#34d399;"></i> Jl. Raya Ciluluk - Cikancung, Kab. Bandung</div>
+              <div><i class="fas fa-location-dot" style="color:#34d399;"></i> Jl. Raya Ciluluk - Cikancung, Kab. Bandung
+              </div>
               <div><i class="fas fa-clock" style="color:#fbbf24;"></i> Layanan: Senin – Jumat, 08.00 – 16.00 WIB</div>
-              <div><i class="fas fa-map" style="color:#60a5fa;"></i> Wilayah Kerja: 9 Desa &bull; 5 Seksi Pelayanan</div>
+              <div><i class="fas fa-map" style="color:#60a5fa;"></i> Wilayah Kerja: 9 Desa &bull; 5 Seksi Pelayanan
+              </div>
             </div>
           </div>
 
@@ -972,10 +1082,12 @@
           <div class="profil-section-card">
             <div class="profil-section-header">
               <div>
-                <h3><i class="fas fa-sitemap" style="color:var(--bedas-emerald-400);"></i> Bagan Struktur Organisasi Kecamatan Cikancung</h3>
+                <h3><i class="fas fa-sitemap" style="color:var(--bedas-emerald-400);"></i> Bagan Struktur Organisasi
+                  Kecamatan Cikancung</h3>
                 <p>Susunan tata kerja unsur pimpinan, sekretariat, dan 5 seksi pelaksana teknis kewilayahan.</p>
               </div>
-              <span class="badge-version" style="background:rgba(16,185,129,0.18); color:#34d399; padding:4px 10px; font-size:11px;">
+              <span class="badge-version"
+                style="background:rgba(16,185,129,0.18); color:#34d399; padding:4px 10px; font-size:11px;">
                 SOTK Kecamatan Cikancung
               </span>
             </div>
@@ -989,8 +1101,10 @@
           <div class="profil-section-card">
             <div class="profil-section-header">
               <div>
-                <h3><i class="fas fa-id-badge" style="color:var(--bedas-gold-400);"></i> Profil Pejabat Struktural Kecamatan Cikancung</h3>
-                <p>Kenali pejabat dan tugas pokok masing-masing bidang untuk memudahkan layanan dan koordinasi warga.</p>
+                <h3><i class="fas fa-id-badge" style="color:var(--bedas-gold-400);"></i> Profil Pejabat Struktural
+                  Kecamatan Cikancung</h3>
+                <p>Kenali pejabat dan tugas pokok masing-masing bidang untuk memudahkan layanan dan koordinasi warga.
+                </p>
               </div>
             </div>
 
@@ -1003,8 +1117,10 @@
           <div class="profil-section-card">
             <div class="profil-section-header">
               <div>
-                <h3><i class="fas fa-landmark-dome" style="color:#60a5fa;"></i> Jajaran 9 Pemerintah Desa se-Kecamatan Cikancung</h3>
-                <p>Informasi Kepala Desa, alamat kantor desa, serta profil wilayah yang terhubung langsung ke Peta GIS.</p>
+                <h3><i class="fas fa-landmark-dome" style="color:#60a5fa;"></i> Jajaran 9 Pemerintah Desa se-Kecamatan
+                  Cikancung</h3>
+                <p>Informasi Kepala Desa, alamat kantor desa, serta profil wilayah yang terhubung langsung ke Peta GIS.
+                </p>
               </div>
             </div>
 
@@ -1024,7 +1140,7 @@
         <div id="aspirasi-role-notice" class="aspirasi-role-notice" style="display:none;"></div>
 
         <div id="aspirasi-portal-grid" class="aspirasi-portal-grid">
-          
+
           <!-- Formulir Pengaduan Warga (KHUSUS WARGA / PUBLIK SAJA) -->
           <div id="aspirasi-form-card" class="aspirasi-form-card">
             <div>
@@ -1033,14 +1149,16 @@
                 Kirim Pengaduan / Aspirasi Warga
               </h3>
               <p style="font-size:0.85rem; color:var(--text-muted); margin-top:4px;">
-                Khusus warga Kecamatan Cikancung. Tulis pengaduan atau usulan dengan singkat dan jelas agar segera ditindaklanjuti oleh Kasi Kecamatan.
+                Khusus warga Kecamatan Cikancung. Tulis pengaduan atau usulan dengan singkat dan jelas agar segera
+                ditindaklanjuti oleh Kasi Kecamatan.
               </p>
             </div>
 
             <form id="form-aspirasi" style="display:flex; flex-direction:column; gap:1rem;">
               <div>
                 <label class="form-label">Nama Lengkap Warga <span class="req">*</span></label>
-                <input type="text" id="aspirasi-nama" class="form-control-input" placeholder="Masukkan nama Anda..." required>
+                <input type="text" id="aspirasi-nama" class="form-control-input" placeholder="Masukkan nama Anda..."
+                  required>
               </div>
 
               <div>
@@ -1071,7 +1189,9 @@
 
               <div>
                 <label class="form-label">Isi Pengaduan / Lokasi RT-RW <span class="req">*</span></label>
-                <textarea id="aspirasi-pesan" rows="4" class="form-control-textarea" placeholder="Contoh: Saluran drainase di Kp. Pasir Pogor RW 04 meluap saat hujan deras, mohon peninjauan..." required></textarea>
+                <textarea id="aspirasi-pesan" rows="4" class="form-control-textarea"
+                  placeholder="Contoh: Saluran drainase di Kp. Pasir Pogor RW 04 meluap saat hujan deras, mohon peninjauan..."
+                  required></textarea>
               </div>
 
               <button type="submit" class="btn-primary-bedas" style="width:100%; justify-content:center;">
@@ -1082,7 +1202,8 @@
 
           <!-- Feed Pengaduan Warga yang Masuk & Status Tindak Lanjut -->
           <div class="aspirasi-feed-card">
-            <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:0.75rem;">
+            <div
+              style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:0.75rem;">
               <div>
                 <h3 style="font-family:var(--font-heading); font-size:1.2rem; font-weight:800; color:#ffffff;">
                   <i class="fas fa-comments" style="color:var(--bedas-gold-400);"></i>
@@ -1093,7 +1214,8 @@
                 </p>
               </div>
               <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
-                <select id="aspirasi-filter-pilar" class="filter-select" style="font-size:0.78rem; padding:0.4rem 0.65rem;" onchange="renderAspirasiFeed()">
+                <select id="aspirasi-filter-pilar" class="filter-select"
+                  style="font-size:0.78rem; padding:0.4rem 0.65rem;" onchange="renderAspirasiFeed()">
                   <option value="semua">Semua Bidang</option>
                   <option value="Pemerintahan">Pemerintahan</option>
                   <option value="Pembangunan">Pembangunan</option>
@@ -1101,7 +1223,8 @@
                   <option value="Sosial Budaya">Sosial Budaya</option>
                   <option value="Trantibum">Trantibum</option>
                 </select>
-                <select id="aspirasi-filter-status" class="filter-select" style="font-size:0.78rem; padding:0.4rem 0.65rem;" onchange="renderAspirasiFeed()">
+                <select id="aspirasi-filter-status" class="filter-select"
+                  style="font-size:0.78rem; padding:0.4rem 0.65rem;" onchange="renderAspirasiFeed()">
                   <option value="semua">Semua Status</option>
                   <option value="belum">Menunggu / Baru</option>
                   <option value="Ditindaklanjuti">Ditindaklanjuti</option>
@@ -1123,9 +1246,10 @@
            ==================================================================== -->
       <section id="tab-database" class="tab-content-panel">
         <div style="display:flex; flex-direction:column; gap:1.25rem;">
-          
+
           <!-- Database & Admin Header Banner -->
-          <div class="bedas-hero-banner" style="background:linear-gradient(135deg, rgba(17, 29, 51, 0.95), rgba(6, 95, 70, 0.5));">
+          <div class="bedas-hero-banner"
+            style="background:linear-gradient(135deg, rgba(17, 29, 51, 0.95), rgba(6, 95, 70, 0.5));">
             <div class="hero-left-text">
               <div class="hero-pill-tag" style="color:#fbbf24; border-color:#fbbf24;">
                 <i class="fas fa-shield-halved"></i> PANEL ADMINISTRATOR & MASTER DATA SIKUNCUNG
@@ -1134,7 +1258,8 @@
                 Pusat Kendali Admin: Pengguna, Master Desa, & Database
               </h2>
               <p class="hero-subheading">
-                Kelola hak akses akun pengguna sistem, master profil & koordinat 9 Desa Kecamatan Cikancung, konfigurasi API Key, serta audit jejak aktivitas sistem Bandung Bedas.
+                Kelola hak akses akun pengguna sistem, master profil & koordinat 9 Desa Kecamatan Cikancung, konfigurasi
+                API Key, serta audit jejak aktivitas sistem Bandung Bedas.
               </p>
             </div>
             <div class="hero-right-action">
@@ -1145,7 +1270,8 @@
                 <button class="btn-table-action" onclick="document.getElementById('input-import-db-file').click()">
                   <i class="fas fa-upload"></i> Restore DB
                 </button>
-                <input type="file" id="input-import-db-file" accept=".json" style="display:none;" onchange="handleImportDatabase(event)">
+                <input type="file" id="input-import-db-file" accept=".json" style="display:none;"
+                  onchange="handleImportDatabase(event)">
               </div>
             </div>
           </div>
@@ -1160,7 +1286,8 @@
             <button class="admin-subtab-btn" data-subtab="desa" onclick="switchAdminSubtab('desa')">
               <i class="fas fa-landmark-dome" style="color:var(--bedas-emerald-400);"></i>
               <span>Master Data Desa</span>
-              <span class="tab-badge" id="subtab-desa-count-badge" style="margin-left:4px; background:rgba(16,185,129,0.3); color:#34d399;">9</span>
+              <span class="tab-badge" id="subtab-desa-count-badge"
+                style="margin-left:4px; background:rgba(16,185,129,0.3); color:#34d399;">9</span>
             </button>
             <button class="admin-subtab-btn" data-subtab="api" onclick="switchAdminSubtab('api')">
               <i class="fas fa-key" style="color:var(--bedas-gold-400);"></i>
@@ -1181,11 +1308,12 @@
                ================================================================ -->
           <div id="admin-panel-users" class="admin-subtab-panel active">
             <div style="display:grid; grid-template-columns: 2fr 1fr; gap:1.25rem;">
-              
+
               <!-- Tabel Daftar Akun Pengguna -->
               <div class="data-table-wrapper">
                 <div class="table-toolbar-box">
-                  <div style="font-family:var(--font-heading); font-size:1rem; font-weight:700; color:#ffffff; display:flex; align-items:center; gap:0.5rem;">
+                  <div
+                    style="font-family:var(--font-heading); font-size:1rem; font-weight:700; color:#ffffff; display:flex; align-items:center; gap:0.5rem;">
                     <i class="fas fa-users-gear" style="color:var(--bedas-emerald-400);"></i>
                     <span>Daftar Pengguna Sistem (Akun Login)</span>
                   </div>
@@ -1213,7 +1341,8 @@
 
               <!-- Form Tambah Pengguna Baru -->
               <div class="aspirasi-form-card">
-                <div style="font-family:var(--font-heading); font-size:1.05rem; font-weight:800; color:#ffffff; display:flex; align-items:center; gap:0.5rem;">
+                <div
+                  style="font-family:var(--font-heading); font-size:1.05rem; font-weight:800; color:#ffffff; display:flex; align-items:center; gap:0.5rem;">
                   <i class="fas fa-user-plus" style="color:var(--bedas-emerald-400);"></i>
                   <span>Tambah Pengguna Baru</span>
                 </div>
@@ -1221,20 +1350,24 @@
                   Daftarkan akun staf kecamatan atau surveyor lapangan baru.
                 </p>
 
-                <form id="form-tambah-user" style="display:flex; flex-direction:column; gap:0.85rem;" onsubmit="handleTambahUser(event)">
+                <form id="form-tambah-user" style="display:flex; flex-direction:column; gap:0.85rem;"
+                  onsubmit="handleTambahUser(event)">
                   <div>
                     <label class="form-label">Nama Lengkap <span class="req">*</span></label>
-                    <input type="text" id="new-user-nama" class="form-control-input" placeholder="Contoh: Dedi Mulyadi, S.AP" required>
+                    <input type="text" id="new-user-nama" class="form-control-input"
+                      placeholder="Contoh: Dedi Mulyadi, S.AP" required>
                   </div>
 
                   <div>
                     <label class="form-label">Username Login <span class="req">*</span></label>
-                    <input type="text" id="new-user-username" class="form-control-input" placeholder="Username tanpa spasi" required>
+                    <input type="text" id="new-user-username" class="form-control-input"
+                      placeholder="Username tanpa spasi" required>
                   </div>
 
                   <div>
                     <label class="form-label">Password Login <span class="req">*</span></label>
-                    <input type="password" id="new-user-password" class="form-control-input" placeholder="Minimal 6 karakter" required>
+                    <input type="password" id="new-user-password" class="form-control-input"
+                      placeholder="Minimal 6 karakter" required>
                   </div>
 
                   <div>
@@ -1252,7 +1385,8 @@
 
                   <div>
                     <label class="form-label">Jabatan / Instansi</label>
-                    <input type="text" id="new-user-jabatan" class="form-control-input" placeholder="Contoh: Petugas Monev Pembangunan">
+                    <input type="text" id="new-user-jabatan" class="form-control-input"
+                      placeholder="Contoh: Petugas Monev Pembangunan">
                   </div>
 
                   <button type="submit" class="btn-primary-bedas" style="margin-top:0.4rem;">
@@ -1268,7 +1402,7 @@
                PANEL 2: MASTER DATA 9 DESA CIKANCUNG (DATA DESA)
                ================================================================ -->
           <div id="admin-panel-desa" class="admin-subtab-panel">
-            
+
             <!-- KPI Ringkasan Demografi Desa -->
             <div class="desa-stats-grid">
               <div class="desa-stat-card">
@@ -1279,21 +1413,27 @@
                 </div>
               </div>
               <div class="desa-stat-card">
-                <div class="desa-stat-icon" style="color:#60a5fa; background:rgba(59,130,246,0.15); border-color:rgba(59,130,246,0.3);"><i class="fas fa-users"></i></div>
+                <div class="desa-stat-icon"
+                  style="color:#60a5fa; background:rgba(59,130,246,0.15); border-color:rgba(59,130,246,0.3);"><i
+                    class="fas fa-users"></i></div>
                 <div class="desa-stat-info">
                   <div class="num" id="stat-total-penduduk">98.140</div>
                   <div class="lbl">Total Penduduk (Jiwa)</div>
                 </div>
               </div>
               <div class="desa-stat-card">
-                <div class="desa-stat-icon" style="color:#fbbf24; background:rgba(251,191,36,0.15); border-color:rgba(251,191,36,0.3);"><i class="fas fa-map-location-dot"></i></div>
+                <div class="desa-stat-icon"
+                  style="color:#fbbf24; background:rgba(251,191,36,0.15); border-color:rgba(251,191,36,0.3);"><i
+                    class="fas fa-map-location-dot"></i></div>
                 <div class="desa-stat-info">
                   <div class="num" id="stat-total-luas">34.77 km²</div>
                   <div class="lbl">Luas Wilayah Cikancung</div>
                 </div>
               </div>
               <div class="desa-stat-card">
-                <div class="desa-stat-icon" style="color:#ec4899; background:rgba(236,72,153,0.15); border-color:rgba(236,72,153,0.3);"><i class="fas fa-sitemap"></i></div>
+                <div class="desa-stat-icon"
+                  style="color:#ec4899; background:rgba(236,72,153,0.15); border-color:rgba(236,72,153,0.3);"><i
+                    class="fas fa-sitemap"></i></div>
                 <div class="desa-stat-info">
                   <div class="num" id="stat-total-rwrt">110 / 420</div>
                   <div class="lbl">Total RW / RT</div>
@@ -1303,11 +1443,12 @@
 
             <!-- Split: Tabel Master Desa & Form Tambah Desa Baru -->
             <div style="display:grid; grid-template-columns: 2fr 1.15fr; gap:1.25rem;">
-              
+
               <!-- Tabel Master Desa Cikancung -->
               <div class="data-table-wrapper">
                 <div class="table-toolbar-box">
-                  <div style="font-family:var(--font-heading); font-size:1rem; font-weight:700; color:#ffffff; display:flex; align-items:center; gap:0.5rem;">
+                  <div
+                    style="font-family:var(--font-heading); font-size:1rem; font-weight:700; color:#ffffff; display:flex; align-items:center; gap:0.5rem;">
                     <i class="fas fa-landmark-dome" style="color:var(--bedas-emerald-400);"></i>
                     <span>Master Data Profil Desa di Kecamatan Cikancung</span>
                   </div>
@@ -1335,7 +1476,8 @@
 
               <!-- Form Tambah Data Desa Baru -->
               <div class="aspirasi-form-card">
-                <div style="font-family:var(--font-heading); font-size:1.05rem; font-weight:800; color:#ffffff; display:flex; align-items:center; gap:0.5rem;">
+                <div
+                  style="font-family:var(--font-heading); font-size:1.05rem; font-weight:800; color:#ffffff; display:flex; align-items:center; gap:0.5rem;">
                   <i class="fas fa-plus-circle" style="color:var(--bedas-gold-400);"></i>
                   <span>Tambah Data Desa Baru</span>
                 </div>
@@ -1343,29 +1485,37 @@
                   Masukkan data master desa baru untuk otomatis dipetakan di Web GIS & form kunjungan.
                 </p>
 
-                <form id="form-tambah-desa" style="display:flex; flex-direction:column; gap:0.8rem;" onsubmit="handleTambahDesa(event)">
+                <form id="form-tambah-desa" style="display:flex; flex-direction:column; gap:0.8rem;"
+                  onsubmit="handleTambahDesa(event)">
                   <div>
                     <label class="form-label">Nama Desa <span class="req">*</span></label>
-                    <input type="text" id="new-desa-nama" class="form-control-input" placeholder="Contoh: Cikancung Timur" required>
+                    <input type="text" id="new-desa-nama" class="form-control-input"
+                      placeholder="Contoh: Cikancung Timur" required>
                   </div>
 
                   <div>
                     <label class="form-label">Nama Kepala Desa (Kades) <span class="req">*</span></label>
-                    <input type="text" id="new-desa-kades" class="form-control-input" placeholder="Contoh: H. Ahmad Fauzi" required>
+                    <input type="text" id="new-desa-kades" class="form-control-input"
+                      placeholder="Contoh: H. Ahmad Fauzi" required>
                   </div>
 
                   <div>
                     <label class="form-label">Alamat Kantor Desa <span class="req">*</span></label>
-                    <input type="text" id="new-desa-kantor" class="form-control-input" placeholder="Contoh: Jl. Raya Desa No. 12" required>
+                    <input type="text" id="new-desa-kantor" class="form-control-input"
+                      placeholder="Contoh: Jl. Raya Desa No. 12" required>
                   </div>
 
                   <!-- Koordinat Titik Pusat Desa -->
                   <div>
-                    <label class="form-label">Koordinat Spasial GIS (Latitude, Longitude) <span class="req">*</span></label>
+                    <label class="form-label">Koordinat Spasial GIS (Latitude, Longitude) <span
+                        class="req">*</span></label>
                     <div style="display:flex; gap:0.5rem;">
-                      <input type="number" step="any" id="new-desa-lat" class="form-control-input" placeholder="Latitude (-6.992200)" value="-6.992200" required>
-                      <input type="number" step="any" id="new-desa-lng" class="form-control-input" placeholder="Longitude (107.827500)" value="107.827500" required>
-                      <button type="button" class="btn-coord-pick" onclick="locateDesaPicker()" title="Gunakan Titik GPS Terkini">
+                      <input type="number" step="any" id="new-desa-lat" class="form-control-input"
+                        placeholder="Latitude (-6.992200)" value="-6.992200" required>
+                      <input type="number" step="any" id="new-desa-lng" class="form-control-input"
+                        placeholder="Longitude (107.827500)" value="107.827500" required>
+                      <button type="button" class="btn-coord-pick" onclick="locateDesaPicker()"
+                        title="Gunakan Titik GPS Terkini">
                         <i class="fas fa-crosshairs"></i>
                       </button>
                     </div>
@@ -1374,11 +1524,13 @@
                   <div style="display:grid; grid-template-columns: 1fr 1fr; gap:0.6rem;">
                     <div>
                       <label class="form-label">Luas Wilayah (km²)</label>
-                      <input type="text" id="new-desa-luas" class="form-control-input" placeholder="Contoh: 3.50 km²" value="3.50 km²">
+                      <input type="text" id="new-desa-luas" class="form-control-input" placeholder="Contoh: 3.50 km²"
+                        value="3.50 km²">
                     </div>
                     <div>
                       <label class="form-label">Jumlah Penduduk</label>
-                      <input type="text" id="new-desa-penduduk" class="form-control-input" placeholder="Contoh: 10.500 Jiwa" value="10.500 Jiwa">
+                      <input type="text" id="new-desa-penduduk" class="form-control-input"
+                        placeholder="Contoh: 10.500 Jiwa" value="10.500 Jiwa">
                     </div>
                   </div>
 
@@ -1397,14 +1549,22 @@
                   <div>
                     <label class="form-label">Warna Aksen Poligon Peta GIS</label>
                     <div class="color-picker-grid" id="new-desa-color-picker">
-                      <div class="color-radio-pill selected" style="background:#10b981;" data-color="#10b981" onclick="selectDesaColor(this)"></div>
-                      <div class="color-radio-pill" style="background:#059669;" data-color="#059669" onclick="selectDesaColor(this)"></div>
-                      <div class="color-radio-pill" style="background:#14b8a6;" data-color="#14b8a6" onclick="selectDesaColor(this)"></div>
-                      <div class="color-radio-pill" style="background:#06b6d4;" data-color="#06b6d4" onclick="selectDesaColor(this)"></div>
-                      <div class="color-radio-pill" style="background:#3b82f6;" data-color="#3b82f6" onclick="selectDesaColor(this)"></div>
-                      <div class="color-radio-pill" style="background:#f59e0b;" data-color="#f59e0b" onclick="selectDesaColor(this)"></div>
-                      <div class="color-radio-pill" style="background:#ec4899;" data-color="#ec4899" onclick="selectDesaColor(this)"></div>
-                      <div class="color-radio-pill" style="background:#8b5cf6;" data-color="#8b5cf6" onclick="selectDesaColor(this)"></div>
+                      <div class="color-radio-pill selected" style="background:#10b981;" data-color="#10b981"
+                        onclick="selectDesaColor(this)"></div>
+                      <div class="color-radio-pill" style="background:#059669;" data-color="#059669"
+                        onclick="selectDesaColor(this)"></div>
+                      <div class="color-radio-pill" style="background:#14b8a6;" data-color="#14b8a6"
+                        onclick="selectDesaColor(this)"></div>
+                      <div class="color-radio-pill" style="background:#06b6d4;" data-color="#06b6d4"
+                        onclick="selectDesaColor(this)"></div>
+                      <div class="color-radio-pill" style="background:#3b82f6;" data-color="#3b82f6"
+                        onclick="selectDesaColor(this)"></div>
+                      <div class="color-radio-pill" style="background:#f59e0b;" data-color="#f59e0b"
+                        onclick="selectDesaColor(this)"></div>
+                      <div class="color-radio-pill" style="background:#ec4899;" data-color="#ec4899"
+                        onclick="selectDesaColor(this)"></div>
+                      <div class="color-radio-pill" style="background:#8b5cf6;" data-color="#8b5cf6"
+                        onclick="selectDesaColor(this)"></div>
                     </div>
                     <input type="hidden" id="new-desa-warna" value="#10b981">
                   </div>
@@ -1425,111 +1585,150 @@
             <div class="data-table-wrapper" style="padding:1.5rem; display:flex; flex-direction:column; gap:1.25rem;">
               <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
                 <div>
-                  <h3 style="font-family:var(--font-heading); font-size:1.15rem; font-weight:800; color:#ffffff; display:flex; align-items:center; gap:0.5rem;">
+                  <h3
+                    style="font-family:var(--font-heading); font-size:1.15rem; font-weight:800; color:#ffffff; display:flex; align-items:center; gap:0.5rem;">
                     <i class="fas fa-key" style="color:var(--bedas-gold-400);"></i>
                     <span>Konfigurasi API Key & Integrasi Layanan Eksternal</span>
                   </h3>
                   <p style="font-size:0.8rem; color:var(--text-muted); margin-top:2px;">
-                    Peta Web GIS SIKUNCUNG secara default sudah <strong>100% AKTIF & GRATIS</strong> (Satelit Google HD, CartoDB Dark, dan Satelit ESRI tanpa kuota/biaya). Anda dapat menambahkan API Key opsional di bawah ini jika diperlukan.
+                    Peta Web GIS SIKUNCUNG secara default sudah <strong>100% AKTIF & GRATIS</strong> (Satelit Google HD,
+                    CartoDB Dark, dan Satelit ESRI tanpa kuota/biaya). Anda dapat menambahkan API Key opsional di bawah
+                    ini jika diperlukan.
                   </p>
                 </div>
-                <span class="badge-version" style="background:rgba(16,185,129,0.2); color:#34d399; font-size:11px; padding:4px 10px;">
+                <span class="badge-version"
+                  style="background:rgba(16,185,129,0.2); color:#34d399; font-size:11px; padding:4px 10px;">
                   <i class="fas fa-circle-check"></i> Leaflet OpenGIS: AKTIF (Bebas Biaya)
                 </span>
               </div>
 
               <!-- KONFIGURASI DATABASE GOOGLE SPREADSHEET (GITHUB PAGES <-> GOOGLE SHEETS) -->
-              <div style="background:linear-gradient(135deg, rgba(6, 78, 59, 0.35), rgba(15, 23, 42, 0.85)); border:1px solid rgba(16, 185, 129, 0.45); border-radius:14px; padding:1.25rem; display:flex; flex-direction:column; gap:0.85rem;">
-                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
-                  <div style="font-family:var(--font-heading); font-weight:800; color:#ffffff; font-size:1rem; display:flex; align-items:center; gap:0.5rem;">
+              <div
+                style="background:linear-gradient(135deg, rgba(6, 78, 59, 0.35), rgba(15, 23, 42, 0.85)); border:1px solid rgba(16, 185, 129, 0.45); border-radius:14px; padding:1.25rem; display:flex; flex-direction:column; gap:0.85rem;">
+                <div
+                  style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+                  <div
+                    style="font-family:var(--font-heading); font-weight:800; color:#ffffff; font-size:1rem; display:flex; align-items:center; gap:0.5rem;">
                     <i class="fas fa-table" style="color:#34d399;"></i>
                     <span>Database Cloud Google Spreadsheet (Backend GitHub Pages)</span>
                   </div>
-                  <span id="badge-api-sheets" style="font-size:11px; font-weight:700; padding:3px 10px; border-radius:12px; background:rgba(245,158,11,0.18); color:#fbbf24;">Belum Terhubung (Lokal)</span>
+                  <span id="badge-api-sheets"
+                    style="font-size:11px; font-weight:700; padding:3px 10px; border-radius:12px; background:rgba(245,158,11,0.18); color:#fbbf24;">Belum
+                    Terhubung (Lokal)</span>
                 </div>
                 <p style="font-size:0.78rem; color:#cbd5e1; line-height:1.5;">
-                  Hubungkan SIKUNCUNG di <strong>GitHub Pages</strong> langsung ke <strong>Google Spreadsheet &amp; Google Drive</strong> Anda. Tempel URL Web App Google Apps Script (berakhiran <code>/exec</code>) di bawah ini, atau simpan permanen di file <code>js/config.js</code> agar semua perangkat otomatis terhubung.
+                  Hubungkan SIKUNCUNG di <strong>GitHub Pages</strong> langsung ke <strong>Google Spreadsheet &amp;
+                    Google Drive</strong> Anda. Tempel URL Web App Google Apps Script (berakhiran <code>/exec</code>) di
+                  bawah ini, atau simpan permanen di file <code>js/config.js</code> agar semua perangkat otomatis
+                  terhubung.
                 </p>
                 <div style="display:flex; gap:0.6rem; flex-wrap:wrap; align-items:center;">
-                  <input type="url" id="input-api-sheets-url" class="form-control-input" placeholder="https://script.google.com/macros/s/AKfycb.../exec" style="flex:1; min-width:260px; font-size:12px; font-family:'JetBrains Mono',monospace;">
+                  <input type="url" id="input-api-sheets-url" class="form-control-input"
+                    placeholder="https://script.google.com/macros/s/AKfycb.../exec"
+                    style="flex:1; min-width:260px; font-size:12px; font-family:'JetBrains Mono',monospace;">
                   <button type="button" class="btn-primary-bedas" onclick="saveGoogleSheetsUrl()">
                     <i class="fas fa-link"></i> Simpan &amp; Hubungkan
                   </button>
                 </div>
                 <div style="display:flex; gap:0.6rem; flex-wrap:wrap; align-items:center;">
-                  <button type="button" class="btn-table-action" onclick="testAndSyncGoogleSheets()" style="color:#34d399; border-color:rgba(16,185,129,0.4);">
+                  <button type="button" class="btn-table-action" onclick="testAndSyncGoogleSheets()"
+                    style="color:#34d399; border-color:rgba(16,185,129,0.4);">
                     <i class="fas fa-arrows-rotate"></i> Tes Koneksi &amp; Tarik Data (Pull)
                   </button>
-                  <button type="button" class="btn-table-action" onclick="uploadLocalDataToGoogleSheets()" style="color:#fbbf24; border-color:rgba(245,158,11,0.4);">
+                  <button type="button" class="btn-table-action" onclick="uploadLocalDataToGoogleSheets()"
+                    style="color:#fbbf24; border-color:rgba(245,158,11,0.4);">
                     <i class="fas fa-cloud-arrow-up"></i> Upload Data Awal ke Google Sheets
                   </button>
-                  <span id="sheets-connection-links" style="font-size:0.75rem; color:#94a3b8; display:inline-flex; gap:0.75rem; align-items:center;"></span>
+                  <span id="sheets-connection-links"
+                    style="font-size:0.75rem; color:#94a3b8; display:inline-flex; gap:0.75rem; align-items:center;"></span>
                 </div>
               </div>
 
               <!-- Grid 4 Layanan API -->
               <div style="display:grid; grid-template-columns: repeat(2, 1fr); gap:1rem;">
-                
+
                 <!-- 1. Mapbox Vector API -->
-                <div style="background:var(--bg-surface-elevated); border:1px solid var(--border-subtle); border-radius:12px; padding:1.15rem; display:flex; flex-direction:column; gap:0.6rem;">
+                <div
+                  style="background:var(--bg-surface-elevated); border:1px solid var(--border-subtle); border-radius:12px; padding:1.15rem; display:flex; flex-direction:column; gap:0.6rem;">
                   <div style="display:flex; justify-content:space-between; align-items:center;">
-                    <div style="font-weight:700; color:#ffffff; font-size:0.9rem; display:flex; align-items:center; gap:0.4rem;">
+                    <div
+                      style="font-weight:700; color:#ffffff; font-size:0.9rem; display:flex; align-items:center; gap:0.4rem;">
                       <i class="fas fa-map" style="color:#60a5fa;"></i> Mapbox Access Token (Opsional)
                     </div>
-                    <span id="badge-api-mapbox" style="font-size:10px; font-weight:700; padding:2px 8px; border-radius:10px; background:rgba(255,255,255,0.06); color:#94a3b8;">Tidak Diperlukan</span>
+                    <span id="badge-api-mapbox"
+                      style="font-size:10px; font-weight:700; padding:2px 8px; border-radius:10px; background:rgba(255,255,255,0.06); color:#94a3b8;">Tidak
+                      Diperlukan</span>
                   </div>
                   <p style="font-size:0.75rem; color:var(--text-muted);">
-                    Digunakan jika ingin menghubungkan tile custom Mapbox Studio (Satelit Google HD bawaan sudah aktif bebas biaya).
+                    Digunakan jika ingin menghubungkan tile custom Mapbox Studio (Satelit Google HD bawaan sudah aktif
+                    bebas biaya).
                   </p>
-                  <input type="password" id="input-api-mapbox" class="form-control-input" placeholder="pk.eyJ1..." style="font-size:12px; font-family:'JetBrains Mono',monospace;">
+                  <input type="password" id="input-api-mapbox" class="form-control-input" placeholder="pk.eyJ1..."
+                    style="font-size:12px; font-family:'JetBrains Mono',monospace;">
                 </div>
 
                 <!-- 2. Google Maps Platform -->
-                <div style="background:var(--bg-surface-elevated); border:1px solid var(--border-subtle); border-radius:12px; padding:1.15rem; display:flex; flex-direction:column; gap:0.6rem;">
+                <div
+                  style="background:var(--bg-surface-elevated); border:1px solid var(--border-subtle); border-radius:12px; padding:1.15rem; display:flex; flex-direction:column; gap:0.6rem;">
                   <div style="display:flex; justify-content:space-between; align-items:center;">
-                    <div style="font-weight:700; color:#ffffff; font-size:0.9rem; display:flex; align-items:center; gap:0.4rem;">
+                    <div
+                      style="font-weight:700; color:#ffffff; font-size:0.9rem; display:flex; align-items:center; gap:0.4rem;">
                       <i class="fab fa-google" style="color:#f87171;"></i> Google Maps API Key (Opsional)
                     </div>
-                    <span id="badge-api-google" style="font-size:10px; font-weight:700; padding:2px 8px; border-radius:10px; background:rgba(255,255,255,0.06); color:#94a3b8;">Opsional</span>
+                    <span id="badge-api-google"
+                      style="font-size:10px; font-weight:700; padding:2px 8px; border-radius:10px; background:rgba(255,255,255,0.06); color:#94a3b8;">Opsional</span>
                   </div>
                   <p style="font-size:0.75rem; color:var(--text-muted);">
                     Untuk integrasi Google Street View & Google Places berbayar.
                   </p>
-                  <input type="password" id="input-api-google" class="form-control-input" placeholder="AIzaSy..." style="font-size:12px; font-family:'JetBrains Mono',monospace;">
+                  <input type="password" id="input-api-google" class="form-control-input" placeholder="AIzaSy..."
+                    style="font-size:12px; font-family:'JetBrains Mono',monospace;">
                 </div>
 
                 <!-- 3. BMKG / OpenWeather -->
-                <div style="background:var(--bg-surface-elevated); border:1px solid var(--border-subtle); border-radius:12px; padding:1.15rem; display:flex; flex-direction:column; gap:0.6rem;">
+                <div
+                  style="background:var(--bg-surface-elevated); border:1px solid var(--border-subtle); border-radius:12px; padding:1.15rem; display:flex; flex-direction:column; gap:0.6rem;">
                   <div style="display:flex; justify-content:space-between; align-items:center;">
-                    <div style="font-weight:700; color:#ffffff; font-size:0.9rem; display:flex; align-items:center; gap:0.4rem;">
+                    <div
+                      style="font-weight:700; color:#ffffff; font-size:0.9rem; display:flex; align-items:center; gap:0.4rem;">
                       <i class="fas fa-cloud-sun-rain" style="color:#fbbf24;"></i> OpenWeather / Cuaca BMKG (Opsional)
                     </div>
-                    <span id="badge-api-weather" style="font-size:10px; font-weight:700; padding:2px 8px; border-radius:10px; background:rgba(16,185,129,0.15); color:#34d399;">Simulasi Aktif</span>
+                    <span id="badge-api-weather"
+                      style="font-size:10px; font-weight:700; padding:2px 8px; border-radius:10px; background:rgba(16,185,129,0.15); color:#34d399;">Simulasi
+                      Aktif</span>
                   </div>
                   <p style="font-size:0.75rem; color:var(--text-muted);">
                     Prakiraan curah hujan & radar peringatan dini bencana cuaca di 9 desa se-Kecamatan Cikancung.
                   </p>
-                  <input type="password" id="input-api-weather" class="form-control-input" placeholder="Token OpenWeather..." style="font-size:12px; font-family:'JetBrains Mono',monospace;">
+                  <input type="password" id="input-api-weather" class="form-control-input"
+                    placeholder="Token OpenWeather..." style="font-size:12px; font-family:'JetBrains Mono',monospace;">
                 </div>
 
                 <!-- 4. WhatsApp Gateway Notification -->
-                <div style="background:var(--bg-surface-elevated); border:1px solid var(--border-subtle); border-radius:12px; padding:1.15rem; display:flex; flex-direction:column; gap:0.6rem;">
+                <div
+                  style="background:var(--bg-surface-elevated); border:1px solid var(--border-subtle); border-radius:12px; padding:1.15rem; display:flex; flex-direction:column; gap:0.6rem;">
                   <div style="display:flex; justify-content:space-between; align-items:center;">
-                    <div style="font-weight:700; color:#ffffff; font-size:0.9rem; display:flex; align-items:center; gap:0.4rem;">
+                    <div
+                      style="font-weight:700; color:#ffffff; font-size:0.9rem; display:flex; align-items:center; gap:0.4rem;">
                       <i class="fab fa-whatsapp" style="color:#25d366;"></i> WhatsApp Gateway (Fonnte / Wablas)
                     </div>
-                    <span id="badge-api-wa" style="font-size:10px; font-weight:700; padding:2px 8px; border-radius:10px; background:rgba(255,255,255,0.06); color:#94a3b8;">Opsional</span>
+                    <span id="badge-api-wa"
+                      style="font-size:10px; font-weight:700; padding:2px 8px; border-radius:10px; background:rgba(255,255,255,0.06); color:#94a3b8;">Opsional</span>
                   </div>
                   <p style="font-size:0.75rem; color:var(--text-muted);">
-                    Kirim notifikasi otomatis ke nomor WhatsApp Camat & Kades saat ada kunjungan monev baru atau disposisi.
+                    Kirim notifikasi otomatis ke nomor WhatsApp Camat & Kades saat ada kunjungan monev baru atau
+                    disposisi.
                   </p>
-                  <input type="password" id="input-api-wa" class="form-control-input" placeholder="API Token Fonnte/Wablas..." style="font-size:12px; font-family:'JetBrains Mono',monospace;">
+                  <input type="password" id="input-api-wa" class="form-control-input"
+                    placeholder="API Token Fonnte/Wablas..."
+                    style="font-size:12px; font-family:'JetBrains Mono',monospace;">
                 </div>
 
               </div>
 
               <!-- Footer Save & Test Buttons -->
-              <div style="display:flex; justify-content:flex-end; gap:0.75rem; align-items:center; border-top:1px solid var(--border-subtle); padding-top:1rem;">
+              <div
+                style="display:flex; justify-content:flex-end; gap:0.75rem; align-items:center; border-top:1px solid var(--border-subtle); padding-top:1rem;">
                 <button type="button" class="btn-table-action" onclick="testApiConnections()">
                   <i class="fas fa-plug-circle-check"></i> Uji Status Koneksi API
                 </button>
@@ -1545,11 +1744,12 @@
                ================================================================ -->
           <div id="admin-panel-audit" class="admin-subtab-panel">
             <div style="display:grid; grid-template-columns: 2fr 1fr; gap:1.25rem;">
-              
+
               <!-- Audit Trail Log Aktivitas -->
               <div class="data-table-wrapper">
                 <div class="table-toolbar-box">
-                  <div style="font-family:var(--font-heading); font-size:0.95rem; font-weight:700; color:#ffffff; display:flex; align-items:center; gap:0.5rem;">
+                  <div
+                    style="font-family:var(--font-heading); font-size:0.95rem; font-weight:700; color:#ffffff; display:flex; align-items:center; gap:0.5rem;">
                     <i class="fas fa-history" style="color:#60a5fa;"></i>
                     <span>Log Aktivitas Sistem (Audit Trail)</span>
                   </div>
@@ -1572,20 +1772,25 @@
               </div>
 
               <!-- Danger Zone / Factory Reset -->
-              <div class="aspirasi-form-card" style="border-color:rgba(239, 68, 68, 0.4); background:rgba(239, 68, 68, 0.04);">
-                <div style="font-family:var(--font-heading); font-size:1rem; font-weight:800; color:#f87171; display:flex; align-items:center; gap:0.5rem;">
+              <div class="aspirasi-form-card"
+                style="border-color:rgba(239, 68, 68, 0.4); background:rgba(239, 68, 68, 0.04);">
+                <div
+                  style="font-family:var(--font-heading); font-size:1rem; font-weight:800; color:#f87171; display:flex; align-items:center; gap:0.5rem;">
                   <i class="fas fa-triangle-exclamation"></i>
                   <span>Zona Pemulihan Sistem</span>
                 </div>
                 <p style="font-size:0.75rem; color:var(--text-muted); line-height:1.4;">
-                  Gunakan opsi ini jika ingin mereset seluruh database kembali ke kondisi awal (Seed Data 9 Desa Cikancung).
+                  Gunakan opsi ini jika ingin mereset seluruh database kembali ke kondisi awal (Seed Data 9 Desa
+                  Cikancung).
                 </p>
 
                 <div style="display:flex; flex-direction:column; gap:0.6rem; margin-top:0.5rem;">
-                  <button type="button" class="btn-table-action" onclick="sikuncungDb.exportDatabaseJson()" style="color:#34d399;">
+                  <button type="button" class="btn-table-action" onclick="sikuncungDb.exportDatabaseJson()"
+                    style="color:#34d399;">
                     <i class="fas fa-file-export"></i> Unduh Cadangan Data Dahulu
                   </button>
-                  <button type="button" class="btn-table-action" onclick="handleResetFactory()" style="background:rgba(239,68,68,0.15); border-color:#ef4444; color:#fca5a5;">
+                  <button type="button" class="btn-table-action" onclick="handleResetFactory()"
+                    style="background:rgba(239,68,68,0.15); border-color:#ef4444; color:#fca5a5;">
                     <i class="fas fa-rotate-left"></i> Reset Database ke Pengaturan Pabrik
                   </button>
                 </div>
@@ -1604,29 +1809,34 @@
               <div class="data-table-wrapper" style="padding:1.35rem; display:flex; flex-direction:column; gap:1rem;">
                 <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
                   <div>
-                    <h3 style="font-family:var(--font-heading); font-size:1.15rem; font-weight:800; color:#ffffff; display:flex; align-items:center; gap:0.5rem;">
+                    <h3
+                      style="font-family:var(--font-heading); font-size:1.15rem; font-weight:800; color:#ffffff; display:flex; align-items:center; gap:0.5rem;">
                       <i class="fas fa-shield-halved" style="color:#34d399;"></i>
                       <span>Pusat Keamanan Siber Administrator SIKUNCUNG</span>
                     </h3>
                     <p style="font-size:0.8rem; color:var(--text-muted); margin-top:3px;">
-                      Status pertahanan sistem saat ini serta Standar Operasional Prosedur (SOP) keamanan siber untuk Admin Kecamatan Cikancung.
+                      Status pertahanan sistem saat ini serta Standar Operasional Prosedur (SOP) keamanan siber untuk
+                      Admin Kecamatan Cikancung.
                     </p>
                   </div>
                   <div style="display:flex; align-items:center; gap:0.75rem; flex-wrap:wrap;">
-                    <div id="sec-health-score-badge" style="padding:0.5rem 1rem; border-radius:12px; background:rgba(16,185,129,0.16); border:1px solid rgba(16,185,129,0.45); color:#34d399; font-weight:800; font-size:0.95rem;">
+                    <div id="sec-health-score-badge"
+                      style="padding:0.5rem 1rem; border-radius:12px; background:rgba(16,185,129,0.16); border:1px solid rgba(16,185,129,0.45); color:#34d399; font-weight:800; font-size:0.95rem;">
                       Skor Keamanan: --%
                     </div>
                     <button type="button" class="btn-primary-bedas" onclick="openUserProfileModal()">
                       <i class="fas fa-key"></i> Ganti Password Admin
                     </button>
-                    <button type="button" class="btn-table-action" onclick="sikuncungDb.exportDatabaseJson()" style="color:#fbbf24; border-color:rgba(245,158,11,0.45);">
+                    <button type="button" class="btn-table-action" onclick="sikuncungDb.exportDatabaseJson()"
+                      style="color:#fbbf24; border-color:rgba(245,158,11,0.45);">
                       <i class="fas fa-download"></i> Backup Darurat JSON
                     </button>
                   </div>
                 </div>
 
                 <!-- Checklist Audit Otomatis -->
-                <div id="sec-audit-checklist" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap:0.75rem;">
+                <div id="sec-audit-checklist"
+                  style="display:grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap:0.75rem;">
                   <!-- Rendered via JS -->
                 </div>
               </div>
@@ -1639,9 +1849,12 @@
                     <i class="fas fa-user-lock"></i> 1. Pengamanan Akun &amp; Kata Sandi
                   </h4>
                   <ul style="font-size:0.78rem; color:#cbd5e1; line-height:1.65; padding-left:1.15rem; margin:0;">
-                    <li><strong>Wajib ganti seluruh kata sandi bawaan</strong> segera setelah sistem aktif operasional.</li>
-                    <li>Gunakan minimal <strong>10–12 karakter</strong> (kombinasi huruf besar, huruf kecil, angka, dan simbol).</li>
-                    <li>Jangan berbagi akun <code>admin</code>. Buat akun terpisah per staf/Kasi dengan role minimal sesuai tupoksi (<em>Least Privilege</em>).</li>
+                    <li><strong>Wajib ganti seluruh kata sandi bawaan</strong> segera setelah sistem aktif operasional.
+                    </li>
+                    <li>Gunakan minimal <strong>10–12 karakter</strong> (kombinasi huruf besar, huruf kecil, angka, dan
+                      simbol).</li>
+                    <li>Jangan berbagi akun <code>admin</code>. Buat akun terpisah per staf/Kasi dengan role minimal
+                      sesuai tupoksi (<em>Least Privilege</em>).</li>
                     <li>Nonaktifkan segera akun staf yang mutasi atau pensiun melalui menu Manajemen Pengguna.</li>
                   </ul>
                 </div>
@@ -1651,10 +1864,14 @@
                     <i class="fab fa-google"></i> 2. Keamanan Google Account &amp; Spreadsheet
                   </h4>
                   <ul style="font-size:0.78rem; color:#cbd5e1; line-height:1.65; padding-left:1.15rem; margin:0;">
-                    <li>Aktifkan <strong>Verifikasi 2 Langkah (2FA)</strong> pada akun Google/Gmail pengelola Spreadsheet &amp; Apps Script.</li>
-                    <li>Batasi izin <strong>Editor</strong> pada file <code>DATABASE_SIKUNCUNG_CIKANCUNG_BEDAS</code> hanya untuk akun resmi Admin Kecamatan.</li>
-                    <li>Manfaatkan fitur <strong>Riwayat Versi (Version History)</strong> Google Sheets jika ada data terhapus tidak sengaja.</li>
-                    <li>Lakukan <strong>Backup JSON rutin</strong> minimal 1 bulan sekali dan simpan di media offline kantor.</li>
+                    <li>Aktifkan <strong>Verifikasi 2 Langkah (2FA)</strong> pada akun Google/Gmail pengelola
+                      Spreadsheet &amp; Apps Script.</li>
+                    <li>Batasi izin <strong>Editor</strong> pada file <code>DATABASE_SIKUNCUNG_CIKANCUNG_BEDAS</code>
+                      hanya untuk akun resmi Admin Kecamatan.</li>
+                    <li>Manfaatkan fitur <strong>Riwayat Versi (Version History)</strong> Google Sheets jika ada data
+                      terhapus tidak sengaja.</li>
+                    <li>Lakukan <strong>Backup JSON rutin</strong> minimal 1 bulan sekali dan simpan di media offline
+                      kantor.</li>
                   </ul>
                 </div>
 
@@ -1663,10 +1880,15 @@
                     <i class="fab fa-github"></i> 3. Keamanan Repository GitHub
                   </h4>
                   <ul style="font-size:0.78rem; color:#cbd5e1; line-height:1.65; padding-left:1.15rem; margin:0;">
-                    <li>Aktifkan <strong>2FA (Authenticator App / Passkey)</strong> pada akun GitHub pengelola repository.</li>
-                    <li><strong>Dilarang keras</strong> menyimpan password, token WhatsApp/API, atau data sensitif warga (NIK/KK) di dalam file repository GitHub publik.</li>
-                    <li>Pertahankan proteksi branch <code>main</code>, <strong>Dependabot Alerts</strong>, dan <strong>Secret Scanning</strong> agar selalu aktif.</li>
-                    <li>Periksa riwayat commit &amp; hasil workflow <code>Security Scan</code> setiap kali ada pembaruan kode.</li>
+                    <li>Aktifkan <strong>2FA (Authenticator App / Passkey)</strong> pada akun GitHub pengelola
+                      repository.</li>
+                    <li><strong>Dilarang keras</strong> menyimpan password, token WhatsApp/API, atau data sensitif warga
+                      (NIK/KK) di dalam file repository GitHub publik.</li>
+                    <li>Pertahankan proteksi branch <code>main</code>, <strong>Dependabot Alerts</strong>, dan
+                      <strong>Secret Scanning</strong> agar selalu aktif.
+                    </li>
+                    <li>Periksa riwayat commit &amp; hasil workflow <code>Security Scan</code> setiap kali ada pembaruan
+                      kode.</li>
                   </ul>
                 </div>
 
@@ -1675,9 +1897,13 @@
                     <i class="fas fa-laptop-medical"></i> 4. Keamanan Perangkat &amp; Anti-Phishing
                   </h4>
                   <ul style="font-size:0.78rem; color:#cbd5e1; line-height:1.65; padding-left:1.15rem; margin:0;">
-                    <li>Selalu klik <strong>Logout</strong> setelah menggunakan komputer bersama di kantor (sistem juga auto-logout setelah 30 menit tidak aktif).</li>
-                    <li>Pastikan selalu mengakses alamat resmi <code>https://yudakangka-debug.github.io/SIKUNCUNG/</code> (ada ikon gembok HTTPS).</li>
-                    <li>Waspada tautan palsu / pesan WA meminta kode OTP Google atau GitHub mengatasnamakan instansi.</li>
+                    <li>Selalu klik <strong>Logout</strong> setelah menggunakan komputer bersama di kantor (sistem juga
+                      auto-logout setelah 30 menit tidak aktif).</li>
+                    <li>Pastikan selalu mengakses alamat resmi
+                      <code>https://yudakangka-debug.github.io/SIKUNCUNG/</code> (ada ikon gembok HTTPS).
+                    </li>
+                    <li>Waspada tautan palsu / pesan WA meminta kode OTP Google atau GitHub mengatasnamakan instansi.
+                    </li>
                     <li>Rutin perbarui peramban Chrome/Edge dan antivirus di komputer operator kecamatan.</li>
                   </ul>
                 </div>
@@ -1685,17 +1911,28 @@
               </div>
 
               <!-- SOP Tanggap Insiden Siber (5 Langkah Darurat) -->
-              <div class="aspirasi-form-card" style="border-color:rgba(239, 68, 68, 0.45); background:rgba(239, 68, 68, 0.06);">
-                <div style="font-family:var(--font-heading); font-size:1rem; font-weight:800; color:#f87171; display:flex; align-items:center; gap:0.5rem;">
+              <div class="aspirasi-form-card"
+                style="border-color:rgba(239, 68, 68, 0.45); background:rgba(239, 68, 68, 0.06);">
+                <div
+                  style="font-family:var(--font-heading); font-size:1rem; font-weight:800; color:#f87171; display:flex; align-items:center; gap:0.5rem;">
                   <i class="fas fa-siren-on"></i>
                   <span>SOP 5 Langkah Tanggap Insiden Siber (Jika Akun Dibobol / Data Dimanipulasi)</span>
                 </div>
                 <ol style="font-size:0.8rem; color:#e2e8f0; line-height:1.7; padding-left:1.3rem; margin:0.4rem 0 0 0;">
-                  <li><strong>Isolasi &amp; Ganti Sandi Segera:</strong> Ubah password akun <code>admin</code>, akun Google Kecamatan, dan akun GitHub, lalu keluarkan seluruh sesi perangkat tidak dikenal.</li>
-                  <li><strong>Periksa Audit Log Sistem:</strong> Buka subtab <em>Audit Log Sistem</em> dan tab <code>Audit_Logs</code> di Google Spreadsheet untuk melacak waktu dan akun pelaku.</li>
-                  <li><strong>Cabut &amp; Deploy Ulang Web App GAS:</strong> Jika URL API disalahgunakan, arsipkan deployment lama di Google Apps Script lalu buat deployment baru dan perbarui <code>js/config.js</code>.</li>
-                  <li><strong>Pulihkan Data (Recovery):</strong> Gunakan <em>Riwayat Versi (Version History)</em> di Google Spreadsheet atau fitur <em>Restore DB</em> dari file Backup JSON terakhir.</li>
-                  <li><strong>Pelaporan Resmi:</strong> Dokumentasikan kronologi kejadian dan laporkan ke <strong>Diskominfo / CSIRT Kabupaten Bandung</strong> untuk penanganan forensik lebih lanjut.</li>
+                  <li><strong>Isolasi &amp; Ganti Sandi Segera:</strong> Ubah password akun <code>admin</code>, akun
+                    Google Kecamatan, dan akun GitHub, lalu keluarkan seluruh sesi perangkat tidak dikenal.</li>
+                  <li><strong>Periksa Audit Log Sistem:</strong> Buka subtab <em>Audit Log Sistem</em> dan tab
+                    <code>Audit_Logs</code> di Google Spreadsheet untuk melacak waktu dan akun pelaku.
+                  </li>
+                  <li><strong>Cabut &amp; Deploy Ulang Web App GAS:</strong> Jika URL API disalahgunakan, arsipkan
+                    deployment lama di Google Apps Script lalu buat deployment baru dan perbarui
+                    <code>js/config.js</code>.
+                  </li>
+                  <li><strong>Pulihkan Data (Recovery):</strong> Gunakan <em>Riwayat Versi (Version History)</em> di
+                    Google Spreadsheet atau fitur <em>Restore DB</em> dari file Backup JSON terakhir.</li>
+                  <li><strong>Pelaporan Resmi:</strong> Dokumentasikan kronologi kejadian dan laporkan ke
+                    <strong>Diskominfo / CSIRT Kabupaten Bandung</strong> untuk penanganan forensik lebih lanjut.
+                  </li>
                 </ol>
               </div>
 
@@ -1706,6 +1943,115 @@
       </section>
 
     </main>
+
+    <!-- ======================================================================
+         MODAL EDIT DATA KUNJUNGAN (UPDATE LANGSUNG KE GOOGLE SPREADSHEET)
+         ====================================================================== -->
+    <div id="modal-edit-kunjungan" class="modal-overlay">
+      <div class="modal-dialog-box" style="max-width:680px;">
+        <div class="modal-dialog-header">
+          <div class="modal-dialog-title">
+            <i class="fas fa-pen-to-square" style="color:var(--bedas-gold-400);"></i>
+            <span>Edit Data Kunjungan (Sync Google Spreadsheet)</span>
+          </div>
+          <button class="btn-modal-close" onclick="closeModal('modal-edit-kunjungan')">
+            <i class="fas fa-times"></i>
+          </button>
+        </div>
+        <form id="form-edit-kunjungan" class="modal-dialog-body" onsubmit="handleSimpanEditKunjungan(event)">
+          <input type="hidden" id="edit-kunj-id">
+          <div style="display:grid; grid-template-columns: repeat(2, 1fr); gap:0.85rem;">
+            <div style="grid-column: 1 / -1;">
+              <label class="form-label">Judul Kegiatan Kunjungan <span class="req">*</span></label>
+              <input type="text" id="edit-kunj-judul" class="form-control-input" required>
+            </div>
+            <div>
+              <label class="form-label">5 Pilar / Kategori <span class="req">*</span></label>
+              <select id="edit-kunj-kategori" class="form-control-select">
+                <option value="pemerintahan">Pemerintahan</option>
+                <option value="pembangunan">Pembangunan</option>
+                <option value="pemberdayaan">Pemberdayaan Masyarakat</option>
+                <option value="sosbud">Sosial Budaya</option>
+                <option value="trantibum">Trantibum</option>
+              </select>
+            </div>
+            <div>
+              <label class="form-label">Desa Sasaran <span class="req">*</span></label>
+              <select id="edit-kunj-desa" class="form-control-select">
+                <option value="Cikancung">Desa Cikancung</option>
+                <option value="Cihanyir">Desa Cihanyir</option>
+                <option value="Cikasungka">Desa Cikasungka</option>
+                <option value="Ciluluk">Desa Ciluluk</option>
+                <option value="Hegarmanah">Desa Hegarmanah</option>
+                <option value="Mandalasari">Desa Mandalasari</option>
+                <option value="Mekarlaksana">Desa Mekarlaksana</option>
+                <option value="Srirahayu">Desa Srirahayu</option>
+                <option value="Tanjunglaya">Desa Tanjunglaya</option>
+              </select>
+            </div>
+            <div style="grid-column: 1 / -1;">
+              <label class="form-label">Lokasi Detail (Kp / RW / RT) <span class="req">*</span></label>
+              <input type="text" id="edit-kunj-lokasi" class="form-control-input" required>
+            </div>
+            <div>
+              <label class="form-label">Tanggal Kunjungan</label>
+              <input type="date" id="edit-kunj-tanggal" class="form-control-input">
+            </div>
+            <div>
+              <label class="form-label">Waktu (WIB)</label>
+              <input type="text" id="edit-kunj-waktu" class="form-control-input" placeholder="09:30 WIB">
+            </div>
+            <div>
+              <label class="form-label">Latitude</label>
+              <input type="number" step="any" id="edit-kunj-lat" class="form-control-input">
+            </div>
+            <div>
+              <label class="form-label">Longitude</label>
+              <input type="number" step="any" id="edit-kunj-lng" class="form-control-input">
+            </div>
+            <div>
+              <label class="form-label">Anggaran (Rp)</label>
+              <input type="number" id="edit-kunj-anggaran" class="form-control-input" min="0">
+            </div>
+            <div>
+              <label class="form-label">Progres Fisik (%)</label>
+              <input type="number" id="edit-kunj-progres" class="form-control-input" min="0" max="100">
+            </div>
+            <div>
+              <label class="form-label">Status Kunjungan</label>
+              <select id="edit-kunj-status" class="form-control-select">
+                <option value="terjadwal">Terjadwal</option>
+                <option value="proses">Dalam Proses</option>
+                <option value="selesai">Selesai</option>
+                <option value="evaluasi">Perlu Evaluasi</option>
+              </select>
+            </div>
+            <div>
+              <label class="form-label">Rombongan / Tim Monev</label>
+              <input type="text" id="edit-kunj-rombongan" class="form-control-input">
+            </div>
+            <div style="grid-column: 1 / -1;">
+              <label class="form-label">Deskripsi Kegiatan</label>
+              <textarea id="edit-kunj-deskripsi" rows="2" class="form-control-textarea"></textarea>
+            </div>
+            <div style="grid-column: 1 / -1;">
+              <label class="form-label">Catatan &amp; Tindak Lanjut Lapangan</label>
+              <textarea id="edit-kunj-tindaklanjut" rows="2" class="form-control-textarea"></textarea>
+            </div>
+            <div style="grid-column: 1 / -1;">
+              <label class="form-label">Arahan / Disposisi Camat</label>
+              <input type="text" id="edit-kunj-disposisi" class="form-control-input">
+            </div>
+          </div>
+          <div style="display:flex; justify-content:flex-end; gap:0.75rem; margin-top:1.1rem;">
+            <button type="button" class="btn-secondary" onclick="closeModal('modal-edit-kunjungan')">Batal</button>
+            <button type="submit" class="btn-primary-bedas">
+              <i class="fas fa-save"></i> Simpan Perubahan ke Google Sheets
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
 
     <!-- ======================================================================
          MODAL DETAIL KUNJUNGAN & DISPOSISI CAMAT
@@ -1743,7 +2089,7 @@
         </div>
         <form id="form-edit-desa" class="modal-dialog-body" onsubmit="handleSimpanEditDesa(event)">
           <input type="hidden" id="edit-desa-id">
-          
+
           <div style="display:flex; flex-direction:column; gap:0.85rem;">
             <div>
               <label class="form-label">Nama Desa</label>
@@ -1793,14 +2139,22 @@
             <div>
               <label class="form-label">Warna Aksen Poligon Peta</label>
               <div class="color-picker-grid" id="edit-desa-color-picker">
-                <div class="color-radio-pill" style="background:#10b981;" data-color="#10b981" onclick="selectEditDesaColor(this)"></div>
-                <div class="color-radio-pill" style="background:#059669;" data-color="#059669" onclick="selectEditDesaColor(this)"></div>
-                <div class="color-radio-pill" style="background:#14b8a6;" data-color="#14b8a6" onclick="selectEditDesaColor(this)"></div>
-                <div class="color-radio-pill" style="background:#06b6d4;" data-color="#06b6d4" onclick="selectEditDesaColor(this)"></div>
-                <div class="color-radio-pill" style="background:#3b82f6;" data-color="#3b82f6" onclick="selectEditDesaColor(this)"></div>
-                <div class="color-radio-pill" style="background:#f59e0b;" data-color="#f59e0b" onclick="selectEditDesaColor(this)"></div>
-                <div class="color-radio-pill" style="background:#ec4899;" data-color="#ec4899" onclick="selectEditDesaColor(this)"></div>
-                <div class="color-radio-pill" style="background:#8b5cf6;" data-color="#8b5cf6" onclick="selectEditDesaColor(this)"></div>
+                <div class="color-radio-pill" style="background:#10b981;" data-color="#10b981"
+                  onclick="selectEditDesaColor(this)"></div>
+                <div class="color-radio-pill" style="background:#059669;" data-color="#059669"
+                  onclick="selectEditDesaColor(this)"></div>
+                <div class="color-radio-pill" style="background:#14b8a6;" data-color="#14b8a6"
+                  onclick="selectEditDesaColor(this)"></div>
+                <div class="color-radio-pill" style="background:#06b6d4;" data-color="#06b6d4"
+                  onclick="selectEditDesaColor(this)"></div>
+                <div class="color-radio-pill" style="background:#3b82f6;" data-color="#3b82f6"
+                  onclick="selectEditDesaColor(this)"></div>
+                <div class="color-radio-pill" style="background:#f59e0b;" data-color="#f59e0b"
+                  onclick="selectEditDesaColor(this)"></div>
+                <div class="color-radio-pill" style="background:#ec4899;" data-color="#ec4899"
+                  onclick="selectEditDesaColor(this)"></div>
+                <div class="color-radio-pill" style="background:#8b5cf6;" data-color="#8b5cf6"
+                  onclick="selectEditDesaColor(this)"></div>
               </div>
               <input type="hidden" id="edit-desa-warna" value="#10b981">
             </div>
@@ -1832,7 +2186,7 @@
         </div>
         <form id="form-edit-user" class="modal-dialog-body" onsubmit="handleSimpanEditUser(event)">
           <input type="hidden" id="edit-user-id">
-          
+
           <div style="display:flex; flex-direction:column; gap:0.85rem;">
             <div>
               <label class="form-label">Nama Lengkap</label>
@@ -1841,12 +2195,14 @@
 
             <div>
               <label class="form-label">Username</label>
-              <input type="text" id="edit-user-username" class="form-control-input" readonly style="opacity:0.7; cursor:not-allowed;">
+              <input type="text" id="edit-user-username" class="form-control-input" readonly
+                style="opacity:0.7; cursor:not-allowed;">
             </div>
 
             <div>
               <label class="form-label">Password Baru (Kosongkan jika tidak ingin ganti)</label>
-              <input type="password" id="edit-user-password" class="form-control-input" placeholder="Ketik password baru...">
+              <input type="password" id="edit-user-password" class="form-control-input"
+                placeholder="Ketik password baru...">
             </div>
 
             <div>
@@ -1883,20 +2239,25 @@
          ====================================================================== -->
     <div id="modal-confirm-delete" class="modal-overlay">
       <div class="modal-dialog-box" style="max-width:440px; text-align:center; padding:1.75rem;">
-        <div style="width:60px; height:60px; border-radius:50%; background:rgba(239, 68, 68, 0.15); border:2px solid rgba(239, 68, 68, 0.4); display:flex; align-items:center; justify-content:center; margin:0 auto 1rem; color:#ef4444; font-size:1.75rem;">
+        <div
+          style="width:60px; height:60px; border-radius:50%; background:rgba(239, 68, 68, 0.15); border:2px solid rgba(239, 68, 68, 0.4); display:flex; align-items:center; justify-content:center; margin:0 auto 1rem; color:#ef4444; font-size:1.75rem;">
           <i class="fas fa-trash-can"></i>
         </div>
-        <h3 id="modal-confirm-delete-title" style="font-family:var(--font-heading); font-size:1.2rem; font-weight:800; color:#ffffff; margin-bottom:0.5rem;">
+        <h3 id="modal-confirm-delete-title"
+          style="font-family:var(--font-heading); font-size:1.2rem; font-weight:800; color:#ffffff; margin-bottom:0.5rem;">
           Konfirmasi Hapus Data
         </h3>
-        <p id="modal-confirm-delete-message" style="font-size:0.85rem; color:#cbd5e1; line-height:1.5; margin-bottom:1.5rem;">
+        <p id="modal-confirm-delete-message"
+          style="font-size:0.85rem; color:#cbd5e1; line-height:1.5; margin-bottom:1.5rem;">
           Apakah Anda yakin ingin menghapus data ini dari sistem? Tindakan ini tidak dapat dibatalkan.
         </p>
         <div style="display:flex; justify-content:center; gap:0.75rem;">
-          <button type="button" class="btn-secondary" onclick="closeModal('modal-confirm-delete')" style="min-width:100px;">
+          <button type="button" class="btn-secondary" onclick="closeModal('modal-confirm-delete')"
+            style="min-width:100px;">
             Batal
           </button>
-          <button type="button" id="btn-modal-confirm-delete-execute" class="btn-primary-bedas" style="background:linear-gradient(135deg, #dc2626, #ef4444); border-color:#f87171; min-width:140px;">
+          <button type="button" id="btn-modal-confirm-delete-execute" class="btn-primary-bedas"
+            style="background:linear-gradient(135deg, #dc2626, #ef4444); border-color:#f87171; min-width:140px;">
             <i class="fas fa-trash-alt"></i> Ya, Hapus Sekarang
           </button>
         </div>
@@ -1908,7 +2269,7 @@
          ====================================================================== -->
     <div id="sikuncung-wizard-modal" class="wizard-overlay">
       <div class="wizard-container">
-        
+
         <!-- Wizard Top Header -->
         <div class="wizard-header">
           <div class="wizard-brand-title">
@@ -1949,7 +2310,7 @@
 
         <!-- Wizard Body Slides -->
         <div class="wizard-body">
-          
+
           <!-- LANGKAH 1: PENGENALAN SISTEM -->
           <div class="wizard-step-panel active" id="wizard-panel-1">
             <div class="wizard-hero-highlight">
@@ -1957,11 +2318,14 @@
                 <i class="fas fa-landmark"></i>
               </div>
               <div>
-                <h3 style="font-family:var(--font-heading); font-size:1.25rem; font-weight:800; color:#ffffff; margin-bottom:4px;">
+                <h3
+                  style="font-family:var(--font-heading); font-size:1.25rem; font-weight:800; color:#ffffff; margin-bottom:4px;">
                   Wilujeng Sumping di SIKUNCUNG!
                 </h3>
                 <p style="font-size:0.85rem; color:var(--text-secondary); line-height:1.5;">
-                  Aplikasi Web GIS resmi Pemerintah Kecamatan Cikancung, Kabupaten Bandung untuk pemantauan terpadu, transparansi kegiatan monev lapangan, dan tindak lanjut aspirasi masyarakat berbasis tema <strong>Bandung BEDAS</strong> (Bangkit, Edukatif, Dinamis, Agamis, Sejahtera).
+                  Aplikasi Web GIS resmi Pemerintah Kecamatan Cikancung, Kabupaten Bandung untuk pemantauan terpadu,
+                  transparansi kegiatan monev lapangan, dan tindak lanjut aspirasi masyarakat berbasis tema
+                  <strong>Bandung BEDAS</strong> (Bangkit, Edukatif, Dinamis, Agamis, Sejahtera).
                 </p>
               </div>
             </div>
@@ -1971,7 +2335,8 @@
                 <i class="fas fa-map-location-dot"></i>
                 <div>
                   <h4>Web GIS 9 Desa Spasial</h4>
-                  <p>Pemetaan visual interaktif titik kegiatan, batas poligon 9 desa di Cikancung, radar live, dan analisis radius jangkauan.</p>
+                  <p>Pemetaan visual interaktif titik kegiatan, batas poligon 9 desa di Cikancung, radar live, dan
+                    analisis radius jangkauan.</p>
                 </div>
               </div>
 
@@ -1979,7 +2344,8 @@
                 <i class="fas fa-layer-group"></i>
                 <div>
                   <h4>Klasifikasi 5 Pilar Monev</h4>
-                  <p>Pengelompokan tematik: Pemerintahan, Pembangunan fisik, Pemberdayaan ekonomi, Sosial Budaya, dan Trantibum.</p>
+                  <p>Pengelompokan tematik: Pemerintahan, Pembangunan fisik, Pemberdayaan ekonomi, Sosial Budaya, dan
+                    Trantibum.</p>
                 </div>
               </div>
 
@@ -1987,7 +2353,8 @@
                 <i class="fas fa-users-gear"></i>
                 <div>
                   <h4>Multi-User Role RBAC</h4>
-                  <p>Akses disesuaikan untuk Camat, Admin Kecamatan, Surveyor/Kasi Lapangan, Kepala Desa, dan Warga Masyarakat.</p>
+                  <p>Akses disesuaikan untuk Camat, Admin Kecamatan, Surveyor/Kasi Lapangan, Kepala Desa, dan Warga
+                    Masyarakat.</p>
                 </div>
               </div>
 
@@ -1995,7 +2362,8 @@
                 <i class="fas fa-mobile-screen-button"></i>
                 <div>
                   <h4>Responsif PC & Smartphone</h4>
-                  <p>Dapat dijalankan lancar di layar monitor Command Center laptop/PC maupun mobile browser petugas di lapangan.</p>
+                  <p>Dapat dijalankan lancar di layar monitor Command Center laptop/PC maupun mobile browser petugas di
+                    lapangan.</p>
                 </div>
               </div>
             </div>
@@ -2009,15 +2377,17 @@
                 Tentukan Peran / Profil Akses Anda
               </h3>
               <p style="font-size:0.82rem; color:var(--text-muted); margin-top:2px;">
-                Pilih peran Anda untuk menyesuaikan hak akses kontrol, lembar disposisi pimpinan, atau form input monev. (Bisa diganti kapan saja via pojok kanan atas).
+                Pilih peran Anda untuk menyesuaikan hak akses kontrol, lembar disposisi pimpinan, atau form input monev.
+                (Bisa diganti kapan saja via pojok kanan atas).
               </p>
             </div>
 
             <div class="wizard-role-selection-grid">
-              
+
               <!-- Role 1: Camat -->
               <div class="wizard-role-card selected" data-role="camat">
-                <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=160&q=80" class="wizard-role-avatar">
+                <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=160&q=80"
+                  class="wizard-role-avatar">
                 <h4>Dr. H. Aep Kurnia, M.Si</h4>
                 <span class="role-title">Camat (Pimpinan)</span>
                 <p>Akses monitoring eksekutif, disposisi arahan pimpinan, & ekspor laporan resmi.</p>
@@ -2025,7 +2395,8 @@
 
               <!-- Role 2: Admin -->
               <div class="wizard-role-card" data-role="admin">
-                <img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=160&q=80" class="wizard-role-avatar">
+                <img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=160&q=80"
+                  class="wizard-role-avatar">
                 <h4>Rian Hendrayana, S.STP</h4>
                 <span class="role-title">Admin Kecamatan</span>
                 <p>Kelola penuh database kunjungan, verifikasi lapangan, & master data 9 desa.</p>
@@ -2033,7 +2404,8 @@
 
               <!-- Role 3: Petugas Lapangan -->
               <div class="wizard-role-card" data-role="petugas_pembangunan">
-                <img src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=160&q=80" class="wizard-role-avatar">
+                <img src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=160&q=80"
+                  class="wizard-role-avatar">
                 <h4>Ir. Dadan Ramdani</h4>
                 <span class="role-title">Kasi Pembangunan</span>
                 <p>Input kunjungan proyek fisik di desa, foto kemajuan pekerjaan, & tag GPS.</p>
@@ -2041,7 +2413,8 @@
 
               <!-- Role 4: Kades -->
               <div class="wizard-role-card" data-role="kades_cihanyir">
-                <img src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=160&q=80" class="wizard-role-avatar">
+                <img src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=160&q=80"
+                  class="wizard-role-avatar">
                 <h4>H. Dudi Suhendar</h4>
                 <span class="role-title">Kades Cihanyir</span>
                 <p>Pantau kegiatan monev di desanya & ajukan permohonan kunjungan pimpinan.</p>
@@ -2049,7 +2422,8 @@
 
               <!-- Role 5: Publik -->
               <div class="wizard-role-card" data-role="publik">
-                <img src="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=160&q=80" class="wizard-role-avatar">
+                <img src="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=160&q=80"
+                  class="wizard-role-avatar">
                 <h4>Warga Cikancung</h4>
                 <span class="role-title">Publik / Masyarakat</span>
                 <p>Lihat transparansi kegiatan pembangunan & kirim aspirasi/aduan langsung.</p>
@@ -2066,19 +2440,21 @@
                 Klasifikasi 5 Pilar Kegiatan Kunjungan
               </h3>
               <p style="font-size:0.82rem; color:var(--text-muted); margin-top:2px;">
-                Setiap kunjungan kerja dan pengawasan di Kecamatan Cikancung diklasifikasikan ke dalam 5 pilar utama Bandung Bedas.
+                Setiap kunjungan kerja dan pengawasan di Kecamatan Cikancung diklasifikasikan ke dalam 5 pilar utama
+                Bandung Bedas.
               </p>
             </div>
 
             <div class="wizard-pilar-grid">
-              
+
               <!-- Pilar 1 -->
               <div class="wizard-pilar-card" style="border-left-color:var(--pilar-pemerintahan);">
                 <div class="wizard-pilar-header">
                   <i class="fas fa-landmark" style="color:var(--pilar-pemerintahan);"></i>
                   <h4>1. Pemerintahan</h4>
                 </div>
-                <p>Supervisi tertib administrasi desa, evaluasi APBDes, pelayanan e-KTP jemput bola, dan koordinasi Forkopimcam.</p>
+                <p>Supervisi tertib administrasi desa, evaluasi APBDes, pelayanan e-KTP jemput bola, dan koordinasi
+                  Forkopimcam.</p>
                 <div class="wizard-pilar-tags">
                   <span>Adminduk Cepat</span>
                   <span>Evaluasi APBDes</span>
@@ -2092,7 +2468,8 @@
                   <i class="fas fa-hard-hat" style="color:var(--pilar-pembangunan);"></i>
                   <h4>2. Pembangunan</h4>
                 </div>
-                <p>Inspeksi proyek infrastruktur fisik, rabat beton jalan usaha tani, rutilahu bedas, drainase u-ditch, dan TPT longsor.</p>
+                <p>Inspeksi proyek infrastruktur fisik, rabat beton jalan usaha tani, rutilahu bedas, drainase u-ditch,
+                  dan TPT longsor.</p>
                 <div class="wizard-pilar-tags">
                   <span>Jalan Rabat Beton</span>
                   <span>Rutilahu Bedas</span>
@@ -2106,7 +2483,8 @@
                   <i class="fas fa-seedling" style="color:var(--pilar-pemberdayaan);"></i>
                   <h4>3. Pemberdayaan Masyarakat</h4>
                 </div>
-                <p>Pembinaan sentra UMKM lokal olahan pangan, kelompok tani kopi, ketahanan pangan lumbung padi, & posyandu stunting.</p>
+                <p>Pembinaan sentra UMKM lokal olahan pangan, kelompok tani kopi, ketahanan pangan lumbung padi, &
+                  posyandu stunting.</p>
                 <div class="wizard-pilar-tags">
                   <span>UMKM Juara</span>
                   <span>Kopi Gunung Geulis</span>
@@ -2120,7 +2498,8 @@
                   <i class="fas fa-users" style="color:var(--pilar-sosbud);"></i>
                   <h4>4. Sosial Budaya</h4>
                 </div>
-                <p>Safari Jumat Bedas bersama alim ulama, santunan lansia, pelestarian seni bela diri pencak silat Sunda, dan karang taruna.</p>
+                <p>Safari Jumat Bedas bersama alim ulama, santunan lansia, pelestarian seni bela diri pencak silat
+                  Sunda, dan karang taruna.</p>
                 <div class="wizard-pilar-tags">
                   <span>Safari Jumat</span>
                   <span>Bansos Dhuafa</span>
@@ -2134,7 +2513,8 @@
                   <i class="fas fa-shield-halved" style="color:var(--pilar-trantibum);"></i>
                   <h4>5. Trantibum (Ketenteraman &amp; Ketertiban Umum)</h4>
                 </div>
-                <p>Patroli Satpol PP Kecamatan &amp; Satlinmas desa, penegakan Perda ketertiban umum, kondusivitas kamtibmas, serta kesiapsiagaan bencana.</p>
+                <p>Patroli Satpol PP Kecamatan &amp; Satlinmas desa, penegakan Perda ketertiban umum, kondusivitas
+                  kamtibmas, serta kesiapsiagaan bencana.</p>
                 <div class="wizard-pilar-tags">
                   <span>Satpol PP &amp; Linmas</span>
                   <span>Penegakan Perda</span>
@@ -2153,12 +2533,13 @@
                 Eksplorasi Fitur Spasial Web GIS Cikancung
               </h3>
               <p style="font-size:0.82rem; color:var(--text-muted); margin-top:2px;">
-                Peta GIS interaktif menyajikan wilayah 9 Desa di Kecamatan Cikancung lengkap dengan perkakas analisis spasial.
+                Peta GIS interaktif menyajikan wilayah 9 Desa di Kecamatan Cikancung lengkap dengan perkakas analisis
+                spasial.
               </p>
             </div>
 
             <div class="wizard-gis-guide-grid">
-              
+
               <div class="wizard-gis-preview-box">
                 <div style="font-family:var(--font-heading); font-size:0.85rem; font-weight:800; color:#fbbf24;">
                   <i class="fas fa-compass"></i> Wilayah 9 Desa Cikancung
@@ -2233,8 +2614,10 @@
                   <p>Mode Gelap Command Center (Hijau Emerald & Emas) yang nyaman di mata.</p>
                 </div>
                 <div>
-                  <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:0.8rem; font-weight:700;">
-                    <input type="checkbox" id="wizard-pref-theme" checked style="width:18px; height:18px; accent-color:var(--bedas-emerald-500);">
+                  <label
+                    style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:0.8rem; font-weight:700;">
+                    <input type="checkbox" id="wizard-pref-theme" checked
+                      style="width:18px; height:18px; accent-color:var(--bedas-emerald-500);">
                     <span>Mode Gelap Cyber</span>
                   </label>
                 </div>
@@ -2277,14 +2660,16 @@
         <!-- Wizard Bottom Footer Navigation -->
         <div class="wizard-footer">
           <div class="wizard-footer-left">
-            <label style="display:flex; align-items:center; gap:6px; font-size:0.75rem; color:var(--text-muted); cursor:pointer;">
+            <label
+              style="display:flex; align-items:center; gap:6px; font-size:0.75rem; color:var(--text-muted); cursor:pointer;">
               <input type="checkbox" id="wizard-dont-show-again" style="accent-color:var(--bedas-emerald-500);">
               <span>Jangan tampilkan panduan ini lagi secara otomatis</span>
             </label>
           </div>
-          
+
           <div class="wizard-footer-right">
-            <button id="wizard-btn-prev" class="btn-wizard-nav btn-wizard-prev" onclick="wizardPrevStep()" style="visibility:hidden;">
+            <button id="wizard-btn-prev" class="btn-wizard-nav btn-wizard-prev" onclick="wizardPrevStep()"
+              style="visibility:hidden;">
               <i class="fas fa-arrow-left"></i> Sebelumnya
             </button>
             <button id="wizard-btn-next" class="btn-wizard-nav btn-wizard-next" onclick="wizardNextStep()">
@@ -2329,7 +2714,8 @@
           <i class="fas fa-shield-halved" style="color:var(--bedas-gold-400);"></i>
           <span>Admin</span>
         </button>
-        <button type="button" class="mobile-nav-item" id="mobile-nav-staff-login" onclick="openStaffLoginModal()" style="color:#34d399;">
+        <button type="button" class="mobile-nav-item" id="mobile-nav-staff-login" onclick="openStaffLoginModal()"
+          style="color:#34d399;">
           <i class="fas fa-user-shield"></i>
           <span>Login Staf</span>
         </button>
@@ -2344,7 +2730,8 @@
   <div id="sikuncung-auth-gate" class="auth-gate-modal-wrapper" style="display:none;">
     <div class="auth-card-backdrop" onclick="closeStaffLoginModal()"></div>
     <div class="auth-card-box" style="position:relative;">
-      <button type="button" onclick="closeStaffLoginModal()" title="Tutup & Kembali ke Portal Warga" style="position:absolute; top:14px; right:14px; width:34px; height:34px; border-radius:50%; border:1px solid rgba(255,255,255,0.14); background:rgba(255,255,255,0.06); color:#cbd5e1; cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:0.95rem;">
+      <button type="button" onclick="closeStaffLoginModal()" title="Tutup & Kembali ke Portal Warga"
+        style="position:absolute; top:14px; right:14px; width:34px; height:34px; border-radius:50%; border:1px solid rgba(255,255,255,0.14); background:rgba(255,255,255,0.06); color:#cbd5e1; cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:0.95rem;">
         <i class="fas fa-times"></i>
       </button>
       <div class="auth-card-header">
@@ -2354,7 +2741,8 @@
         </div>
         <h2>Login Staf SIKUNCUNG</h2>
         <p class="auth-sub-desc">
-          Masuk dengan akun Camat, Kasi, Perangkat Kecamatan, atau Administrator. Warga tidak perlu login untuk melihat informasi &amp; mengirim pengaduan.
+          Masuk dengan akun Camat, Kasi, Perangkat Kecamatan, atau Administrator. Warga tidak perlu login untuk melihat
+          informasi &amp; mengirim pengaduan.
         </p>
       </div>
 
@@ -2365,12 +2753,14 @@
       </div>
 
       <!-- Form Login Autentikasi -->
-      <form id="form-auth-gate-login" onsubmit="handleAuthGateLogin(event)" style="display:flex; flex-direction:column; gap:0.95rem;">
+      <form id="form-auth-gate-login" onsubmit="handleAuthGateLogin(event)"
+        style="display:flex; flex-direction:column; gap:0.95rem;">
         <div class="form-group-bedas">
           <label class="form-label-bedas" for="auth-input-username">
             <i class="fas fa-user-shield" style="color:var(--bedas-emerald-400);"></i> Username Pengguna
           </label>
-          <input type="text" id="auth-input-username" class="form-input-bedas" placeholder="Masukkan username (contoh: admin / camat / pengguna)" required autocomplete="username">
+          <input type="text" id="auth-input-username" class="form-input-bedas"
+            placeholder="Masukkan username (contoh: admin / camat / pengguna)" required autocomplete="username">
         </div>
 
         <div class="form-group-bedas">
@@ -2378,14 +2768,17 @@
             <i class="fas fa-lock" style="color:var(--bedas-gold-400);"></i> Kata Sandi (Password)
           </label>
           <div class="password-input-wrapper">
-            <input type="password" id="auth-input-password" class="form-input-bedas" placeholder="Masukkan kata sandi..." required autocomplete="current-password">
-            <button type="button" class="btn-toggle-password" onclick="toggleAuthPasswordVisibility()" title="Lihat/Sembunyikan Kata Sandi">
+            <input type="password" id="auth-input-password" class="form-input-bedas"
+              placeholder="Masukkan kata sandi..." required autocomplete="current-password">
+            <button type="button" class="btn-toggle-password" onclick="toggleAuthPasswordVisibility()"
+              title="Lihat/Sembunyikan Kata Sandi">
               <i id="auth-pwd-toggle-icon" class="fas fa-eye"></i>
             </button>
           </div>
         </div>
 
-        <button type="submit" id="btn-submit-login" class="btn-primary-bedas" style="width:100%; justify-content:center; padding:0.75rem 1rem; font-size:0.95rem; margin-top:0.25rem;">
+        <button type="submit" id="btn-submit-login" class="btn-primary-bedas"
+          style="width:100%; justify-content:center; padding:0.75rem 1rem; font-size:0.95rem; margin-top:0.25rem;">
           <i class="fas fa-right-to-bracket"></i> Masuk ke Sistem SIKUNCUNG
         </button>
       </form>
@@ -2405,7 +2798,8 @@
        ====================================================================== -->
   <div id="modal-user-profile" class="wizard-modal-wrapper" style="display:none;">
     <div class="wizard-modal-backdrop" onclick="closeUserProfileModal()"></div>
-    <div class="wizard-modal-container" style="max-width:520px; animation:modalPopIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);">
+    <div class="wizard-modal-container"
+      style="max-width:520px; animation:modalPopIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);">
       <div class="wizard-header">
         <div class="wizard-title-group">
           <div class="wizard-icon-box" style="background:rgba(16,185,129,0.2); border-color:var(--bedas-emerald-400);">
@@ -2423,37 +2817,50 @@
 
       <div style="padding:1.5rem; display:flex; flex-direction:column; gap:1.25rem;">
         <!-- Ringkasan Akun -->
-        <div style="display:flex; align-items:center; gap:1rem; padding:1rem; background:rgba(255,255,255,0.03); border:1px solid var(--border-subtle); border-radius:var(--radius-lg);">
-          <img id="profile-modal-avatar" src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=160&q=80" alt="Avatar" style="width:56px; height:56px; border-radius:50%; object-fit:cover; border:2px solid var(--bedas-emerald-400);">
+        <div
+          style="display:flex; align-items:center; gap:1rem; padding:1rem; background:rgba(255,255,255,0.03); border:1px solid var(--border-subtle); border-radius:var(--radius-lg);">
+          <img id="profile-modal-avatar" src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=160&q=80"
+            alt="Avatar"
+            style="width:56px; height:56px; border-radius:50%; object-fit:cover; border:2px solid var(--bedas-emerald-400);">
           <div style="flex:1;">
-            <h4 id="profile-modal-fullname" style="font-family:var(--font-heading); font-size:1.05rem; font-weight:800; color:#ffffff; margin-bottom:2px;">-</h4>
+            <h4 id="profile-modal-fullname"
+              style="font-family:var(--font-heading); font-size:1.05rem; font-weight:800; color:#ffffff; margin-bottom:2px;">
+              -</h4>
             <div id="profile-modal-jabatan" style="font-size:0.78rem; color:var(--text-muted);">-</div>
             <div style="margin-top:4px; display:flex; align-items:center; gap:0.5rem;">
-              <span id="profile-modal-badge" class="role-pill" style="background:var(--bedas-emerald-600); color:#ffffff; font-size:0.68rem;">ROLE</span>
-              <span id="profile-modal-username" style="font-family:var(--font-mono); font-size:0.75rem; color:var(--bedas-emerald-300);">@username</span>
+              <span id="profile-modal-badge" class="role-pill"
+                style="background:var(--bedas-emerald-600); color:#ffffff; font-size:0.68rem;">ROLE</span>
+              <span id="profile-modal-username"
+                style="font-family:var(--font-mono); font-size:0.75rem; color:var(--bedas-emerald-300);">@username</span>
             </div>
           </div>
         </div>
 
         <!-- Form Ganti Password -->
-        <form id="form-change-password" onsubmit="handleChangePassword(event)" style="display:flex; flex-direction:column; gap:0.95rem;">
-          <div style="font-family:var(--font-heading); font-size:0.9rem; font-weight:700; color:var(--bedas-gold-400); display:flex; align-items:center; gap:0.4rem;">
+        <form id="form-change-password" onsubmit="handleChangePassword(event)"
+          style="display:flex; flex-direction:column; gap:0.95rem;">
+          <div
+            style="font-family:var(--font-heading); font-size:0.9rem; font-weight:700; color:var(--bedas-gold-400); display:flex; align-items:center; gap:0.4rem;">
             <i class="fas fa-key"></i> Ubah Kata Sandi (Ganti Password)
           </div>
 
           <div class="form-group-bedas">
             <label class="form-label-bedas" for="pwd-current">Kata Sandi Saat Ini <span class="req">*</span></label>
-            <input type="password" id="pwd-current" class="form-input-bedas" placeholder="Masukkan kata sandi lama" required>
+            <input type="password" id="pwd-current" class="form-input-bedas" placeholder="Masukkan kata sandi lama"
+              required>
           </div>
 
           <div class="form-group-bedas">
             <label class="form-label-bedas" for="pwd-new">Kata Sandi Baru <span class="req">*</span></label>
-            <input type="password" id="pwd-new" class="form-input-bedas" placeholder="Minimal 6 karakter" required minlength="6">
+            <input type="password" id="pwd-new" class="form-input-bedas" placeholder="Minimal 6 karakter" required
+              minlength="6">
           </div>
 
           <div class="form-group-bedas">
-            <label class="form-label-bedas" for="pwd-confirm">Konfirmasi Kata Sandi Baru <span class="req">*</span></label>
-            <input type="password" id="pwd-confirm" class="form-input-bedas" placeholder="Ketik ulang kata sandi baru" required minlength="6">
+            <label class="form-label-bedas" for="pwd-confirm">Konfirmasi Kata Sandi Baru <span
+                class="req">*</span></label>
+            <input type="password" id="pwd-confirm" class="form-input-bedas" placeholder="Ketik ulang kata sandi baru"
+              required minlength="6">
           </div>
 
           <div style="display:flex; justify-content:flex-end; gap:0.5rem; margin-top:0.5rem;">
@@ -2472,7 +2879,8 @@
        ====================================================================== -->
   <div id="modal-edit-user" class="wizard-modal-wrapper" style="display:none;">
     <div class="wizard-modal-backdrop" onclick="closeEditUserModal()"></div>
-    <div class="wizard-modal-container" style="max-width:520px; animation:modalPopIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);">
+    <div class="wizard-modal-container"
+      style="max-width:520px; animation:modalPopIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);">
       <div class="wizard-header">
         <div class="wizard-title-group">
           <div class="wizard-icon-box" style="background:rgba(59,130,246,0.2); border-color:#3b82f6;">
@@ -2488,12 +2896,14 @@
         </button>
       </div>
 
-      <form id="form-edit-user" onsubmit="handleSaveEditUser(event)" style="padding:1.5rem; display:flex; flex-direction:column; gap:0.95rem;">
+      <form id="form-edit-user" onsubmit="handleSaveEditUser(event)"
+        style="padding:1.5rem; display:flex; flex-direction:column; gap:0.95rem;">
         <input type="hidden" id="edit-user-id">
 
         <div class="form-group-bedas">
           <label class="form-label-bedas">Username Login</label>
-          <input type="text" id="edit-user-username" class="form-input-bedas" readonly style="opacity:0.7; cursor:not-allowed;">
+          <input type="text" id="edit-user-username" class="form-input-bedas" readonly
+            style="opacity:0.7; cursor:not-allowed;">
         </div>
 
         <div class="form-group-bedas">
@@ -2529,7 +2939,8 @@
 
         <div class="form-group-bedas">
           <label class="form-label-bedas">Reset Kata Sandi Baru (Opsional)</label>
-          <input type="password" id="edit-user-newpassword" class="form-input-bedas" placeholder="Biarkan kosong jika tidak ingin mengganti password">
+          <input type="password" id="edit-user-newpassword" class="form-input-bedas"
+            placeholder="Biarkan kosong jika tidak ingin mengganti password">
         </div>
 
         <div style="display:flex; justify-content:flex-end; gap:0.5rem; margin-top:0.5rem;">
@@ -2560,4 +2971,5 @@
   <script src="js/wizard.js"></script>
   <script src="js/motion-fx.js"></script>
 </body>
+
 </html>

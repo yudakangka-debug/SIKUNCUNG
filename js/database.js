@@ -76,10 +76,13 @@ class SikuncungDatabase {
       localStorage.setItem(DB_KEYS.USERS, JSON.stringify(SEED_USERS));
     }
 
-    // 2. Inisialisasi Tabel Kunjungan
-    if (!localStorage.getItem(DB_KEYS.KUNJUNGAN)) {
-      const initialVisits = (typeof SEED_KUNJUNGAN !== "undefined") ? SEED_KUNJUNGAN : [];
-      localStorage.setItem(DB_KEYS.KUNJUNGAN, JSON.stringify(initialVisits));
+    // 2. Inisialisasi Tabel Kunjungan (kosong — sumber tunggal Google Spreadsheet)
+    if (!localStorage.getItem("SIKUNCUNG_SHEETS_ONLY_KUNJUNGAN_V1")) {
+      localStorage.setItem(DB_KEYS.KUNJUNGAN, JSON.stringify([]));
+      localStorage.setItem("SIKUNCUNG_DATA_V1", JSON.stringify([]));
+      localStorage.setItem("SIKUNCUNG_SHEETS_ONLY_KUNJUNGAN_V1", "1");
+    } else if (!localStorage.getItem(DB_KEYS.KUNJUNGAN)) {
+      localStorage.setItem(DB_KEYS.KUNJUNGAN, JSON.stringify([]));
     }
 
     // 3. Inisialisasi Master Desa
@@ -542,10 +545,8 @@ class SikuncungDatabase {
 
   resetFactoryDatabase() {
     localStorage.setItem(DB_KEYS.USERS, JSON.stringify(SEED_USERS));
-    if (typeof SEED_KUNJUNGAN !== "undefined") {
-      this.saveKunjungan(SEED_KUNJUNGAN);
-    }
-    this.logActivity("admin", "RESET_FACTORY", "Database direset ke pengaturan awal (Seed 9 Desa Cikancung)");
+    this.saveKunjungan([]);
+    this.logActivity("admin", "RESET_FACTORY", "Database lokal direset (Data kunjungan tetap bersumber dari Google Spreadsheet)");
     return { success: true };
   }
 }

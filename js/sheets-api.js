@@ -230,15 +230,13 @@
         throw new Error((res && (res.error || res.message)) || "Gagal mengambil data Google Sheets");
       }
 
-      // 1. Kunjungan (jangan timpa seed lokal jika sheet kunjungan masih kosong 0 baris)
-      if (Array.isArray(res.kunjungan) && res.kunjungan.length > 0) {
-        window.dataKunjungan = res.kunjungan;
-        if (typeof sikuncungDb !== "undefined") {
-          sikuncungDb.saveKunjungan(res.kunjungan);
-        } else {
-          localStorage.setItem("SIKUNCUNG_DATA_V1", JSON.stringify(res.kunjungan));
-          localStorage.setItem("SIKUNCUNG_DB_KUNJUNGAN_V1", JSON.stringify(res.kunjungan));
-        }
+      // 1. Kunjungan — 100% Single Source of Truth dari Google Spreadsheet (termasuk jika 0 baris / kosong)
+      window.dataKunjungan = Array.isArray(res.kunjungan) ? res.kunjungan : [];
+      if (typeof sikuncungDb !== "undefined") {
+        sikuncungDb.saveKunjungan(window.dataKunjungan);
+      } else {
+        localStorage.setItem("SIKUNCUNG_DATA_V1", JSON.stringify(window.dataKunjungan));
+        localStorage.setItem("SIKUNCUNG_DB_KUNJUNGAN_V1", JSON.stringify(window.dataKunjungan));
       }
 
       // 2. Master Desa
@@ -293,21 +291,13 @@
       if (typeof renderDatabaseAuditLogs === "function") renderDatabaseAuditLogs();
       if (typeof renderProfilPejabatDanStruktur === "function") renderProfilPejabatDanStruktur();
 
-      const sheetEmptyHint = !res.kunjungan || res.kunjungan.length === 0;
-      updateCloudStatusPill("connected", sheetEmptyHint ? "SHEETS SIAP (0 DATA)" : "SHEETS ONLINE");
+      updateCloudStatusPill("connected", "SHEETS ONLINE");
 
       if (!options.silent && typeof showToast === "function") {
-        if (sheetEmptyHint) {
-          showToast(
-            "✅ Terhubung ke Google Sheets! Sheet Kunjungan masih kosong — Anda bisa klik 'Upload Data Awal ke Sheets' di Panel Admin.",
-            "info"
-          );
-        } else {
-          showToast(
-            `✅ Sinkronisasi Google Sheets berhasil (${res.kunjungan.length} kunjungan, ${res.desa.length} desa, ${res.users.length} akun).`,
-            "success"
-          );
-        }
+        showToast(
+          `✅ Sinkronisasi Google Spreadsheet berhasil (${window.dataKunjungan.length} kunjungan, ${res.desa.length} desa, ${res.users.length} akun).`,
+          "success"
+        );
       }
 
       return { success: true, data: res };
@@ -356,11 +346,21 @@
     updateCloudStatusPill("syncing", "MEMPERBARUI...");
     try {
       const res = await callApi("updateKunjungan", { id, data: visitData }, "POST");
-      updateCloudStatusPill(res && res.success ? "connected" : "error");
+      if (res && res.success) {
+        updateCloudStatusPill("connected", "SHEETS ONLINE");
+        if (typeof showToast === "function") {
+          showToast("✅ Perubahan data kunjungan tersimpan di Google Spreadsheet!", "success");
+        }
+      } else {
+        throw new Error((res && (res.error || res.message)) || "Gagal update Google Sheets");
+      }
       return res;
     } catch (err) {
       console.warn("[SIKUNCUNG Cloud] updateKunjungan error:", err);
-      updateCloudStatusPill("error");
+      updateCloudStatusPill("error", "GAGAL UPDATE");
+      if (typeof showToast === "function") {
+        showToast("Gagal memperbarui data di Google Spreadsheet: " + err.message, "warning");
+      }
       return { success: false, error: err.message };
     }
   }
@@ -370,11 +370,21 @@
     updateCloudStatusPill("syncing", "MENGHAPUS...");
     try {
       const res = await callApi("deleteKunjungan", { id }, "POST");
-      updateCloudStatusPill(res && res.success ? "connected" : "error");
+      if (res && res.success) {
+        updateCloudStatusPill("connected", "SHEETS ONLINE");
+        if (typeof showToast === "function") {
+          showToast(`✅ Data kunjungan [${id}] terhapus permanen dari Google Spreadsheet!`, "success");
+        }
+      } else {
+        throw new Error((res && (res.error || res.message)) || "Gagal hapus di Google Sheets");
+      }
       return res;
     } catch (err) {
       console.warn("[SIKUNCUNG Cloud] deleteKunjungan error:", err);
-      updateCloudStatusPill("error");
+      updateCloudStatusPill("error", "GAGAL HAPUS");
+      if (typeof showToast === "function") {
+        showToast("Gagal menghapus dari Google Spreadsheet: " + err.message, "warning");
+      }
       return { success: false, error: err.message };
     }
   }
