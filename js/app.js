@@ -405,6 +405,8 @@ function applyWargaAndPengaduanMode() {
     }
   }
 
+  // Render ulang tabel data kunjungan & feed pengaduan agar tombol aksi sesuai hak akses role terbaru
+  renderDataTable();
   renderAspirasiFeed();
 
   // Sinkronkan posisi glider navigasi setelah tab tampil/tersembunyi sesuai role
@@ -485,6 +487,11 @@ function switchTab(tabId) {
     }, 150);
   }
 
+  // Khusus Tab Data Kunjungan, render ulang agar tombol Hapus/Aksi selalu sesuai role aktif
+  if (tabId === "data") {
+    renderDataTable();
+  }
+
   // Khusus Profil Pejabat & Struktur Organisasi
   if (tabId === "profil") {
     renderProfilPejabatDanStruktur();
@@ -530,6 +537,11 @@ function renderDataTable(filteredData = null) {
   }
 
   const roleObj = DAFTAR_ROLES.find(r => r.id === window.currentUserRole) || DAFTAR_ROLES[0];
+  const authUser = window.currentAuthUser || (typeof sikuncungDb !== "undefined" ? sikuncungDb.getCurrentUser() : null);
+  const canDeleteVisit = Boolean(
+    roleObj.bisaHapus ||
+    (authUser && (authUser.role === "admin" || authUser.role === "camat"))
+  );
 
   tbody.innerHTML = list.map(item => {
     const pilar = PILAR_KUNJUNGAN[item.kategori] || PILAR_KUNJUNGAN.pemerintahan;
@@ -591,7 +603,7 @@ function renderDataTable(filteredData = null) {
             <button class="btn-cell-icon" title="Lihat di Peta GIS" onclick="viewOnGisMap('${item.id}')">
               <i class="fas fa-map-marked-alt"></i>
             </button>
-            ${roleObj.bisaHapus ? `
+            ${canDeleteVisit ? `
               <button class="btn-cell-icon btn-delete" title="Hapus Kunjungan" onclick="confirmDeleteVisit('${item.id}')">
                 <i class="fas fa-trash-alt"></i>
               </button>
@@ -1209,32 +1221,39 @@ function showDeleteConfirmation(options) {
  */
 function confirmDeleteVisit(id) {
   const roleObj = DAFTAR_ROLES.find(r => r.id === window.currentUserRole) || DAFTAR_ROLES[0];
-  if (!roleObj.bisaHapus) {
+  const authUser = window.currentAuthUser || (typeof sikuncungDb !== "undefined" ? sikuncungDb.getCurrentUser() : null);
+  const canDelete = Boolean(
+    roleObj.bisaHapus ||
+    (authUser && (authUser.role === "admin" || authUser.role === "camat"))
+  );
+  if (!canDelete) {
     showToast("Anda tidak memiliki wewenang untuk menghapus data kunjungan.", "warning");
     return;
   }
 
-  const visit = window.dataKunjungan.find(v => v.id === id);
+  const visit = window.dataKunjungan.find(v => String(v.id) === String(id));
   const judul = visit ? visit.judul : id;
 
   showDeleteConfirmation({
     title: "Hapus Kegiatan Kunjungan?",
-    message: `Apakah Anda yakin ingin menghapus data kunjungan <strong>"${judul}"</strong> (ID: <code>${id}</code>)? Tindakan ini akan menghapus data dari tabel, peta GIS, dan dashboard.`,
+    message: `Apakah Anda yakin ingin menghapus data kunjungan <strong>"${judul}"</strong> (ID: <code>${id}</code>)? Tindakan ini akan menghapus data dari tabel, peta GIS, dashboard, dan Google Spreadsheet.`,
     onConfirm: () => {
-      window.dataKunjungan = window.dataKunjungan.filter(v => v.id !== id);
+      window.dataKunjungan = window.dataKunjungan.filter(v => String(v.id) !== String(id));
       if (typeof sikuncungDb !== "undefined") {
         sikuncungDb.deleteKunjungan(id);
       }
       saveStateToLocalStorage();
-      renderVisitMarkers();
-      initDashboard();
-      renderDataTable();
+      if (typeof renderVisitMarkers === "function") renderVisitMarkers();
+      if (typeof updateGisSidebarList === "function") updateGisSidebarList(window.dataKunjungan);
+      if (typeof initDashboard === "function") initDashboard();
+      if (typeof renderDataTable === "function") renderDataTable();
+      if (typeof updateWargaSimpleStats === "function") updateWargaSimpleStats();
 
       const countBadge = document.getElementById("nav-count-badge");
       if (countBadge) countBadge.textContent = window.dataKunjungan.length;
 
       if (typeof renderDatabaseAuditLogs === "function") renderDatabaseAuditLogs();
-      showToast(`Data kunjungan [${id}] berhasil dihapus.`, "info");
+      showToast(`Data kunjungan [${id}] berhasil dihapus.`, "success");
       playTone(320, 0.15);
 
       // Sinkronkan penghapusan ke Google Spreadsheet

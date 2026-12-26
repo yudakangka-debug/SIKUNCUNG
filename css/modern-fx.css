@@ -870,6 +870,17 @@ body.light-theme .aspirasi-feed-item {
   }
 }
 
+/* Pastikan semua Modal Konfirmasi & Detail selalu di lapisan paling atas */
+.modal-overlay,
+.wizard-modal-wrapper,
+.auth-gate-modal-wrapper {
+  z-index: 9500 !important;
+}
+
+#modal-confirm-delete {
+  z-index: 9800 !important;
+}
+
 /* Scrollbars */
 ::-webkit-scrollbar {
   width: 7px;
