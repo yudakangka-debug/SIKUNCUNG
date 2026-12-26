@@ -699,8 +699,11 @@
       if (res.success) {
         updateKopSuratLivePreview();
         if (typeof renderDatabaseAuditLogs === "function") renderDatabaseAuditLogs();
-        if (typeof showToast === "function") showToast("✅ Master Kop Surat & Penandatangan berhasil disimpan!", "success");
+        if (typeof showToast === "function") showToast("✅ Master Kop Surat & Penandatangan disimpan!", "success");
         if (typeof playTone === "function") playTone(760, 0.12);
+        if (typeof window.sikuncungCloud !== "undefined" && window.sikuncungCloud.isConfigured() && typeof window.sikuncungCloud.saveKopSurat === "function") {
+          window.sikuncungCloud.saveKopSurat(data);
+        }
       } else if (typeof showToast === "function") {
         showToast(res.message, "warning");
       }
@@ -709,9 +712,12 @@
 
   function handleResetMasterKopSurat() {
     if (typeof sikuncungDb !== "undefined") {
-      sikuncungDb.resetKopSurat();
+      const res = sikuncungDb.resetKopSurat();
       renderMasterKopSuratUI();
       if (typeof showToast === "function") showToast("Master Kop Surat dikembalikan ke standar awal.", "info");
+      if (res && res.kop && typeof window.sikuncungCloud !== "undefined" && window.sikuncungCloud.isConfigured() && typeof window.sikuncungCloud.saveKopSurat === "function") {
+        window.sikuncungCloud.saveKopSurat(res.kop);
+      }
     }
   }
 

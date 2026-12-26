@@ -641,68 +641,13 @@ class SikuncungDatabase {
   }
 
   // ==========================================
-  // BACKUP & RESTORE / EXPORT IMPORT
+  // DATABASE RECOVERY (100% GOOGLE SPREADSHEET — TANPA FILE JSON)
   // ==========================================
-
-  exportDatabaseJson() {
-    const fullBackup = {
-      app: "SIKUNCUNG - Sistem Informasi Kunjungan Cikancung",
-      versi: "2.6 BEDAS",
-      exportedAt: new Date().toISOString(),
-      tables: {
-        users: this.getUsers(),
-        kunjungan: this.getKunjungan(),
-        desa: JSON.parse(localStorage.getItem(DB_KEYS.DESA) || "[]"),
-        pejabat: this.getPejabat(),
-        kopSurat: this.getKopSurat(),
-        socialConfig: this.getSocialConfig(),
-        socialLinks: this.getAllVisitSocialLinks(),
-        aspirasi: JSON.parse(localStorage.getItem(DB_KEYS.ASPIRASI) || "[]"),
-        logs: this.getLogs()
-      }
-    };
-
-    const jsonStr = JSON.stringify(fullBackup, null, 2);
-    const blob = new Blob([jsonStr], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `SIKUNCUNG_DATABASE_BACKUP_${new Date().toISOString().slice(0, 10)}.json`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-
-    this.logActivity(this.getCurrentUser()?.username || "admin", "EXPORT_DATABASE", "Ekspor backup database JSON selesai");
-  }
-
-  importDatabaseJson(jsonData) {
-    try {
-      const data = typeof jsonData === "string" ? JSON.parse(jsonData) : jsonData;
-      if (!data.tables) {
-        return { success: false, message: "Format file JSON tidak valid untuk database SIKUNCUNG!" };
-      }
-
-      if (data.tables.users) localStorage.setItem(DB_KEYS.USERS, JSON.stringify(data.tables.users));
-      if (data.tables.kunjungan) this.saveKunjungan(data.tables.kunjungan);
-      if (data.tables.desa) localStorage.setItem(DB_KEYS.DESA, JSON.stringify(data.tables.desa));
-      if (data.tables.pejabat) this.savePejabat(data.tables.pejabat);
-      if (data.tables.kopSurat) this.saveKopSurat(data.tables.kopSurat);
-      if (data.tables.socialConfig) this.saveSocialConfig(data.tables.socialConfig);
-      if (data.tables.socialLinks) localStorage.setItem(DB_KEYS.SOCIAL_LINKS, JSON.stringify(data.tables.socialLinks));
-      if (data.tables.aspirasi) localStorage.setItem(DB_KEYS.ASPIRASI, JSON.stringify(data.tables.aspirasi));
-
-      this.logActivity("admin", "IMPORT_DATABASE", "Restorasi database dari file JSON berhasil");
-      return { success: true };
-    } catch (e) {
-      return { success: false, message: "Gagal memproses data JSON: " + e.message };
-    }
-  }
 
   resetFactoryDatabase() {
     localStorage.setItem(DB_KEYS.USERS, JSON.stringify(SEED_USERS));
     this.saveKunjungan([]);
-    this.logActivity("admin", "RESET_FACTORY", "Database lokal direset (Data kunjungan tetap bersumber dari Google Spreadsheet)");
+    this.logActivity("admin", "RESET_CACHE_LOKAL", "Cache lokal direset; seluruh Data Master & Kunjungan ditarik ulang dari Google Spreadsheet");
     return { success: true };
   }
 

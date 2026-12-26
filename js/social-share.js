@@ -804,6 +804,9 @@
         if (typeof renderDatabaseAuditLogs === "function") renderDatabaseAuditLogs();
         if (typeof showToast === "function") showToast("✅ Pengaturan Media Sosial (Facebook, Instagram & WAG) disimpan!", "success");
         if (typeof playTone === "function") playTone(760, 0.12);
+        if (typeof window.sikuncungCloud !== "undefined" && window.sikuncungCloud.isConfigured() && typeof window.sikuncungCloud.saveSocialConfig === "function") {
+          window.sikuncungCloud.saveSocialConfig(data);
+        }
       }
     }
   }

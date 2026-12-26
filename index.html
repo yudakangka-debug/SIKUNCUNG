@@ -1570,14 +1570,12 @@
             </div>
             <div class="hero-right-action">
               <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
-                <button class="btn-primary-bedas" onclick="sikuncungDb.exportDatabaseJson()">
-                  <i class="fas fa-download"></i> Backup DB (JSON)
+                <button class="btn-primary-bedas" onclick="syncAllMastersToGoogleSheets()">
+                  <i class="fas fa-cloud-arrow-up"></i> Sinkron Semua Master ke Sheets
                 </button>
-                <button class="btn-table-action" onclick="document.getElementById('input-import-db-file').click()">
-                  <i class="fas fa-upload"></i> Restore DB
+                <button class="btn-table-action" onclick="openMasterGoogleSpreadsheet()" style="color:#34d399; border-color:rgba(16,185,129,0.45);">
+                  <i class="fas fa-table"></i> Buka Google Spreadsheet
                 </button>
-                <input type="file" id="input-import-db-file" accept=".json" style="display:none;"
-                  onchange="handleImportDatabase(event)">
               </div>
             </div>
           </div>
@@ -1606,8 +1604,8 @@
               <span>Master Kop Surat &amp; Laporan</span>
             </button>
             <button class="admin-subtab-btn" data-subtab="api" onclick="switchAdminSubtab('api')">
-              <i class="fas fa-key" style="color:var(--bedas-gold-400);"></i>
-              <span>Konfigurasi API & Cadangan</span>
+              <i class="fas fa-table" style="color:var(--bedas-gold-400);"></i>
+              <span>Google Sheets &amp; API</span>
             </button>
             <button class="admin-subtab-btn" data-subtab="audit" onclick="switchAdminSubtab('audit')">
               <i class="fas fa-clipboard-list" style="color:#60a5fa;"></i>
@@ -1906,11 +1904,14 @@
                     <span>Kelola Profil Pejabat Struktural &amp; Struktur Organisasi (SOTK)</span>
                   </div>
                   <p style="font-size:0.74rem; color:#94a3b8; margin:3px 0 0 0;">
-                    Ubah nama, gelar, jabatan, pangkat, foto, tupoksi, maupun posisi bagan SOTK (Camat, Sekcam, Kasubbag Kesekretariatan, atau Kasi).
+                    Master Struktur Organisasi tersimpan langsung pada sheet <code>Pejabat_Struktural</code> di Google Spreadsheet (Camat, Sekcam, 2 Kasubbag Kesekretariatan, &amp; 5 Kasi).
                   </p>
                 </div>
-                <div style="display:flex; gap:0.5rem; align-items:center;">
+                <div style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap;">
                   <span class="tab-badge" id="db-pejabat-count-badge">9 Pejabat</span>
+                  <button type="button" class="btn-table-action" onclick="syncPejabatToGoogleSheets()" style="font-size:0.76rem; color:#34d399; border-color:rgba(16,185,129,0.45);">
+                    <i class="fas fa-table"></i> Sinkron ke Google Sheets
+                  </button>
                   <button type="button" class="btn-primary-bedas" onclick="openTambahPejabatModal()" style="font-size:0.78rem; padding:0.45rem 0.9rem;">
                     <i class="fas fa-plus-circle"></i> Tambah Pejabat
                   </button>
@@ -2362,13 +2363,13 @@
                 </p>
 
                 <div style="display:flex; flex-direction:column; gap:0.6rem; margin-top:0.5rem;">
-                  <button type="button" class="btn-table-action" onclick="sikuncungDb.exportDatabaseJson()"
+                  <button type="button" class="btn-table-action" onclick="syncAllMastersToGoogleSheets()"
                     style="color:#34d399;">
-                    <i class="fas fa-file-export"></i> Unduh Cadangan Data Dahulu
+                    <i class="fas fa-table"></i> Sinkron Semua Master ke Google Sheets
                   </button>
                   <button type="button" class="btn-table-action" onclick="handleResetFactory()"
                     style="background:rgba(239,68,68,0.15); border-color:#ef4444; color:#fca5a5;">
-                    <i class="fas fa-rotate-left"></i> Reset Database ke Pengaturan Pabrik
+                    <i class="fas fa-rotate-left"></i> Reset Cache Lokal &amp; Tarik Ulang Google Sheets
                   </button>
                 </div>
               </div>
@@ -2404,9 +2405,9 @@
                     <button type="button" class="btn-primary-bedas" onclick="openUserProfileModal()">
                       <i class="fas fa-key"></i> Ganti Password Admin
                     </button>
-                    <button type="button" class="btn-table-action" onclick="sikuncungDb.exportDatabaseJson()"
-                      style="color:#fbbf24; border-color:rgba(245,158,11,0.45);">
-                      <i class="fas fa-download"></i> Backup Darurat JSON
+                    <button type="button" class="btn-table-action" onclick="openMasterGoogleSpreadsheet()"
+                      style="color:#34d399; border-color:rgba(16,185,129,0.45);">
+                      <i class="fas fa-table"></i> Buka Google Spreadsheet
                     </button>
                   </div>
                 </div>
@@ -2447,8 +2448,7 @@
                       hanya untuk akun resmi Admin Kecamatan.</li>
                     <li>Manfaatkan fitur <strong>Riwayat Versi (Version History)</strong> Google Sheets jika ada data
                       terhapus tidak sengaja.</li>
-                    <li>Lakukan <strong>Backup JSON rutin</strong> minimal 1 bulan sekali dan simpan di media offline
-                      kantor.</li>
+                    <li>Gunakan fitur <strong>Salin Spreadsheet (Make a Copy)</strong> di Google Drive secara berkala sebagai arsip cadangan resmi kantor.</li>
                   </ul>
                 </div>
 
@@ -2506,7 +2506,7 @@
                     <code>js/config.js</code>.
                   </li>
                   <li><strong>Pulihkan Data (Recovery):</strong> Gunakan <em>Riwayat Versi (Version History)</em> di
-                    Google Spreadsheet atau fitur <em>Restore DB</em> dari file Backup JSON terakhir.</li>
+                    Google Spreadsheet untuk mengembalikan data secara instan ke titik waktu sebelumnya.</li>
                   <li><strong>Pelaporan Resmi:</strong> Dokumentasikan kronologi kejadian dan laporkan ke
                     <strong>Diskominfo / CSIRT Kabupaten Bandung</strong> untuk penanganan forensik lebih lanjut.
                   </li>

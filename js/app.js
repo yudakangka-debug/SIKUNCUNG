@@ -3537,39 +3537,77 @@ async function locateDesaPicker() {
 }
 
 /**
- * Handle Import Database dari File JSON
+ * Buka Google Spreadsheet Database Utama SIKUNCUNG di tab baru
  */
-function handleImportDatabase(event) {
-  const file = event.target.files[0];
-  if (!file) return;
-
-  const reader = new FileReader();
-  reader.onload = function(e) {
-    const res = sikuncungDb.importDatabaseJson(e.target.result);
-    if (res.success) {
-      showToast("Restorasi database berhasil! Memuat ulang data...", "success");
-      playTone(770, 0.15);
-      setTimeout(() => {
-        window.location.reload();
-      }, 1000);
-    } else {
-      showToast(res.message, "warning");
-    }
-  };
-  reader.readAsText(file);
+async function openMasterGoogleSpreadsheet() {
+  if (typeof window.sikuncungCloud === "undefined" || !window.sikuncungCloud.isConfigured()) {
+    showToast("Google Spreadsheet belum terhubung!", "warning");
+    return;
+  }
+  showToast("Membuka Google Spreadsheet Master SIKUNCUNG...", "info");
+  const pingRes = await window.sikuncungCloud.ping();
+  if (pingRes && pingRes.success && pingRes.spreadsheetUrl) {
+    window.open(pingRes.spreadsheetUrl, "_blank", "noopener");
+  } else {
+    showToast("Gagal memperoleh tautan Google Spreadsheet: " + (pingRes?.error || "Periksa koneksi"), "warning");
+  }
 }
 
 /**
- * Handle Reset Database ke Kondisi Pabrik
+ * Sinkronkan Master Struktur Organisasi (Pejabat_Struktural) langsung ke Google Spreadsheet
+ */
+async function syncPejabatToGoogleSheets() {
+  if (typeof window.sikuncungCloud === "undefined" || !window.sikuncungCloud.isConfigured()) {
+    showToast("Google Spreadsheet belum terhubung!", "warning");
+    return;
+  }
+  const list = typeof sikuncungDb !== "undefined" ? sikuncungDb.getPejabat() : [];
+  showToast(`Menyinkronkan ${list.length} Pejabat Struktur Organisasi ke Google Spreadsheet...`, "info");
+  const res = await window.sikuncungCloud.savePejabat(list);
+  if (res && res.success) {
+    playTone(880, 0.16);
+    await window.sikuncungCloud.syncFromSheets({ silent: true });
+  }
+}
+
+/**
+ * Sinkronkan SEMUA Master Data (Struktur Organisasi, 9 Desa, Kop Surat, Medsos) ke Google Spreadsheet
+ */
+async function syncAllMastersToGoogleSheets() {
+  if (typeof window.sikuncungCloud === "undefined" || !window.sikuncungCloud.isConfigured()) {
+    showToast("Google Spreadsheet belum terhubung!", "warning");
+    return;
+  }
+  showToast("Menyinkronkan seluruh Master Data (Struktur Organisasi, Desa, Kop Surat, Medsos) ke Google Spreadsheet...", "info");
+  try {
+    if (typeof sikuncungDb !== "undefined") {
+      await window.sikuncungCloud.savePejabat(sikuncungDb.getPejabat());
+      await window.sikuncungCloud.saveDesa(sikuncungDb.getDesa());
+      if (typeof window.sikuncungCloud.saveKopSurat === "function") {
+        await window.sikuncungCloud.saveKopSurat(sikuncungDb.getKopSurat());
+      }
+      if (typeof window.sikuncungCloud.saveSocialConfig === "function") {
+        await window.sikuncungCloud.saveSocialConfig(sikuncungDb.getSocialConfig());
+      }
+    }
+    await window.sikuncungCloud.syncFromSheets({ silent: false });
+    playTone(880, 0.2);
+  } catch (err) {
+    showToast("Gagal sinkronisasi Master ke Google Spreadsheet: " + (err.message || err), "warning");
+  }
+}
+
+/**
+ * Handle Reset Cache Lokal & Tarik Ulang dari Google Spreadsheet
  */
 function handleResetFactory() {
-  if (confirm("PERINGATAN: Apakah Anda yakin ingin mereset seluruh database ke default pabrik? Tindakan ini tidak dapat dibatalkan.")) {
+  if (confirm("Reset cache lokal browser dan tarik ulang seluruh Data Master & Kunjungan terbaru dari Google Spreadsheet?")) {
     sikuncungDb.resetFactoryDatabase();
-    showToast("Database berhasil direset ke pengaturan awal Bandung Bedas!", "success");
+    showToast("Cache lokal direset! Menarik ulang seluruh data dari Google Spreadsheet...", "success");
     playTone(550, 0.2);
     setTimeout(() => {
       window.location.reload();
-    }, 1000);
+    }, 900);
   }
 }
 
@@ -3716,21 +3754,17 @@ async function uploadLocalDataToGoogleSheets() {
     return;
   }
 
-  const list = window.dataKunjungan || [];
-  if (list.length === 0) {
-    showToast("Tidak ada data kunjungan lokal untuk diunggah.", "warning");
-    return;
-  }
+  await syncAllMastersToGoogleSheets();
 
-  showToast(`Mengunggah ${list.length} data kunjungan ke Google Spreadsheet...`, "info");
-  const res = await window.sikuncungCloud.bulkSyncKunjungan(list);
-  if (res && res.success) {
-    showToast(`✅ Berhasil! ${res.inserted} data baru ditambahkan (Total di Google Sheet: ${res.totalInSheet} kunjungan).`, "success");
-    playTone(880, 0.2);
-    await window.sikuncungCloud.syncFromSheets({ silent: true });
-  } else {
-    showToast("Gagal mengunggah data: " + (res?.error || res?.message || "Unknown error"), "warning");
-    playTone(280, 0.2);
+  const list = window.dataKunjungan || [];
+  if (list.length > 0) {
+    showToast(`Mengunggah ${list.length} data kunjungan ke Google Spreadsheet...`, "info");
+    const res = await window.sikuncungCloud.bulkSyncKunjungan(list);
+    if (res && res.success) {
+      showToast(`✅ Berhasil! ${res.inserted} data baru ditambahkan (Total di Google Sheet: ${res.totalInSheet} kunjungan).`, "success");
+      playTone(880, 0.2);
+      await window.sikuncungCloud.syncFromSheets({ silent: true });
+    }
   }
 }
 

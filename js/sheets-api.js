@@ -67,6 +67,8 @@
         else if (action === "bulkSyncKunjungan") runner.apiBulkSyncKunjungan(payload.data);
         else if (action === "saveDesa") runner.apiSaveDesa(payload.data);
         else if (action === "savePejabat") runner.apiSavePejabat(payload.data);
+        else if (action === "saveKopSurat") runner.apiSaveKopSurat(payload.data);
+        else if (action === "saveSocialConfig") runner.apiSaveSocialConfig(payload.data);
         else if (action === "saveAspirasi") runner.apiSaveAspirasi(payload.data);
         else if (action === "updateAspirasiStatus") runner.apiUpdateAspirasiStatus(payload.id, payload.status);
         else if (action === "deleteAspirasi") runner.apiDeleteAspirasi(payload.id);
@@ -267,12 +269,26 @@
         }
       }
 
-      // 2b. Profil Pejabat Struktural (jika tersedia di Google Sheets)
+      // 2b. Master Struktur Organisasi / Pejabat Struktural (dari Google Sheets)
       if (Array.isArray(res.pejabat) && res.pejabat.length > 0) {
         if (typeof sikuncungDb !== "undefined" && typeof sikuncungDb.savePejabat === "function") {
           sikuncungDb.savePejabat(res.pejabat);
         } else {
           localStorage.setItem("SIKUNCUNG_DB_PEJABAT_V1", JSON.stringify(res.pejabat));
+        }
+      }
+
+      // 2c. Master Kop Surat & Logo (dari Google Sheets)
+      if (res.kopSurat && typeof res.kopSurat === "object" && Object.keys(res.kopSurat).length > 0) {
+        if (typeof sikuncungDb !== "undefined" && typeof sikuncungDb.saveKopSurat === "function") {
+          sikuncungDb.saveKopSurat(res.kopSurat);
+        }
+      }
+
+      // 2d. Master Media Sosial & WAG (dari Google Sheets)
+      if (res.socialConfig && typeof res.socialConfig === "object" && Object.keys(res.socialConfig).length > 0) {
+        if (typeof sikuncungDb !== "undefined" && typeof sikuncungDb.saveSocialConfig === "function") {
+          sikuncungDb.saveSocialConfig(res.socialConfig);
         }
       }
 
@@ -315,6 +331,8 @@
       if (typeof renderVillageSelectOptions === "function") renderVillageSelectOptions();
       if (typeof renderDatabaseAuditLogs === "function") renderDatabaseAuditLogs();
       if (typeof renderProfilPejabatDanStruktur === "function") renderProfilPejabatDanStruktur();
+      if (typeof renderMasterKopSuratUI === "function") renderMasterKopSuratUI();
+      if (typeof renderMasterSocialUI === "function") renderMasterSocialUI();
       if (typeof updatePengaduanNotifications === "function") {
         const isStaff = Boolean(window.currentAuthUser && window.currentAuthUser.role !== "publik");
         updatePengaduanNotifications(isStaff);
@@ -531,20 +549,62 @@
 
   async function savePejabat(pejabatList) {
     if (!isConfigured()) return { success: false, offline: true };
-    updateCloudStatusPill("syncing", "SIMPAN PEJABAT...");
+    updateCloudStatusPill("syncing", "SIMPAN SOTK...");
     try {
       const res = await callApi("savePejabat", { data: pejabatList }, "POST");
       if (res && res.success) {
         updateCloudStatusPill("connected", "SHEETS ONLINE");
         if (typeof showToast === "function") {
-          showToast("✅ Profil Pejabat Struktural tersimpan di Google Spreadsheet!", "success");
+          showToast("✅ Master Struktur Organisasi (Pejabat_Struktural) tersimpan di Google Spreadsheet!", "success");
         }
       } else {
         updateCloudStatusPill("connected", "SHEETS ONLINE");
+        if (typeof showToast === "function") {
+          showToast("Perbarui Code.gs di Apps Script agar sheet Pejabat_Struktural tersinkron penuh.", "warning");
+        }
       }
       return res;
     } catch (err) {
       console.warn("[SIKUNCUNG Cloud] savePejabat error:", err);
+      updateCloudStatusPill("connected", "SHEETS ONLINE");
+      return { success: false, error: err.message };
+    }
+  }
+
+  async function saveKopSurat(kopData) {
+    if (!isConfigured()) return { success: false, offline: true };
+    updateCloudStatusPill("syncing", "SIMPAN KOP SURAT...");
+    try {
+      const res = await callApi("saveKopSurat", { data: kopData }, "POST");
+      updateCloudStatusPill("connected", "SHEETS ONLINE");
+      if (res && res.success) {
+        if (res.logoKiri && typeof sikuncungDb !== "undefined") {
+          sikuncungDb.saveKopSurat({ ...kopData, logoKiri: res.logoKiri, logoKanan: res.logoKanan || kopData.logoKanan });
+        }
+        if (typeof showToast === "function") {
+          showToast("✅ Master Kop Surat & Logo tersimpan di Google Spreadsheet (Master_Kop_Surat)!", "success");
+        }
+      }
+      return res;
+    } catch (err) {
+      console.warn("[SIKUNCUNG Cloud] saveKopSurat error:", err);
+      updateCloudStatusPill("connected", "SHEETS ONLINE");
+      return { success: false, error: err.message };
+    }
+  }
+
+  async function saveSocialConfig(socialData) {
+    if (!isConfigured()) return { success: false, offline: true };
+    updateCloudStatusPill("syncing", "SIMPAN MEDSOS...");
+    try {
+      const res = await callApi("saveSocialConfig", { data: socialData }, "POST");
+      updateCloudStatusPill("connected", "SHEETS ONLINE");
+      if (res && res.success && typeof showToast === "function") {
+        showToast("✅ Master Media Sosial (Master_Medsos) tersimpan di Google Spreadsheet!", "success");
+      }
+      return res;
+    } catch (err) {
+      console.warn("[SIKUNCUNG Cloud] saveSocialConfig error:", err);
       updateCloudStatusPill("connected", "SHEETS ONLINE");
       return { success: false, error: err.message };
     }
@@ -685,6 +745,8 @@
     bulkSyncKunjungan,
     saveDesa,
     savePejabat,
+    saveKopSurat,
+    saveSocialConfig,
     saveAspirasi,
     updateAspirasiStatus,
     deleteAspirasi,

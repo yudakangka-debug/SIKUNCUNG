@@ -13,6 +13,8 @@ var CONFIG = {
   SHEET_KUNJUNGAN: "Kunjungan",
   SHEET_DESA: "Master_Desa",
   SHEET_PEJABAT: "Pejabat_Struktural",
+  SHEET_KOP_SURAT: "Master_Kop_Surat",
+  SHEET_MEDSOS: "Master_Medsos",
   SHEET_ASPIRASI: "Aspirasi",
   SHEET_USERS: "Pengguna",
   SHEET_LOGS: "Audit_Logs",
@@ -91,6 +93,10 @@ function doPost(e) {
       result = apiSaveDesa(body.data);
     } else if (action === 'savePejabat') {
       result = apiSavePejabat(body.data);
+    } else if (action === 'saveKopSurat') {
+      result = apiSaveKopSurat(body.data);
+    } else if (action === 'saveSocialConfig') {
+      result = apiSaveSocialConfig(body.data);
     } else if (action === 'saveAspirasi') {
       result = apiSaveAspirasi(body.data);
     } else if (action === 'updateAspirasiStatus') {
@@ -183,13 +189,16 @@ function setupSikuncungDatabaseAndDrive() {
     props.setProperty('DRIVE_FOLDER_ID', folder.getId());
   }
 
-  /*  3. Inisialisasi Tiap Sheet */
+  /*  3. Inisialisasi Tiap Sheet Master & Transaksi */
   initSheetKunjungan(ss);
   initSheetDesa(ss);
   initSheetPejabat(ss);
+  initSheetKopSurat(ss);
+  initSheetMedsos(ss);
   initSheetAspirasi(ss);
   initSheetUsers(ss);
   initSheetLogs(ss);
+  ensureTrafficSheet(ss);
 
   /*  Hapus Sheet default jika ada sheet lain */
   var defaultSheet = ss.getSheetByName('Sheet1') || ss.getSheetByName('Sheet 1');
@@ -342,9 +351,68 @@ function initSheetDesa(ss) {
 
 function initSheetPejabat(ss) {
   var sheet = ss.getSheetByName(CONFIG.SHEET_PEJABAT) || ss.insertSheet(CONFIG.SHEET_PEJABAT);
-  var headers = ["id", "level", "jabatan", "nama", "pangkat", "bidang", "warna", "icon", "avatar", "tupoksi"];
+  var headers = ["id", "level", "atasan_langsung", "jabatan", "nama", "pangkat", "bidang", "warna", "icon", "avatar", "tupoksi"];
   if (sheet.getLastRow() === 0) {
     formatSheetHeader(sheet, headers);
+  }
+  if (sheet.getLastRow() <= 1) {
+    var defaultPejabat = [
+      ["pejabat-camat", 1, "Bupati Bandung", "Camat Cikancung", "Dr. H. Aep Kurnia, M.Si", "Pembina Tk. I (IV/b)", "Pimpinan Kecamatan", "#fbbf24", "fa-crown", "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80", "Memimpin, mengoordinasikan, dan mengawasi seluruh penyelenggaraan pemerintahan umum, pembangunan, pemberdayaan, sosial budaya, dan ketertiban umum di 9 Desa Kecamatan Cikancung."],
+      ["pejabat-sekmat", 2, "Camat Cikancung", "Sekretaris Kecamatan (Sekcam)", "H. Agus Salim, S.Sos., M.Si", "Pembina (IV/a)", "Kesekretariatan Kecamatan", "#10b981", "fa-building-columns", "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80", "Membantu Camat dalam pengoordinasian administrasi kesekretariatan serta membawahi langsung Kasubbag Program & Keuangan dan Kasubbag Umum & Kepegawaian."],
+      ["pejabat-kasubag-prog", 2.5, "Sekretaris Kecamatan (Sekcam)", "Kasubbag Program & Keuangan", "Rian Hendrayana, S.STP", "Penata Tk. I (III/d)", "Subbagian Program & Keuangan (Kesekretariatan)", "#34d399", "fa-chart-line", "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=200&q=80", "Berada di bawah Sekcam; menyusun rencana kerja, anggaran, evaluasi pelaporan kinerja, dan pengelolaan sistem informasi Kecamatan Cikancung."],
+      ["pejabat-kasubag-umum", 2.5, "Sekretaris Kecamatan (Sekcam)", "Kasubbag Umum & Kepegawaian", "Hj. Neni Suryani, S.AP", "Penata Tk. I (III/d)", "Subbagian Umum & Kepegawaian (Kesekretariatan)", "#34d399", "fa-folder-open", "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=200&q=80", "Berada di bawah Sekcam; mengelola tata naskah dinas, kearsipan, perlengkapan kantor, protokol, serta administrasi aparatur kecamatan."],
+      ["pejabat-kasi-pem", 3, "Camat Cikancung", "Kepala Seksi Pemerintahan", "H. Tatang Supriatna, S.IP", "Penata Tk. I (III/d)", "Pilar Pemerintahan", "#3b82f6", "fa-landmark", "https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=200&q=80", "Pembinaan tata kelola pemerintahan desa, evaluasi APBDes, pelayanan administrasi kependudukan (Adminduk), dan fasilitasi BPD."],
+      ["pejabat-kasi-pemb", 3, "Camat Cikancung", "Kepala Seksi Pembangunan", "Ir. Dadan Ramdani", "Penata Tk. I (III/d)", "Pilar Pembangunan", "#f59e0b", "fa-hard-hat", "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=200&q=80", "Monitoring dan evaluasi pembangunan infrastruktur fisik desa (jalan, jembatan, drainase, TPT, Rutilahu Bedas) serta fasilitas publik."],
+      ["pejabat-kasi-pm", 3, "Camat Cikancung", "Kepala Seksi Pemberdayaan Masyarakat", "Dra. Siti Masitoh", "Penata Tk. I (III/d)", "Pilar Pemberdayaan", "#10b981", "fa-seedling", "https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&w=200&q=80", "Pembinaan UMKM, kelompok tani/ternak, ketahanan pangan, penguatan Bumdes, Posyandu & percepatan penurunan stunting."],
+      ["pejabat-kasi-sosbud", 3, "Camat Cikancung", "Kepala Seksi Sosial Budaya", "Drs. Asep Kurniawan", "Penata Tk. I (III/d)", "Pilar Sosial Budaya", "#ec4899", "fa-users", "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=200&q=80", "Koordinasi bantuan sosial, kesehatan, pendidikan, kegiatan keagamaan, pelestarian seni budaya Sunda, serta pembinaan Karang Taruna."],
+      ["pejabat-kasi-trantibum", 3, "Camat Cikancung", "Kepala Seksi Trantibum", "H. Endang Suhendar, S.H", "Penata Tk. I (III/d)", "Pilar Trantibum", "#ef4444", "fa-shield-halved", "https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=200&q=80", "Penyelenggaraan ketenteraman dan ketertiban umum, pembinaan Satpol PP Kecamatan & Satlinmas 9 desa, pengawasan Perda, dan siaga bencana."]
+    ];
+    sheet.getRange(2, 1, defaultPejabat.length, defaultPejabat[0].length).setValues(defaultPejabat);
+  }
+}
+
+function initSheetKopSurat(ss) {
+  var sheet = ss.getSheetByName(CONFIG.SHEET_KOP_SURAT) || ss.insertSheet(CONFIG.SHEET_KOP_SURAT);
+  var headers = ["kunci", "nilai"];
+  if (sheet.getLastRow() === 0) {
+    formatSheetHeader(sheet, headers);
+  }
+  if (sheet.getLastRow() <= 1) {
+    var rows = [
+      ["logoKiri", "assets/img/sikuncung-emblem.png"],
+      ["logoKanan", ""],
+      ["tampilkanLogoKanan", "false"],
+      ["instansiInduk", "PEMERINTAH KABUPATEN BANDUNG"],
+      ["namaOpd", "KECAMATAN CIKANCUNG"],
+      ["alamat", "Jl. Raya Ciluluk – Cikancung No. 12, Cikancung, Kabupaten Bandung 40396"],
+      ["kontak", "Telepon: (022) 7950-123 • Email: kecamatancikancung@bandungkab.go.id • Portal: SIKUNCUNG BEDAS"],
+      ["nomorSuratPrefix", "090/        /Kec.Ckc/" + new Date().getFullYear()],
+      ["tempatTtd", "Cikancung"],
+      ["jabatanTtd", "CAMAT CIKANCUNG"],
+      ["namaTtd", "Dr. H. Aep Kurnia, M.Si"],
+      ["pangkatTtd", "Pembina Tk. I (IV/b)"],
+      ["nipTtd", "NIP. 19720514 199803 1 004"]
+    ];
+    sheet.getRange(2, 1, rows.length, 2).setValues(rows);
+  }
+}
+
+function initSheetMedsos(ss) {
+  var sheet = ss.getSheetByName(CONFIG.SHEET_MEDSOS) || ss.insertSheet(CONFIG.SHEET_MEDSOS);
+  var headers = ["kunci", "nilai"];
+  if (sheet.getLastRow() === 0) {
+    formatSheetHeader(sheet, headers);
+  }
+  if (sheet.getLastRow() <= 1) {
+    var rows = [
+      ["facebookUrl", "https://www.facebook.com/"],
+      ["instagramHandle", "@kecamatan_cikancung"],
+      ["instagramUrl", "https://www.instagram.com/"],
+      ["wagName", "WAG Kecamatan Cikancung BEDAS"],
+      ["wagInviteUrl", ""],
+      ["hashtags", "#KecamatanCikancung #BandungBEDAS #KabupatenBandung #SIKUNCUNG"]
+    ];
+    sheet.getRange(2, 1, rows.length, 2).setValues(rows);
   }
 }
 
@@ -507,25 +575,66 @@ function apiGetInitialData() {
       }
     }
 
-    /*  5b. Pejabat Struktural */
+    /*  5b. Master Struktur Organisasi / Pejabat Struktural */
     var sPejabat = ss.getSheetByName(CONFIG.SHEET_PEJABAT);
+    if (!sPejabat || sPejabat.getLastRow() <= 1) {
+      initSheetPejabat(ss);
+      sPejabat = ss.getSheetByName(CONFIG.SHEET_PEJABAT);
+    }
     var pejabat = [];
     if (sPejabat && sPejabat.getLastRow() > 1) {
-      var pData = sPejabat.getRange(2, 1, sPejabat.getLastRow() - 1, sPejabat.getLastColumn()).getValues();
+      var pCols = sPejabat.getLastColumn();
+      var pData = sPejabat.getRange(2, 1, sPejabat.getLastRow() - 1, pCols).getValues();
+      var hasAtasanCol = pCols >= 11;
       for (var p = 0; p < pData.length; p++) {
         var pRow = pData[p];
+        if (!pRow[0] && !pRow[3]) continue;
         pejabat.push({
-          id: String(pRow[0] || ''),
+          id: String(pRow[0] || ('pejabat-' + p)),
           level: parseFloat(pRow[1]) || 3,
-          jabatan: String(pRow[2] || ''),
-          nama: String(pRow[3] || ''),
-          pangkat: String(pRow[4] || ''),
-          bidang: String(pRow[5] || ''),
-          warna: String(pRow[6] || '#10b981'),
-          icon: String(pRow[7] || 'fa-user-tie'),
-          avatar: String(pRow[8] || ''),
-          tupoksi: String(pRow[9] || '')
+          atasan_langsung: hasAtasanCol ? String(pRow[2] || '') : '',
+          jabatan: String(hasAtasanCol ? pRow[3] : pRow[2] || ''),
+          nama: String(hasAtasanCol ? pRow[4] : pRow[3] || ''),
+          pangkat: String(hasAtasanCol ? pRow[5] : pRow[4] || ''),
+          bidang: String(hasAtasanCol ? pRow[6] : pRow[5] || ''),
+          warna: String(hasAtasanCol ? pRow[7] : pRow[6] || '#10b981'),
+          icon: String(hasAtasanCol ? pRow[8] : pRow[7] || 'fa-user-tie'),
+          avatar: String(hasAtasanCol ? pRow[9] : pRow[8] || ''),
+          tupoksi: String(hasAtasanCol ? pRow[10] : pRow[9] || '')
         });
+      }
+    }
+
+    /*  5c. Master Kop Surat */
+    var sKop = ss.getSheetByName(CONFIG.SHEET_KOP_SURAT);
+    if (!sKop || sKop.getLastRow() <= 1) {
+      initSheetKopSurat(ss);
+      sKop = ss.getSheetByName(CONFIG.SHEET_KOP_SURAT);
+    }
+    var kopSurat = {};
+    if (sKop && sKop.getLastRow() > 1) {
+      var kData = sKop.getRange(2, 1, sKop.getLastRow() - 1, 2).getValues();
+      for (var ki = 0; ki < kData.length; ki++) {
+        var kKey = String(kData[ki][0] || '').trim();
+        var kVal = kData[ki][1];
+        if (kKey) {
+          kopSurat[kKey] = kKey === 'tampilkanLogoKanan' ? (String(kVal).toLowerCase() === 'true') : String(kVal || '');
+        }
+      }
+    }
+
+    /*  5d. Master Media Sosial & WAG */
+    var sMedsos = ss.getSheetByName(CONFIG.SHEET_MEDSOS);
+    if (!sMedsos || sMedsos.getLastRow() <= 1) {
+      initSheetMedsos(ss);
+      sMedsos = ss.getSheetByName(CONFIG.SHEET_MEDSOS);
+    }
+    var socialConfig = {};
+    if (sMedsos && sMedsos.getLastRow() > 1) {
+      var mData = sMedsos.getRange(2, 1, sMedsos.getLastRow() - 1, 2).getValues();
+      for (var mi = 0; mi < mData.length; mi++) {
+        var mKey = String(mData[mi][0] || '').trim();
+        if (mKey) socialConfig[mKey] = String(mData[mi][1] || '');
       }
     }
 
@@ -534,6 +643,8 @@ function apiGetInitialData() {
       kunjungan: kunjungan,
       desa: desa,
       pejabat: pejabat,
+      kopSurat: kopSurat,
+      socialConfig: socialConfig,
       aspirasi: aspirasi,
       users: users,
       logs: logs
@@ -767,26 +878,23 @@ function apiSavePejabat(pejabatList) {
   try {
     if (!Array.isArray(pejabatList)) return { success: false, message: 'Format daftar pejabat tidak valid' };
     var ss = getDatabaseSpreadsheet();
-    var sheet = ss.getSheetByName(CONFIG.SHEET_PEJABAT);
-    if (!sheet) {
-      initSheetPejabat(ss);
-      sheet = ss.getSheetByName(CONFIG.SHEET_PEJABAT);
-    }
-
-    if (sheet.getLastRow() > 1) {
-      sheet.deleteRows(2, sheet.getLastRow() - 1);
-    }
+    var sheet = ss.getSheetByName(CONFIG.SHEET_PEJABAT) || ss.insertSheet(CONFIG.SHEET_PEJABAT);
+    var headers = ["id", "level", "atasan_langsung", "jabatan", "nama", "pangkat", "bidang", "warna", "icon", "avatar", "tupoksi"];
+    formatSheetHeader(sheet, headers);
 
     var rows = [];
     for (var i = 0; i < pejabatList.length; i++) {
       var p = pejabatList[i];
+      var lvl = parseFloat(p.level) || 3;
+      var atasan = p.atasan_langsung || (lvl === 1 ? 'Bupati Bandung' : (lvl === 2.5 ? 'Sekretaris Kecamatan (Sekcam)' : 'Camat Cikancung'));
       var avatarUrl = p.avatar || '';
       if (typeof avatarUrl === 'string' && avatarUrl.startsWith('data:image')) {
         avatarUrl = uploadPhotoToDrive(avatarUrl, 'pejabat_' + (p.id || i));
       }
       rows.push([
         p.id || ('pejabat-' + i),
-        parseFloat(p.level) || 3,
+        lvl,
+        atasan,
         p.jabatan || '',
         p.nama || '',
         p.pangkat || '',
@@ -801,8 +909,69 @@ function apiSavePejabat(pejabatList) {
     if (rows.length > 0) {
       sheet.getRange(2, 1, rows.length, rows[0].length).setValues(rows);
     }
-    apiLogActivity('admin', 'UPDATE_PEJABAT', 'Memperbarui daftar ' + rows.length + ' Pejabat Struktural Kecamatan Cikancung');
+    apiLogActivity('admin', 'UPDATE_STRUKTUR_ORGANISASI', 'Memperbarui Master Struktur Organisasi (' + rows.length + ' Pejabat) di Google Spreadsheet');
     return { success: true, count: rows.length };
+  } catch (err) {
+    return { success: false, error: err.toString() };
+  }
+}
+
+function apiSaveKopSurat(kopData) {
+  try {
+    if (!kopData || typeof kopData !== 'object') return { success: false, message: 'Data Kop Surat tidak valid' };
+    var ss = getDatabaseSpreadsheet();
+    var sheet = ss.getSheetByName(CONFIG.SHEET_KOP_SURAT) || ss.insertSheet(CONFIG.SHEET_KOP_SURAT);
+    formatSheetHeader(sheet, ["kunci", "nilai"]);
+
+    var logoKiri = String(kopData.logoKiri || '');
+    if (logoKiri.indexOf('data:image') === 0) {
+      logoKiri = uploadPhotoToDrive(logoKiri, 'kop_logo_kiri_' + new Date().getTime());
+    }
+    var logoKanan = String(kopData.logoKanan || '');
+    if (logoKanan.indexOf('data:image') === 0) {
+      logoKanan = uploadPhotoToDrive(logoKanan, 'kop_logo_kanan_' + new Date().getTime());
+    }
+
+    var rows = [
+      ["logoKiri", logoKiri],
+      ["logoKanan", logoKanan],
+      ["tampilkanLogoKanan", kopData.tampilkanLogoKanan ? "true" : "false"],
+      ["instansiInduk", String(kopData.instansiInduk || '')],
+      ["namaOpd", String(kopData.namaOpd || '')],
+      ["alamat", String(kopData.alamat || '')],
+      ["kontak", String(kopData.kontak || '')],
+      ["nomorSuratPrefix", String(kopData.nomorSuratPrefix || '')],
+      ["tempatTtd", String(kopData.tempatTtd || '')],
+      ["jabatanTtd", String(kopData.jabatanTtd || '')],
+      ["namaTtd", String(kopData.namaTtd || '')],
+      ["pangkatTtd", String(kopData.pangkatTtd || '')],
+      ["nipTtd", String(kopData.nipTtd || '')]
+    ];
+    sheet.getRange(2, 1, rows.length, 2).setValues(rows);
+    apiLogActivity('admin', 'UPDATE_MASTER_KOP', 'Memperbarui Master Kop Surat & Logo di Google Spreadsheet');
+    return { success: true, logoKiri: logoKiri, logoKanan: logoKanan };
+  } catch (err) {
+    return { success: false, error: err.toString() };
+  }
+}
+
+function apiSaveSocialConfig(cfg) {
+  try {
+    if (!cfg || typeof cfg !== 'object') return { success: false, message: 'Data Medsos tidak valid' };
+    var ss = getDatabaseSpreadsheet();
+    var sheet = ss.getSheetByName(CONFIG.SHEET_MEDSOS) || ss.insertSheet(CONFIG.SHEET_MEDSOS);
+    formatSheetHeader(sheet, ["kunci", "nilai"]);
+    var rows = [
+      ["facebookUrl", String(cfg.facebookUrl || '')],
+      ["instagramHandle", String(cfg.instagramHandle || '')],
+      ["instagramUrl", String(cfg.instagramUrl || '')],
+      ["wagName", String(cfg.wagName || '')],
+      ["wagInviteUrl", String(cfg.wagInviteUrl || '')],
+      ["hashtags", String(cfg.hashtags || '')]
+    ];
+    sheet.getRange(2, 1, rows.length, 2).setValues(rows);
+    apiLogActivity('admin', 'UPDATE_MASTER_MEDSOS', 'Memperbarui Master Media Sosial (FB/IG/WAG) di Google Spreadsheet');
+    return { success: true };
   } catch (err) {
     return { success: false, error: err.toString() };
   }
