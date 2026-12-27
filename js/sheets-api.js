@@ -69,6 +69,7 @@
         else if (action === "savePejabat") runner.apiSavePejabat(payload.data);
         else if (action === "saveKopSurat") runner.apiSaveKopSurat(payload.data);
         else if (action === "saveSocialConfig") runner.apiSaveSocialConfig(payload.data);
+        else if (action === "getDriveStorage") runner.apiGetDriveStorageStatus();
         else if (action === "saveAspirasi") runner.apiSaveAspirasi(payload.data);
         else if (action === "updateAspirasiStatus") runner.apiUpdateAspirasiStatus(payload.id, payload.status);
         else if (action === "deleteAspirasi") runner.apiDeleteAspirasi(payload.id);
@@ -730,6 +731,16 @@
     }
   }
 
+  async function getDriveStorage() {
+    if (!isConfigured()) return { success: false, offline: true };
+    try {
+      return await callApi("getDriveStorage", {}, "POST");
+    } catch (err) {
+      console.warn("[SIKUNCUNG Cloud] getDriveStorage error:", err);
+      return { success: false, error: err.message };
+    }
+  }
+
   window.sikuncungCloud = {
     isGasNative,
     getConfigDefaultUrl,
@@ -738,6 +749,7 @@
     isConfigured,
     updateCloudStatusPill,
     ping,
+    getDriveStorage,
     syncFromSheets,
     saveKunjungan,
     updateKunjungan,

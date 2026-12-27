@@ -39,6 +39,8 @@ function doGet(e) {
     return jsonResponse(apiPing());
   } else if (action === 'getInitialData') {
     return jsonResponse(apiGetInitialData());
+  } else if (action === 'getDriveStorage') {
+    return jsonResponse(apiGetDriveStorageStatus());
   }
 
   /*  Mode HTML Web App (jika file HTML ikut dipasang di proyek GAS) */
@@ -117,6 +119,8 @@ function doPost(e) {
       result = apiTrackTraffic(body.data);
     } else if (action === 'getTrafficStats') {
       result = apiGetTrafficStats();
+    } else if (action === 'getDriveStorage') {
+      result = apiGetDriveStorageStatus();
     }
 
     return jsonResponse(result);
@@ -1351,6 +1355,55 @@ function apiGetTrafficStats() {
         devices: devices,
         tabs: tabs,
         recentLogs: recentLogs
+      }
+    };
+  } catch (err) {
+    return { success: false, error: err.toString() };
+  }
+}
+
+/*  ============================================================================ */
+/*  11. STATUS PENYIMPANAN GOOGLE DRIVE (KUOTA AKUN & FOLDER DOKUMENTASI) */
+/*  ============================================================================ */
+
+function apiGetDriveStorageStatus() {
+  try {
+    var limitBytes = Number(DriveApp.getStorageLimit()) || 0;
+    var usedBytes = Number(DriveApp.getStorageUsed()) || 0;
+    var freeBytes = Math.max(0, limitBytes - usedBytes);
+    var usedPercent = limitBytes > 0 ? Math.round((usedBytes / limitBytes) * 1000) / 10 : 0;
+
+    var folder = getPhotoDriveFolder();
+    var folderFileCount = 0;
+    var folderUsedBytes = 0;
+    var files = folder.getFiles();
+    while (files.hasNext()) {
+      var f = files.next();
+      folderFileCount++;
+      try {
+        folderUsedBytes += Number(f.getSize()) || 0;
+      } catch (e) {}
+    }
+
+    var ss = getDatabaseSpreadsheet();
+    var statusLevel = usedPercent >= 90 ? "KRITIS" : (usedPercent >= 70 ? "PERINGATAN" : "AMAN");
+    var estimatedRemainingPhotos500Kb = freeBytes > 0 ? Math.floor(freeBytes / (500 * 1024)) : 0;
+
+    return {
+      success: true,
+      storage: {
+        limitBytes: limitBytes,
+        usedBytes: usedBytes,
+        freeBytes: freeBytes,
+        usedPercent: usedPercent,
+        statusLevel: statusLevel,
+        folderName: folder.getName(),
+        folderUrl: folder.getUrl(),
+        folderFileCount: folderFileCount,
+        folderUsedBytes: folderUsedBytes,
+        spreadsheetUrl: ss ? ss.getUrl() : "",
+        estimatedRemainingPhotos500Kb: estimatedRemainingPhotos500Kb,
+        checkedAt: Utilities.formatDate(new Date(), "GMT+7", "dd MMM yyyy HH:mm") + " WIB"
       }
     };
   } catch (err) {

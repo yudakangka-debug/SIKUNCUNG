@@ -517,6 +517,13 @@ function switchTab(tabId) {
     renderProfilPejabatDanStruktur();
   }
 
+  // Khusus Tab Admin Database, muat status penyimpanan Google Drive
+  if (tabId === "database") {
+    if (typeof loadAdminDriveStorageStatus === "function") {
+      loadAdminDriveStorageStatus(false);
+    }
+  }
+
   // Khusus Dashboard, update charts & trafik pengunjung
   if (tabId === "dashboard") {
     setTimeout(() => {
@@ -3535,6 +3542,129 @@ async function locateDesaPicker() {
       },
       { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 }
     );
+  }
+}
+
+/**
+ * Format ukuran byte menjadi KB / MB / GB yang mudah dibaca
+ */
+function formatDriveBytes(bytes) {
+  const num = Number(bytes) || 0;
+  if (num <= 0) return "0 MB";
+  if (num >= 1024 * 1024 * 1024) return (num / (1024 * 1024 * 1024)).toFixed(2) + " GB";
+  if (num >= 1024 * 1024) return (num / (1024 * 1024)).toFixed(2) + " MB";
+  return Math.round(num / 1024) + " KB";
+}
+
+/**
+ * Muat & Render Status Penyimpanan Google Drive (Kuota Akun & Folder SIKUNCUNG) di Panel Admin
+ */
+async function loadAdminDriveStorageStatus(showFeedback = false) {
+  const badgeEl = document.getElementById("admin-drive-status-badge");
+  const subtitleEl = document.getElementById("admin-drive-subtitle");
+  const usageLabelEl = document.getElementById("admin-drive-usage-label");
+  const pctLabelEl = document.getElementById("admin-drive-pct-label");
+  const barEl = document.getElementById("admin-drive-progress-bar");
+  const usedEl = document.getElementById("admin-drive-metric-used");
+  const freeEl = document.getElementById("admin-drive-metric-free");
+  const folderEl = document.getElementById("admin-drive-metric-folder");
+  const capEl = document.getElementById("admin-drive-metric-cap");
+  const openLinkEl = document.getElementById("admin-drive-open-link");
+
+  if (!badgeEl) return;
+
+  if (typeof window.sikuncungCloud === "undefined" || !window.sikuncungCloud.isConfigured()) {
+    badgeEl.innerHTML = `<i class="fas fa-plug-circle-xmark"></i> Belum Terhubung`;
+    badgeEl.style.background = "rgba(239,68,68,0.18)";
+    badgeEl.style.color = "#f87171";
+    if (usageLabelEl) usageLabelEl.textContent = "URL Google Apps Script belum diatur di menu Google Sheets & API.";
+    return;
+  }
+
+  badgeEl.innerHTML = `<i class="fas fa-spinner fa-spin"></i> Memeriksa Drive...`;
+
+  const res = typeof window.sikuncungCloud.getDriveStorage === "function"
+    ? await window.sikuncungCloud.getDriveStorage()
+    : null;
+
+  if (res && res.success && res.storage) {
+    const s = res.storage;
+    const pct = Math.min(100, Math.max(0, Number(s.usedPercent) || 0));
+    let statusColor = "#34d399";
+    let statusBg = "rgba(16,185,129,0.2)";
+    let barGrad = "linear-gradient(90deg,#10b981,#38bdf8)";
+    if (s.statusLevel === "KRITIS") {
+      statusColor = "#f87171";
+      statusBg = "rgba(239,68,68,0.22)";
+      barGrad = "linear-gradient(90deg,#ef4444,#f97316)";
+    } else if (s.statusLevel === "PERINGATAN") {
+      statusColor = "#fbbf24";
+      statusBg = "rgba(245,158,11,0.22)";
+      barGrad = "linear-gradient(90deg,#f59e0b,#eab308)";
+    }
+
+    badgeEl.innerHTML = `<i class="fas fa-circle-check"></i> Status Drive: ${s.statusLevel} (${s.checkedAt || "Live"})`;
+    badgeEl.style.background = statusBg;
+    badgeEl.style.color = statusColor;
+
+    if (subtitleEl) {
+      subtitleEl.innerHTML = `Folder Aktif: <code>${s.folderName || "SIKUNCUNG_DOKUMENTASI_KUNJUNGAN"}</code> &bull; Diperbarui: ${s.checkedAt || "Baru saja"}`;
+    }
+    if (usageLabelEl) {
+      usageLabelEl.textContent = `${formatDriveBytes(s.usedBytes)} terpakai dari total kuota ${formatDriveBytes(s.limitBytes)}`;
+    }
+    if (pctLabelEl) {
+      pctLabelEl.textContent = `${pct.toFixed(1)}%`;
+      pctLabelEl.style.color = statusColor;
+    }
+    if (barEl) {
+      barEl.style.width = `${Math.max(2, pct)}%`;
+      barEl.style.background = barGrad;
+    }
+    if (usedEl) usedEl.textContent = `${formatDriveBytes(s.usedBytes)} / ${formatDriveBytes(s.limitBytes)}`;
+    if (freeEl) freeEl.textContent = formatDriveBytes(s.freeBytes);
+    if (folderEl) folderEl.textContent = `${Number(s.folderFileCount || 0).toLocaleString("id-ID")} File (${formatDriveBytes(s.folderUsedBytes)})`;
+    if (capEl) capEl.textContent = `± ${Number(s.estimatedRemainingPhotos500Kb || 0).toLocaleString("id-ID")} Foto`;
+    if (openLinkEl && s.folderUrl) openLinkEl.href = s.folderUrl;
+
+    if (showFeedback) {
+      showToast(`✅ Kuota Google Drive diperbarui: ${formatDriveBytes(s.freeBytes)} tersisa (${pct.toFixed(1)}% terpakai).`, "success");
+      playTone(720, 0.1);
+    }
+    return;
+  }
+
+  // Fallback elegan bila Code.gs di Google Apps Script belum di-redeploy ke versi terbaru
+  const visits = window.dataKunjungan || [];
+  let drivePhotos = 0;
+  visits.forEach((v) => {
+    const list = typeof parseVisitPhotos === "function" ? parseVisitPhotos(v) : (v.foto ? [v.foto] : []);
+    list.forEach((u) => {
+      if (String(u).includes("drive.google.com")) drivePhotos++;
+    });
+  });
+
+  badgeEl.innerHTML = `<i class="fas fa-circle-info"></i> Terhubung (Deploy Code.gs untuk Kuota GB Live)`;
+  badgeEl.style.background = "rgba(56,189,248,0.18)";
+  badgeEl.style.color = "#7dd3fc";
+  if (subtitleEl) {
+    subtitleEl.innerHTML = `Folder: <code>SIKUNCUNG_DOKUMENTASI_KUNJUNGAN</code> &bull; Salin &amp; Deploy ulang <code>Code.gs</code> terbaru untuk membaca kuota GB real-time Google Drive.`;
+  }
+  if (usageLabelEl) {
+    usageLabelEl.textContent = `Estimasi foto tersimpan di Google Drive dari data kunjungan aktif: ${drivePhotos} foto (maks. 500 KB/foto)`;
+  }
+  if (pctLabelEl) {
+    pctLabelEl.textContent = "Aktif";
+    pctLabelEl.style.color = "#38bdf8";
+  }
+  if (barEl) barEl.style.width = "12%";
+  if (usedEl) usedEl.textContent = `~${(drivePhotos * 0.35).toFixed(2)} MB (Estimasi)`;
+  if (freeEl) freeEl.textContent = "Cek setelah Deploy Code.gs";
+  if (folderEl) folderEl.textContent = `${drivePhotos} Foto Terindeks`;
+  if (capEl) capEl.textContent = "± 30.000 Foto / 15 GB";
+
+  if (showFeedback) {
+    showToast("Web App Google Sheets terhubung. Untuk membaca kuota GB real-time Google Drive, deploy versi terbaru Code.gs.", "info");
   }
 }
 
