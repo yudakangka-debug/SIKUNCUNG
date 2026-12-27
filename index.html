@@ -28,6 +28,7 @@
   <!-- Custom SIKUNCUNG Stylesheet -->
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/modern-fx.css">
+  <link rel="stylesheet" href="css/probis-fx.css">
 </head>
 
 <body>
@@ -139,6 +140,11 @@
               </div>
 
               <button type="button" class="btn-role-menu-action"
+                onclick="openStaffProbisModal(); toggleUserProfileDropdown(false);">
+                <i class="fas fa-diagram-project" style="color:#34d399;"></i> Alur PROBIS Akun Saya (Animasi)
+              </button>
+
+              <button type="button" class="btn-role-menu-action"
                 onclick="openUserProfileModal(); toggleUserProfileDropdown(false);">
                 <i class="fas fa-key" style="color:var(--bedas-gold-400);"></i> Profil & Ganti Password
               </button>
@@ -159,6 +165,11 @@
           </div>
 
           <!-- Utility Icon Buttons -->
+          <button type="button" id="btn-open-probis-hud" class="btn-table-action"
+            onclick="openStaffProbisModal()" title="Lihat Animasi Alur Proses Bisnis (PROBIS) Akun Staf"
+            style="display:none; font-size:0.74rem; padding:0.38rem 0.72rem; border-color:rgba(52,211,153,0.55); color:#6ee7b7; background:rgba(16,185,129,0.14); white-space:nowrap;">
+            <i class="fas fa-diagram-project"></i> <span>PROBIS</span>
+          </button>
           <div class="notif-bell-wrapper" style="position:relative;">
             <button id="btn-notif-pengaduan" class="btn-icon-hud" title="Notifikasi Pengaduan &amp; Urgent" onclick="togglePengaduanNotifDropdown(event)">
               <i class="fas fa-bell"></i>
@@ -289,6 +300,9 @@
           </button>
         </div>
       </div>
+
+      <!-- LIVE ANIMATED STAFF PROBIS STRIP (Khusus Akun Staf Terautentikasi) -->
+      <div id="staff-probis-banner" class="staff-probis-strip" style="display:none;"></div>
 
       <!-- ====================================================================
            TAB 1: WEB GIS INTERAKTIF & COMMAND MAP
@@ -3752,6 +3766,7 @@
   <script src="js/report-engine.js"></script>
   <script src="js/social-share.js"></script>
   <script src="js/traffic-analytics.js"></script>
+  <script src="js/probis-animated.js"></script>
   <script src="js/app.js"></script>
   <script src="js/wizard.js"></script>
   <script src="js/motion-fx.js"></script>

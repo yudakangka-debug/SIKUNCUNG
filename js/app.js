@@ -2368,6 +2368,9 @@ function checkAndEnforceAuth() {
     if (btnHeaderLogout) btnHeaderLogout.style.display = "none";
 
     applyUserRole("publik");
+    if (window.sikuncungProbis && typeof window.sikuncungProbis.renderStaffProbisStrip === "function") {
+      window.sikuncungProbis.renderStaffProbisStrip();
+    }
     return false;
   }
 
@@ -2389,6 +2392,9 @@ function checkAndEnforceAuth() {
 
   applyUserRole(targetRoleId);
   updateActiveUserHUD(sessionUser);
+  if (window.sikuncungProbis && typeof window.sikuncungProbis.renderStaffProbisStrip === "function") {
+    window.sikuncungProbis.renderStaffProbisStrip();
+  }
 
   // Jika bukan admin dan sedang di tab database, kembalikan ke GIS
   if (sessionUser.role !== "admin") {
