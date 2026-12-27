@@ -78,6 +78,9 @@ function startSikuncungApp() {
   if (window.sikuncungSocial && typeof window.sikuncungSocial.checkSocialDeepLinkOnLoad === "function") {
     window.sikuncungSocial.checkSocialDeepLinkOnLoad();
   }
+  if (window.sikuncungReport && typeof window.sikuncungReport.checkDocumentVerificationOnLoad === "function") {
+    window.sikuncungReport.checkDocumentVerificationOnLoad();
+  }
   if (window.sikuncungTraffic && typeof window.sikuncungTraffic.recordPageVisit === "function") {
     window.sikuncungTraffic.recordPageVisit();
   }

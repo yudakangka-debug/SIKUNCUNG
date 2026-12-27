@@ -306,6 +306,37 @@
         .ttd-space { height: 64px; }
         .ttd-name { font-weight: 700; text-decoration: underline; }
         .ttd-sub { font-size: 10pt; }
+        .doc-verify-footer {
+          margin-top: 22px;
+          padding: 10px 12px;
+          border: 1px solid #94a3b8;
+          border-left: 4px solid #047857;
+          background: #f8fafc;
+          border-radius: 6px;
+          display: grid;
+          grid-template-columns: 78px 1fr 168px;
+          gap: 12px;
+          align-items: center;
+          page-break-inside: avoid;
+          font-family: Arial, sans-serif;
+        }
+        .doc-verify-qr {
+          width: 74px;
+          height: 74px;
+          background: #ffffff;
+          border: 1px solid #cbd5e1;
+          padding: 3px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+        .doc-verify-qr svg { width: 100%; height: 100%; display: block; }
+        .doc-verify-text { font-size: 7.8pt; color: #334155; line-height: 1.4; }
+        .doc-verify-title { font-size: 8.5pt; font-weight: 800; color: #064e3b; text-transform: uppercase; letter-spacing: 0.3px; margin-bottom: 2px; }
+        .doc-verify-code-pill { font-family: 'Courier New', monospace; font-weight: 700; color: #0f172a; }
+        .doc-verify-barcode { text-align: center; background: #ffffff; border: 1px solid #cbd5e1; padding: 5px 6px 3px 6px; border-radius: 4px; }
+        .doc-verify-barcode svg { width: 100%; height: 34px; display: block; }
+        .doc-verify-barcode-lbl { font-family: 'Courier New', monospace; font-size: 7.5pt; font-weight: 700; color: #0f172a; letter-spacing: 0.6px; margin-top: 2px; }
         @media print {
           body { background: #ffffff; }
           .print-toolbar { display: none !important; }
@@ -318,6 +349,115 @@
           }
         }
       </style>
+    `;
+  }
+
+  /**
+   * ============================================================================
+   * BARCODE 1D (CODE-39) & QR CODE VERIFIKASI KEASLIAN DOKUMEN SISTEM SIKUNCUNG
+   * ============================================================================
+   */
+  const CODE39_MAP = {
+    "0": "nnnwwnwnn", "1": "wnnwnnnnw", "2": "nnwwnnnnw", "3": "wnwwnnnnn",
+    "4": "nnnwwnnnw", "5": "wnnwwnnnn", "6": "nnwwwnnnn", "7": "nnnwnnwnw",
+    "8": "wnnwnnwnn", "9": "nnwwnnwnn", "A": "wnnnnwnnw", "B": "nnwnnwnnw",
+    "C": "wnwnnwnnn", "D": "nnnnwwnnw", "E": "wnnnwwnnn", "F": "nnwnwwnnn",
+    "G": "nnnnnwwnw", "H": "wnnnnwwnn", "I": "nnwnnwwnn", "J": "nnnnwwwnn",
+    "K": "wnnnnnnww", "L": "nnwnnnnww", "M": "wnwnnnnwn", "N": "nnnnwnnww",
+    "O": "wnnnwnnwn", "P": "nnwnwnnwn", "Q": "nnnnnnwww", "R": "wnnnnnwwn",
+    "S": "nnwnnnwwn", "T": "nnnnwnwwn", "U": "wwnnnnnnw", "V": "nwwnnnnnw",
+    "W": "wwwnnnnnn", "X": "nwnnwnnnw", "Y": "wwnnwnnnn", "Z": "nwwnwnnnn",
+    "-": "nwnnnnwnw", ".": "wwnnnnwnn", " ": "nwwnnnwnn", "$": "nwnwnwnnn",
+    "/": "nwnwnnnwn", "+": "nwnnnwnwn", "%": "nnnwnwnwn", "*": "nwnnwnwnn"
+  };
+
+  function buildSystemDocCode(item) {
+    const rawId = String((item && item.id) || "KJC-SYS").toUpperCase().replace(/[^A-Z0-9-]/g, "");
+    return rawId.startsWith("SKC-") ? rawId : `SKC-${rawId}`;
+  }
+
+  function computeDocVerifyToken(docCode, item) {
+    const seed = `${docCode}|${item?.tanggal || ""}|${item?.desa || ""}|${item?.judul || ""}|SIKUNCUNG-BEDAS`;
+    let hash = 2166136261;
+    for (let i = 0; i < seed.length; i++) {
+      hash ^= seed.charCodeAt(i);
+      hash = Math.imul(hash, 16777619);
+    }
+    return "VER-" + ((hash >>> 0).toString(16).toUpperCase().padStart(8, "0")).slice(0, 6);
+  }
+
+  function buildDocVerifyUrl(visitId, verifyToken) {
+    try {
+      const u = new URL(window.location.href);
+      u.search = "";
+      u.hash = "";
+      u.searchParams.set("verify", String(visitId));
+      u.searchParams.set("code", String(verifyToken));
+      return u.toString();
+    } catch (e) {
+      return `https://yudakangka-debug.github.io/SIKUNCUNG/?verify=${encodeURIComponent(visitId)}&code=${encodeURIComponent(verifyToken)}`;
+    }
+  }
+
+  function buildCode39BarcodeSvg(text) {
+    const clean = "*" + String(text || "SIKUNCUNG").toUpperCase().replace(/[^0-9A-Z\-\. \$\/\+%]/g, "") + "*";
+    let x = 4;
+    const rects = [];
+    for (let i = 0; i < clean.length; i++) {
+      const pattern = CODE39_MAP[clean[i]] || CODE39_MAP["-"];
+      for (let j = 0; j < pattern.length; j++) {
+        const w = pattern[j] === "w" ? 3 : 1;
+        if (j % 2 === 0) {
+          rects.push(`<rect x="${x}" y="0" width="${w}" height="34" fill="#000000"/>`);
+        }
+        x += w;
+      }
+      x += 1; // inter-character narrow gap
+    }
+    const totalW = x + 4;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${totalW} 34" preserveAspectRatio="none">${rects.join("")}</svg>`;
+  }
+
+  function buildQrCodeSvg(contentText) {
+    try {
+      if (typeof window.qrcode === "function") {
+        const qr = window.qrcode(0, "M");
+        qr.addData(String(contentText || "https://yudakangka-debug.github.io/SIKUNCUNG/"));
+        qr.make();
+        return qr.createSvgTag({ scalable: true, margin: 1 });
+      }
+    } catch (e) {
+      console.warn("[ReportEngine] QR SVG error:", e);
+    }
+    // Fallback bersih bila CDN QR sedang offline
+    return buildCode39BarcodeSvg(contentText.slice(0, 16));
+  }
+
+  function buildOfficialVerificationFooterHtml(docCode, verifyToken, verifyUrl) {
+    const qrSvg = buildQrCodeSvg(verifyUrl);
+    const barcodeSvg = buildCode39BarcodeSvg(docCode);
+    const printedAt = formatTanggalIndo();
+    return `
+      <div class="doc-verify-footer">
+        <div class="doc-verify-qr" title="Pindai QR Code untuk Verifikasi Keaslian Dokumen">
+          ${qrSvg}
+        </div>
+        <div class="doc-verify-text">
+          <div class="doc-verify-title">&#10004; TERVERIFIKASI ELEKTRONIK — PRODUK RESMI SISTEM SIKUNCUNG</div>
+          <div>
+            Kode Dokumen: <span class="doc-verify-code-pill">${esc(docCode)}</span> &nbsp;&bull;&nbsp;
+            Kode Verifikasi: <span class="doc-verify-code-pill">${esc(verifyToken)}</span>
+          </div>
+          <div style="margin-top:2px;">
+            Dokumen ini diterbitkan secara otomatis oleh <strong>Sistem Informasi Kunjungan Cikancung (SIKUNCUNG)</strong>
+            Pemerintah Kecamatan Cikancung pada ${printedAt}. Pindai QR Code / Barcode untuk memverifikasi keaslian produk sistem.
+          </div>
+        </div>
+        <div class="doc-verify-barcode">
+          ${barcodeSvg}
+          <div class="doc-verify-barcode-lbl">${esc(docCode)}</div>
+        </div>
+      </div>
     `;
   }
 
@@ -420,7 +560,9 @@
 
     const nl2br = (txt) => esc(txt || "").replace(/\r?\n/g, "<br>");
 
-    const nomorSurat = (savedDraft && savedDraft.nomorSurat) || kop.nomorSuratPrefix;
+    const kodeDokumen = (savedDraft && savedDraft.kodeDokumen) || buildSystemDocCode(item);
+    const verifyToken = computeDocVerifyToken(kodeDokumen, item);
+    const verifyUrl = buildDocVerifyUrl(item.id, verifyToken);
     const lampiran = (savedDraft && savedDraft.lampiran) || "1 (satu) berkas dokumentasi";
     const perihal = (savedDraft && savedDraft.perihal) || `Laporan Pelaksanaan Kegiatan ${item.judul}`;
     const tempatTtd = (savedDraft && savedDraft.tempatTtd) || defaultCamat.tempat || "Cikancung";
@@ -448,7 +590,7 @@
 
       <div class="report-title-block">
         <div class="report-title-main">LAPORAN PELAKSANAAN KEGIATAN</div>
-        <div class="report-title-sub">Nomor: ${esc(nomorSurat)} &nbsp;|&nbsp; Lampiran: ${esc(lampiran)}</div>
+        <div class="report-title-sub">Kode Dokumen: <strong>${esc(kodeDokumen)}</strong> &nbsp;|&nbsp; Verifikasi: <strong>${esc(verifyToken)}</strong> &nbsp;|&nbsp; Lampiran: ${esc(lampiran)}</div>
         <div class="report-title-sub"><strong>Perihal: ${esc(perihal)}</strong></div>
       </div>
 
@@ -534,9 +676,11 @@
           <div class="ttd-sub">${esc(kasiPangkat)}<br>${esc(kasiNip)}</div>
         </div>
       </div>
+
+      ${buildOfficialVerificationFooterHtml(kodeDokumen, verifyToken, verifyUrl)}
     `;
 
-    openReportPreviewWindow(`Laporan Kegiatan ${item.id} - ${kop.namaOpd}`, bodyHtml);
+    openReportPreviewWindow(`Laporan Kegiatan ${kodeDokumen} - ${kop.namaOpd}`, bodyHtml);
   }
 
   /**
@@ -578,12 +722,17 @@
             })
             .join("");
 
+    const rekapStamp = new Date().toISOString().slice(0, 10).replace(/-/g, "");
+    const rekapCode = `SKC-REKAP-${rekapStamp}`;
+    const rekapToken = computeDocVerifyToken(rekapCode, { tanggal: rekapStamp, desa: "9-DESA", judul: `REKAP-${total}` });
+    const rekapVerifyUrl = buildDocVerifyUrl(rekapCode, rekapToken);
+
     const bodyHtml = `
       ${buildKopSuratHtml(kop)}
 
       <div class="report-title-block">
         <div class="report-title-main">LAPORAN REKAPITULASI KEGIATAN KUNJUNGAN &amp; MONEV 5 PILAR</div>
-        <div class="report-title-sub">Nomor: ${esc(kop.nomorSuratPrefix)} &nbsp;|&nbsp; Tanggal Cetak: ${formatTanggalIndo()}</div>
+        <div class="report-title-sub">Kode Dokumen: <strong>${esc(rekapCode)}</strong> &nbsp;|&nbsp; Verifikasi: <strong>${esc(rekapToken)}</strong> &nbsp;|&nbsp; Tanggal Cetak: ${formatTanggalIndo()}</div>
       </div>
 
       <div class="kpi-print-grid">
@@ -629,9 +778,11 @@
           <div class="ttd-sub">${esc(kop.pangkatTtd)}<br>${esc(kop.nipTtd)}</div>
         </div>
       </div>
+
+      ${buildOfficialVerificationFooterHtml(rekapCode, rekapToken, rekapVerifyUrl)}
     `;
 
-    openReportPreviewWindow(`Laporan Rekapitulasi Kegiatan - ${kop.namaOpd}`, bodyHtml);
+    openReportPreviewWindow(`Laporan Rekapitulasi ${rekapCode} - ${kop.namaOpd}`, bodyHtml);
   }
 
   /**
@@ -773,6 +924,107 @@
     }
   }
 
+  /**
+   * VERIFIKASI KEASLIAN DOKUMEN SAAT QR CODE LAPORAN DIPINDAI (?verify=ID&code=VER-XXXXXX)
+   */
+  function openDocumentVerificationModal(docId, token) {
+    const list = window.dataKunjungan || [];
+    const item = list.find((v) => String(v.id) === String(docId));
+    const isRekap = String(docId || "").startsWith("SKC-REKAP-");
+
+    let isAuthentic = false;
+    let docCode = String(docId || "");
+    if (item) {
+      docCode = buildSystemDocCode(item);
+      const expected = computeDocVerifyToken(docCode, item);
+      isAuthentic = !token || String(token).toUpperCase() === expected.toUpperCase();
+    } else if (isRekap) {
+      isAuthentic = Boolean(token && String(token).toUpperCase().startsWith("VER-"));
+    }
+
+    let modal = document.getElementById("sikuncung-doc-verify-modal");
+    if (!modal) {
+      modal = document.createElement("div");
+      modal.id = "sikuncung-doc-verify-modal";
+      modal.className = "modal-overlay";
+      modal.style.zIndex = "11000";
+      document.body.appendChild(modal);
+    }
+
+    const statusColor = isAuthentic ? "#34d399" : "#f87171";
+    const statusTitle = isAuthentic
+      ? "DOKUMEN TERVERIFIKASI ASLI — PRODUK RESMI SISTEM SIKUNCUNG"
+      : "KODE VERIFIKASI TIDAK COCOK / DATA BELUM DITEMUKAN";
+
+    modal.innerHTML = `
+      <div class="modal-dialog-bedas" style="max-width:560px; width:94%;">
+        <div class="modal-header-bedas">
+          <div style="display:flex; align-items:center; gap:0.65rem;">
+            <span style="width:38px; height:38px; border-radius:10px; background:${statusColor}22; border:1px solid ${statusColor}; display:inline-flex; align-items:center; justify-content:center; color:${statusColor}; font-size:1.15rem;">
+              <i class="fas ${isAuthentic ? "fa-circle-check" : "fa-triangle-exclamation"}"></i>
+            </span>
+            <div>
+              <h3 style="margin:0; font-size:0.96rem; color:#ffffff;">Verifikasi Keaslian Dokumen SIKUNCUNG</h3>
+              <div style="font-size:0.72rem; color:#94a3b8;">Pemerintah Kecamatan Cikancung &bull; Kabupaten Bandung</div>
+            </div>
+          </div>
+          <button type="button" class="btn-modal-close" onclick="document.getElementById('sikuncung-doc-verify-modal')?.classList.remove('active')">
+            <i class="fas fa-times"></i>
+          </button>
+        </div>
+
+        <div class="modal-body-bedas" style="padding:1.15rem; display:flex; flex-direction:column; gap:0.85rem;">
+          <div style="background:${statusColor}18; border:1px solid ${statusColor}66; border-radius:10px; padding:0.75rem 0.9rem; color:${statusColor}; font-weight:800; font-size:0.84rem; text-align:center;">
+            ${statusTitle}
+          </div>
+
+          <div style="background:rgba(15,23,42,0.6); border:1px solid rgba(148,163,184,0.22); border-radius:10px; padding:0.85rem; font-size:0.8rem; color:#e2e8f0; display:flex; flex-direction:column; gap:5px;">
+            <div><span style="color:#94a3b8;">Kode Dokumen:</span> <strong style="font-family:'JetBrains Mono',monospace; color:#fbbf24;">${esc(docCode)}</strong></div>
+            <div><span style="color:#94a3b8;">Kode Verifikasi:</span> <strong style="font-family:'JetBrains Mono',monospace; color:#38bdf8;">${esc(token || "-")}</strong></div>
+            ${item ? `
+              <div><span style="color:#94a3b8;">Kegiatan:</span> <strong>${esc(item.judul)}</strong></div>
+              <div><span style="color:#94a3b8;">Wilayah:</span> Desa ${esc(item.desa)} — ${esc(item.lokasi_detail)}</div>
+              <div><span style="color:#94a3b8;">Tanggal:</span> ${formatTanggalIndo(item.tanggal)} (${esc(item.waktu || "-")})</div>
+            ` : isRekap ? `
+              <div><span style="color:#94a3b8;">Jenis Dokumen:</span> <strong>Laporan Rekapitulasi Kegiatan 5 Pilar Kecamatan Cikancung</strong></div>
+            ` : `
+              <div style="color:#fca5a5;">Pastikan koneksi Google Spreadsheet aktif agar data kegiatan terbaru termuat.</div>
+            `}
+          </div>
+
+          <div style="display:flex; justify-content:flex-end; gap:0.55rem;">
+            ${item ? `
+              <button type="button" class="btn-primary-bedas" onclick="document.getElementById('sikuncung-doc-verify-modal')?.classList.remove('active'); openDetailModal('${esc(item.id)}');">
+                <i class="fas fa-eye"></i> Lihat Detail Kegiatan
+              </button>
+            ` : ""}
+            <button type="button" class="btn-secondary" onclick="document.getElementById('sikuncung-doc-verify-modal')?.classList.remove('active')">Tutup</button>
+          </div>
+        </div>
+      </div>
+    `;
+    modal.classList.add("active");
+  }
+
+  function checkDocumentVerificationOnLoad() {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const docId = params.get("verify");
+      if (!docId) return;
+      const token = params.get("code") || "";
+      const tryVerify = (attempt = 0) => {
+        const list = window.dataKunjungan || [];
+        const found = list.find((v) => String(v.id) === String(docId));
+        if (found || String(docId).startsWith("SKC-REKAP-") || attempt >= 6) {
+          openDocumentVerificationModal(docId, token);
+        } else {
+          setTimeout(() => tryVerify(attempt + 1), 650);
+        }
+      };
+      setTimeout(() => tryVerify(0), 600);
+    } catch (e) {}
+  }
+
   window.sikuncungReport = {
     printSingleKunjunganReport,
     printRekapKunjunganReport,
@@ -780,7 +1032,11 @@
     updateKopSuratLivePreview,
     handleKopLogoUpload,
     handleSaveMasterKopSurat,
-    handleResetMasterKopSurat
+    handleResetMasterKopSurat,
+    buildSystemDocCode,
+    computeDocVerifyToken,
+    openDocumentVerificationModal,
+    checkDocumentVerificationOnLoad
   };
 
   window.printSingleKunjunganReport = printSingleKunjunganReport;

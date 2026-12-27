@@ -375,7 +375,9 @@ Kembalikan HANYA JSON valid tanpa markdown dengan struktur tepat:
     const saved = getSavedReportDraft(item.id);
     const aiInit = saved || buildLocalAiNarrative(item, "formal", "");
 
-    const nomorSurat = (saved && saved.nomorSurat) || kop.nomorSuratPrefix || "090/        /Kec.Ckc/" + new Date().getFullYear();
+    const rawId = String(item.id || "KJC-SYS").toUpperCase().replace(/[^A-Z0-9-]/g, "");
+    const defaultKode = rawId.startsWith("SKC-") ? rawId : `SKC-${rawId}`;
+    const kodeDokumen = (saved && saved.kodeDokumen) || defaultKode;
     const lampiran = (saved && saved.lampiran) || `${Math.max(1, (typeof parseVisitPhotos === "function" ? parseVisitPhotos(item).length : 1))} (satu) berkas dokumentasi`;
     const perihal = (saved && saved.perihal) || `Laporan Pelaksanaan Kegiatan ${item.judul}`;
     const tanggalLaporan = (saved && saved.tanggalLaporan) || new Date().toISOString().slice(0, 10);
@@ -474,11 +476,13 @@ Kembalikan HANYA JSON valid tanpa markdown dengan struktur tepat:
             </details>
           </div>
 
-          <!-- IDENTITAS SURAT LAPORAN -->
+          <!-- IDENTITAS DOKUMEN LAPORAN (KODE SISTEM + BARCODE VERIFIKASI, TANPA NOMOR SURAT) -->
           <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:0.75rem;">
             <div>
-              <label class="form-label">Nomor Surat Laporan</label>
-              <input type="text" id="lap-nomor-surat" class="form-control-input" value="${esc(nomorSurat)}" required>
+              <label class="form-label"><i class="fas fa-barcode" style="color:#34d399;"></i> Kode Dokumen Sistem (Tanpa Nomor Surat)</label>
+              <input type="text" id="lap-kode-dokumen" class="form-control-input" value="${esc(kodeDokumen)}"
+                style="font-family:'JetBrains Mono',monospace; font-weight:700; color:#fbbf24;" required>
+              <div style="font-size:0.68rem; color:#94a3b8; margin-top:3px;">Otomatis tercetak QR Code &amp; Barcode verifikasi keaslian produk SIKUNCUNG.</div>
             </div>
             <div>
               <label class="form-label">Lampiran</label>
@@ -682,7 +686,7 @@ Kembalikan HANYA JSON valid tanpa markdown dengan struktur tepat:
   function collectAiLaporanForm() {
     const val = (id) => document.getElementById(id)?.value.trim() || "";
     return {
-      nomorSurat: val("lap-nomor-surat"),
+      kodeDokumen: val("lap-kode-dokumen"),
       lampiran: val("lap-lampiran"),
       tempatTtd: val("lap-tempat-ttd") || "Cikancung",
       tanggalLaporan: val("lap-tanggal-laporan") || new Date().toISOString().slice(0, 10),
