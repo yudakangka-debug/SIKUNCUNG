@@ -644,8 +644,8 @@ function renderDataTable(filteredData = null) {
             <button class="btn-cell-icon" title="Lihat di Peta GIS" onclick="viewOnGisMap('${item.id}')">
               <i class="fas fa-map-marked-alt"></i>
             </button>
-            <button class="btn-cell-icon" title="Cetak Laporan Kegiatan Resmi (A4)" onclick="cetakLembarKunjungan('${item.id}')" style="color:#38bdf8;">
-              <i class="fas fa-print"></i>
+            <button class="btn-cell-icon" title="Susun Laporan Kegiatan (AI) & Cetak A4" onclick="cetakLembarKunjungan('${item.id}')" style="color:#38bdf8;">
+              <i class="fas fa-file-signature"></i>
             </button>
             <button class="btn-cell-icon" title="Bagikan ke WAG, Facebook & Instagram" onclick="openSocialShareModal('${item.id}')" style="color:#4ade80;">
               <i class="fas fa-share-nodes"></i>
@@ -828,8 +828,8 @@ function openDetailModal(id) {
 
       <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; flex-wrap:wrap; gap:8px;">
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button onclick="cetakLembarKunjungan('${item.id}')" class="btn-table-action" style="font-size:12px;">
-            <i class="fas fa-print"></i> Cetak Laporan A4
+          <button onclick="cetakLembarKunjungan('${item.id}')" class="btn-table-action" style="font-size:12px; color:#7dd3fc; border-color:rgba(56,189,248,0.5); background:rgba(14,165,233,0.14);">
+            <i class="fas fa-wand-magic-sparkles"></i> Susun Laporan AI &amp; Cetak A4
           </button>
           <button onclick="openSocialShareModal('${item.id}')" class="btn-table-action" style="font-size:12px; color:#4ade80; border-color:rgba(37,211,102,0.5); background:rgba(37,211,102,0.14);">
             <i class="fab fa-whatsapp"></i> Bagikan WAG / FB / IG
@@ -1523,7 +1523,9 @@ function cetakLaporanResmi() {
 }
 
 function cetakLembarKunjungan(id) {
-  if (typeof window.printSingleKunjunganReport === "function") {
+  if (typeof window.openLaporanKegiatanFormModal === "function") {
+    window.openLaporanKegiatanFormModal(id);
+  } else if (typeof window.printSingleKunjunganReport === "function") {
     window.printSingleKunjunganReport(id);
   } else {
     window.print();

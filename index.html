@@ -820,9 +820,9 @@
                 <i class="fas fa-print" style="color:#fbbf24;"></i>
                 <span>Cetak Laporan Rekap A4</span>
               </button>
-              <button class="btn-table-action" onclick="printSingleKunjunganReport('SAMPLE')" title="Pratinjau Format Resmi Laporan Kegiatan Satuan">
-                <i class="fas fa-file-lines" style="color:#38bdf8;"></i>
-                <span>Format Laporan Kegiatan</span>
+              <button class="btn-table-action" onclick="openLaporanKegiatanFormModal('SAMPLE')" title="Buka Form Penyusunan Laporan Kegiatan Resmi Berbantuan AI (Kasi & Camat)">
+                <i class="fas fa-wand-magic-sparkles" style="color:#38bdf8;"></i>
+                <span>Form Laporan Kegiatan (AI)</span>
               </button>
             </div>
           </div>
@@ -1063,9 +1063,16 @@
 
               <!-- Hasil Temuan & Rekomendasi -->
               <div class="form-group-full">
-                <label class="form-label">Hasil Temuan / Ringkasan Kunjungan</label>
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:0.35rem;">
+                  <label class="form-label" style="margin:0;">Hasil Temuan / Ringkasan Kunjungan</label>
+                  <button type="button" class="btn-table-action" onclick="assistInputKunjunganWithAi()"
+                    style="font-size:0.74rem; padding:4px 10px; border-color:rgba(56,189,248,0.5); color:#7dd3fc; background:rgba(14,165,233,0.12);"
+                    title="Otomatis susun uraian hasil kegiatan & tindak lanjut dengan AI lalu koreksi seperlunya">
+                    <i class="fas fa-wand-magic-sparkles"></i> Bantu Deskripsikan dengan AI
+                  </button>
+                </div>
                 <textarea id="input-deskripsi" rows="3" class="form-control-textarea"
-                  placeholder="Tuliskan temuan fisik lapangan, kualitas pekerjaan, aspirasi warga, atau catatan administrasi..."></textarea>
+                  placeholder="Tuliskan poin singkat atau klik 'Bantu Deskripsikan dengan AI' untuk menyusun narasi lengkap secara otomatis..."></textarea>
               </div>
 
               <div class="form-group-full">
@@ -1954,10 +1961,10 @@
                   </p>
                 </div>
                 <div style="display:flex; gap:0.6rem; flex-wrap:wrap;">
-                  <button type="button" class="btn-table-action" onclick="printSingleKunjunganReport('SAMPLE')"
+                  <button type="button" class="btn-table-action" onclick="openLaporanKegiatanFormModal('SAMPLE')"
                     style="border-color:rgba(56,189,248,0.45); color:#7dd3fc;">
-                    <i class="fas fa-file-lines"></i>
-                    <span>Pratinjau Laporan Kegiatan A4</span>
+                    <i class="fas fa-wand-magic-sparkles"></i>
+                    <span>Form Laporan Kegiatan (AI)</span>
                   </button>
                   <button type="button" class="btn-table-action" onclick="cetakLaporanResmi()"
                     style="border-color:rgba(251,191,36,0.45); color:#fde68a;">
@@ -3657,6 +3664,7 @@
   <script src="js/precision-gps.js"></script>
   <script src="js/gis-map.js"></script>
   <script src="js/dashboard.js"></script>
+  <script src="js/ai-report-composer.js"></script>
   <script src="js/report-engine.js"></script>
   <script src="js/social-share.js"></script>
   <script src="js/traffic-analytics.js"></script>

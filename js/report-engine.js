@@ -354,27 +354,28 @@
   }
 
   /**
-   * 1. FORMAT LAPORAN HASIL KEGIATAN SATUAN (PER KUNJUNGAN)
+   * 1. FORMAT LAPORAN HASIL KEGIATAN SATUAN (PER KUNJUNGAN — DUKUNG DRAFT AI & KOREKSI)
+   * Penanggung Jawab: Kasi Terkait (Kanan) | Mengetahui: Camat Cikancung (Kiri)
    */
-  function printSingleKunjunganReport(visitId) {
+  function printSingleKunjunganReport(visitId, customDraft = null) {
     const list = window.dataKunjungan || [];
     let item = list.find((v) => String(v.id) === String(visitId));
     if (!item && visitId === "SAMPLE") {
       item = {
         id: "KJG-CONTOH-001",
-        judul: "Monitoring & Evaluasi Penyelenggaraan Pemerintahan Desa dan Pelayanan Publik",
-        kategori: "pemerintahan",
+        judul: "Monitoring & Evaluasi Pembangunan Infrastruktur dan Pelayanan Desa",
+        kategori: "pembangunan",
         desa: "Cikancung",
-        lokasi_detail: "Kantor Desa Cikancung / Wilayah Sasaran Kegiatan",
+        lokasi_detail: "Ruas Jalan Poros Desa / Kantor Desa Cikancung",
         lat: -7.0182,
         lng: 107.8295,
         tanggal: new Date().toISOString().slice(0, 10),
         waktu: "09:00 WIB",
         rombongan: "Tim Monitoring & Evaluasi Kecamatan Cikancung",
-        petugas_input: "Kasi / Staf Pelaksana Kecamatan Cikancung",
-        anggaran: 0,
-        progres_fisik: 100,
-        status: "selesai",
+        petugas_input: "Tim Seksi Kecamatan Cikancung",
+        anggaran: 150000000,
+        progres_fisik: 85,
+        status: "proses",
         deskripsi: "Pelaksanaan kunjungan kerja, koordinasi lapangan, dan pengecekan langsung kondisi objek monitoring bersama perangkat desa serta unsur masyarakat setempat berjalan aman, tertib, dan lancar.",
         tindak_lanjut: "Hasil monitoring didokumentasikan dan ditindaklanjuti sesuai kewenangan bidang terkait di Kecamatan Cikancung.",
         disposisi: "Diterima dan diketahui untuk menjadi bahan evaluasi kinerja wilayah Kecamatan Cikancung.",
@@ -387,6 +388,20 @@
     }
 
     const kop = getKopData();
+    const aiMod = window.sikuncungAiReport;
+    const savedDraft = customDraft || (aiMod && typeof aiMod.getSavedReportDraft === "function" ? aiMod.getSavedReportDraft(item.id) : null);
+    const autoNar = !savedDraft && aiMod && typeof aiMod.buildLocalAiNarrative === "function"
+      ? aiMod.buildLocalAiNarrative(item, "formal", "")
+      : null;
+
+    const defaultKasi = aiMod && typeof aiMod.findResponsibleKasi === "function"
+      ? aiMod.findResponsibleKasi(item.kategori)
+      : { jabatan: "KEPALA SEKSI TERKAIT", nama: item.petugas_input || "Kepala Seksi Kecamatan Cikancung", pangkat: "Penata Tk. I (III/d)", nip: "NIP. ...................................." };
+
+    const defaultCamat = aiMod && typeof aiMod.findCamatFromMaster === "function"
+      ? aiMod.findCamatFromMaster()
+      : { jabatan: kop.jabatanTtd, nama: kop.namaTtd, pangkat: kop.pangkatTtd, nip: kop.nipTtd, tempat: kop.tempatTtd };
+
     const pilarObj =
       typeof PILAR_KUNJUNGAN !== "undefined" && PILAR_KUNJUNGAN[item.kategori]
         ? PILAR_KUNJUNGAN[item.kategori]
@@ -403,17 +418,53 @@
       ? "Rp " + Number(item.anggaran).toLocaleString("id-ID")
       : "Rp 0 (Non-Fisik / Koordinasi)";
 
+    const nl2br = (txt) => esc(txt || "").replace(/\r?\n/g, "<br>");
+
+    const nomorSurat = (savedDraft && savedDraft.nomorSurat) || kop.nomorSuratPrefix;
+    const lampiran = (savedDraft && savedDraft.lampiran) || "1 (satu) berkas dokumentasi";
+    const perihal = (savedDraft && savedDraft.perihal) || `Laporan Pelaksanaan Kegiatan ${item.judul}`;
+    const tempatTtd = (savedDraft && savedDraft.tempatTtd) || defaultCamat.tempat || "Cikancung";
+    const tglLaporan = formatTanggalIndo(savedDraft && savedDraft.tanggalLaporan ? savedDraft.tanggalLaporan : undefined);
+
+    const teksDasar = (savedDraft && savedDraft.dasar) || (autoNar && autoNar.dasar) || "";
+    const teksMaksud = (savedDraft && savedDraft.maksud_tujuan) || (autoNar && autoNar.maksud_tujuan) || "";
+    const teksUraian = (savedDraft && savedDraft.uraian_hasil) || (autoNar && autoNar.uraian_hasil) || item.deskripsi || "";
+    const teksKendala = (savedDraft && savedDraft.kendala_tindaklanjut) || (autoNar && autoNar.kendala_tindaklanjut) || item.tindak_lanjut || "";
+    const teksPenutup = (savedDraft && savedDraft.penutup) || (autoNar && autoNar.penutup) ||
+      `Demikian laporan pelaksanaan kegiatan ini disampaikan sebagai bahan evaluasi dan pertanggungjawaban kepada Bapak Camat Cikancung.`;
+
+    const kasiJabatan = (savedDraft && savedDraft.kasiJabatan) || defaultKasi.jabatan;
+    const kasiNama = (savedDraft && savedDraft.kasiNama) || defaultKasi.nama;
+    const kasiPangkat = (savedDraft && savedDraft.kasiPangkat) || defaultKasi.pangkat;
+    const kasiNip = (savedDraft && savedDraft.kasiNip) || defaultKasi.nip;
+
+    const camatJabatan = (savedDraft && savedDraft.camatJabatan) || defaultCamat.jabatan;
+    const camatNama = (savedDraft && savedDraft.camatNama) || defaultCamat.nama;
+    const camatPangkat = (savedDraft && savedDraft.camatPangkat) || defaultCamat.pangkat;
+    const camatNip = (savedDraft && savedDraft.camatNip) || defaultCamat.nip;
+
     const bodyHtml = `
       ${buildKopSuratHtml(kop)}
 
       <div class="report-title-block">
-        <div class="report-title-main">LAPORAN PELAKSANAAN KEGIATAN KUNJUNGAN KERJA</div>
-        <div class="report-title-sub">Nomor: ${esc(kop.nomorSuratPrefix)} &nbsp;|&nbsp; ID Registrasi: <strong>${esc(item.id)}</strong></div>
+        <div class="report-title-main">LAPORAN PELAKSANAAN KEGIATAN</div>
+        <div class="report-title-sub">Nomor: ${esc(nomorSurat)} &nbsp;|&nbsp; Lampiran: ${esc(lampiran)}</div>
+        <div class="report-title-sub"><strong>Perihal: ${esc(perihal)}</strong></div>
       </div>
 
-      <div class="section-heading">I. Identitas &amp; Lokasi Kegiatan</div>
+      ${teksDasar ? `
+        <div class="section-heading">I. Dasar Pelaksanaan</div>
+        <div class="narrative-box">${nl2br(teksDasar)}</div>
+      ` : ""}
+
+      ${teksMaksud ? `
+        <div class="section-heading">II. Maksud dan Tujuan</div>
+        <div class="narrative-box">${nl2br(teksMaksud)}</div>
+      ` : ""}
+
+      <div class="section-heading">III. Identitas, Waktu &amp; Lokasi Kegiatan</div>
       <table class="meta-table">
-        <tr><td class="lbl">Nama / Judul Kegiatan</td><td class="sep">:</td><td><strong>${esc(item.judul)}</strong></td></tr>
+        <tr><td class="lbl">ID Registrasi / Nama Kegiatan</td><td class="sep">:</td><td><strong>[${esc(item.id)}] ${esc(item.judul)}</strong></td></tr>
         <tr><td class="lbl">Bidang / 5 Pilar Monitoring</td><td class="sep">:</td><td>${esc(pilarObj.nama)}</td></tr>
         <tr><td class="lbl">Wilayah Desa Sasaran</td><td class="sep">:</td><td>Desa ${esc(item.desa)}, Kecamatan Cikancung, Kabupaten Bandung</td></tr>
         <tr><td class="lbl">Lokasi Spesifik</td><td class="sep">:</td><td>${esc(item.lokasi_detail)}</td></tr>
@@ -423,14 +474,14 @@
         <tr><td class="lbl">Anggaran &amp; Progres Fisik</td><td class="sep">:</td><td>${anggaranStr} &nbsp;|&nbsp; Progres: <strong>${Number(item.progres_fisik || 0)}%</strong> (${statusText})</td></tr>
       </table>
 
-      <div class="section-heading">II. Uraian Hasil Monitoring Lapangan</div>
-      <div class="narrative-box">${esc(item.deskripsi || "Kegiatan berjalan dengan lancar sesuai jadwal monitoring Kecamatan Cikancung.")}</div>
+      <div class="section-heading">IV. Uraian Pelaksanaan &amp; Hasil Kegiatan</div>
+      <div class="narrative-box">${nl2br(teksUraian)}</div>
 
-      <div class="section-heading">III. Catatan &amp; Rekomendasi Tindak Lanjut</div>
-      <div class="narrative-box">${esc(item.tindak_lanjut || "Tidak ada catatan kendala khusus; pemantauan berkala tetap dilakukan.")}</div>
+      <div class="section-heading">V. Evaluasi, Kendala &amp; Saran Tindak Lanjut</div>
+      <div class="narrative-box">${nl2br(teksKendala)}</div>
 
-      <div class="section-heading">IV. Arahan / Disposisi Pimpinan</div>
-      <div class="disposisi-print-box">"${esc(item.disposisi || "Menunggu telaah dan arahan Camat Cikancung.")}"</div>
+      <div class="section-heading">VI. Penutup</div>
+      <div class="narrative-box">${nl2br(teksPenutup)}</div>
 
       ${(() => {
         const photos =
@@ -442,7 +493,7 @@
         if (photos.length === 0) return "";
         if (photos.length === 1) {
           return `
-            <div class="section-heading">V. Dokumentasi Foto Lapangan</div>
+            <div class="section-heading">VII. Lampiran Dokumentasi Foto Lapangan</div>
             <div class="photo-doc-frame">
               <img src="${resolveAssetUrl(photos[0])}" alt="Dokumentasi Kegiatan">
               <div class="photo-caption">Dokumentasi: ${esc(item.judul)} — Desa ${esc(item.desa)} (GPS: ${Number(item.lat || 0).toFixed(5)}, ${Number(item.lng || 0).toFixed(5)})</div>
@@ -450,7 +501,7 @@
           `;
         }
         return `
-          <div class="section-heading">V. Dokumentasi Foto Lapangan (${photos.length} Lampiran Foto)</div>
+          <div class="section-heading">VII. Lampiran Dokumentasi Foto Lapangan (${photos.length} Foto)</div>
           <div class="photo-doc-grid">
             ${photos
               .map(
@@ -466,20 +517,21 @@
         `;
       })()}
 
+      <!-- BLOK TTD RESMI: KIRI = MENGETAHUI CAMAT | KANAN = PENANGGUNG JAWAB KASI -->
       <div class="ttd-grid">
         <div class="ttd-col">
           <div>&nbsp;</div>
-          <div>Petugas Pelapor / Tim Monev,</div>
+          <div>Mengetahui,<br><strong>${esc(camatJabatan)}</strong></div>
           <div class="ttd-space"></div>
-          <div class="ttd-name">${esc(item.petugas_input || "Petugas Lapangan Kecamatan")}</div>
-          <div class="ttd-sub">Pelaksana Monitoring Lapangan</div>
+          <div class="ttd-name">${esc(camatNama)}</div>
+          <div class="ttd-sub">${esc(camatPangkat)}<br>${esc(camatNip)}</div>
         </div>
         <div class="ttd-col">
-          <div>${esc(kop.tempatTtd)}, ${formatTanggalIndo()}</div>
-          <div>Mengetahui,<br><strong>${esc(kop.jabatanTtd)}</strong></div>
+          <div>${esc(tempatTtd)}, ${tglLaporan}</div>
+          <div>Penanggung Jawab Kegiatan,<br><strong>${esc(kasiJabatan)}</strong></div>
           <div class="ttd-space"></div>
-          <div class="ttd-name">${esc(kop.namaTtd)}</div>
-          <div class="ttd-sub">${esc(kop.pangkatTtd)}<br>${esc(kop.nipTtd)}</div>
+          <div class="ttd-name">${esc(kasiNama)}</div>
+          <div class="ttd-sub">${esc(kasiPangkat)}<br>${esc(kasiNip)}</div>
         </div>
       </div>
     `;
