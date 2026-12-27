@@ -121,6 +121,10 @@ function doPost(e) {
       result = apiGetTrafficStats();
     } else if (action === 'getDriveStorage') {
       result = apiGetDriveStorageStatus();
+    } else if (action === 'restoreFullBackup') {
+      result = apiRestoreFullBackup(body.data);
+    } else if (action === 'createDriveSnapshot') {
+      result = apiCreateDriveSnapshot();
     }
 
     return jsonResponse(result);
@@ -1405,6 +1409,110 @@ function apiGetDriveStorageStatus() {
         estimatedRemainingPhotos500Kb: estimatedRemainingPhotos500Kb,
         checkedAt: Utilities.formatDate(new Date(), "GMT+7", "dd MMM yyyy HH:mm") + " WIB"
       }
+    };
+  } catch (err) {
+    return { success: false, error: err.toString() };
+  }
+}
+
+/*  ============================================================================ */
+/*  12. POWER RESTORE KESELURUHAN & SNAPSHOT ARSIP GOOGLE DRIVE */
+/*  ============================================================================ */
+
+function apiRestoreFullBackup(payload) {
+  try {
+    if (!payload || typeof payload !== 'object') {
+      return { success: false, message: 'Payload Power Restore tidak valid' };
+    }
+    var ss = getDatabaseSpreadsheet();
+    var counts = { kunjungan: 0, desa: 0, pejabat: 0, aspirasi: 0 };
+
+    /* 1. Pulihkan Kunjungan */
+    if (Array.isArray(payload.kunjungan)) {
+      var sKunj = ss.getSheetByName(CONFIG.SHEET_KUNJUNGAN) || ss.insertSheet(CONFIG.SHEET_KUNJUNGAN);
+      var kHeaders = [
+        "id", "judul", "kategori", "desa", "lokasi_detail",
+        "lat", "lng", "tanggal", "waktu", "rombongan",
+        "petugas_input", "anggaran", "progres_fisik", "status",
+        "deskripsi", "tindak_lanjut", "foto", "rating_kepuasan", "disposisi", "timestamp"
+      ];
+      formatSheetHeader(sKunj, kHeaders);
+      var kRows = [];
+      for (var i = 0; i < payload.kunjungan.length; i++) {
+        var k = payload.kunjungan[i];
+        kRows.push([
+          k.id || '', k.judul || '', k.kategori || 'pemerintahan', k.desa || '', k.lokasi_detail || '',
+          parseFloat(k.lat) || -6.9922, parseFloat(k.lng) || 107.8275, k.tanggal || '', k.waktu || '',
+          k.rombongan || '', k.petugas_input || 'Admin', Number(k.anggaran) || 0, Number(k.progres_fisik) || 0,
+          k.status || 'selesai', k.deskripsi || '', k.tindak_lanjut || '', String(k.foto || ''),
+          Number(k.rating_kepuasan) || 5, k.disposisi || '', new Date().toISOString()
+        ]);
+      }
+      if (kRows.length > 0) {
+        sKunj.getRange(2, 1, kRows.length, kRows[0].length).setValues(kRows);
+      }
+      counts.kunjungan = kRows.length;
+    }
+
+    /* 2. Pulihkan Master Desa */
+    if (Array.isArray(payload.desa) && payload.desa.length > 0) {
+      apiSaveDesa(payload.desa);
+      counts.desa = payload.desa.length;
+    }
+
+    /* 3. Pulihkan Master Struktur Organisasi (Pejabat_Struktural) */
+    if (Array.isArray(payload.pejabat) && payload.pejabat.length > 0) {
+      apiSavePejabat(payload.pejabat);
+      counts.pejabat = payload.pejabat.length;
+    }
+
+    /* 4. Pulihkan Master Kop Surat */
+    if (payload.kopSurat && Object.keys(payload.kopSurat).length > 0) {
+      apiSaveKopSurat(payload.kopSurat);
+    }
+
+    /* 5. Pulihkan Master Medsos */
+    if (payload.socialConfig && Object.keys(payload.socialConfig).length > 0) {
+      apiSaveSocialConfig(payload.socialConfig);
+    }
+
+    /* 6. Pulihkan Aspirasi Warga */
+    if (Array.isArray(payload.aspirasi)) {
+      var sAsp = ss.getSheetByName(CONFIG.SHEET_ASPIRASI) || ss.insertSheet(CONFIG.SHEET_ASPIRASI);
+      formatSheetHeader(sAsp, ["id", "nama", "desa", "kategori", "pesan", "tanggal", "status", "timestamp"]);
+      var aRows = [];
+      for (var j = 0; j < payload.aspirasi.length; j++) {
+        var a = payload.aspirasi[j];
+        aRows.push([
+          a.id || ('ASP-' + (j + 1)), a.nama || '', a.desa || '', a.kategori || 'Pemerintahan',
+          a.pesan || '', a.tanggal || '', a.status || 'Baru', new Date().toISOString()
+        ]);
+      }
+      if (aRows.length > 0) {
+        sAsp.getRange(2, 1, aRows.length, aRows[0].length).setValues(aRows);
+      }
+      counts.aspirasi = aRows.length;
+    }
+
+    apiLogActivity('admin', 'POWER_RESTORE', 'Power Restore keseluruhan berhasil di Google Spreadsheet (' + counts.kunjungan + ' kunjungan, ' + counts.pejabat + ' pejabat, ' + counts.desa + ' desa, ' + counts.aspirasi + ' aduan)');
+    return { success: true, counts: counts };
+  } catch (err) {
+    return { success: false, error: err.toString() };
+  }
+}
+
+function apiCreateDriveSnapshot() {
+  try {
+    var ss = getDatabaseSpreadsheet();
+    var folder = getPhotoDriveFolder();
+    var stamp = Utilities.formatDate(new Date(), "GMT+7", "yyyyMMdd_HHmm");
+    var snapName = "SNAPSHOT_SIKUNCUNG_" + stamp;
+    var copiedFile = DriveApp.getFileById(ss.getId()).makeCopy(snapName, folder);
+    apiLogActivity('admin', 'DRIVE_SNAPSHOT', 'Membuat arsip snapshot Google Spreadsheet di Google Drive: ' + snapName);
+    return {
+      success: true,
+      snapshotName: snapName,
+      snapshotUrl: copiedFile.getUrl()
     };
   } catch (err) {
     return { success: false, error: err.toString() };

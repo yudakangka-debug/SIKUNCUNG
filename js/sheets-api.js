@@ -70,6 +70,8 @@
         else if (action === "saveKopSurat") runner.apiSaveKopSurat(payload.data);
         else if (action === "saveSocialConfig") runner.apiSaveSocialConfig(payload.data);
         else if (action === "getDriveStorage") runner.apiGetDriveStorageStatus();
+        else if (action === "restoreFullBackup") runner.apiRestoreFullBackup(payload.data);
+        else if (action === "createDriveSnapshot") runner.apiCreateDriveSnapshot();
         else if (action === "saveAspirasi") runner.apiSaveAspirasi(payload.data);
         else if (action === "updateAspirasiStatus") runner.apiUpdateAspirasiStatus(payload.id, payload.status);
         else if (action === "deleteAspirasi") runner.apiDeleteAspirasi(payload.id);
@@ -741,6 +743,30 @@
     }
   }
 
+  async function restoreFullBackup(payload) {
+    if (!isConfigured()) return { success: false, offline: true };
+    updateCloudStatusPill("syncing", "POWER RESTORE...");
+    try {
+      const res = await callApi("restoreFullBackup", { data: payload }, "POST");
+      updateCloudStatusPill(res && res.success ? "connected" : "error");
+      return res;
+    } catch (err) {
+      console.warn("[SIKUNCUNG Cloud] restoreFullBackup error:", err);
+      updateCloudStatusPill("error");
+      return { success: false, error: err.message };
+    }
+  }
+
+  async function createDriveSnapshot() {
+    if (!isConfigured()) return { success: false, offline: true };
+    try {
+      return await callApi("createDriveSnapshot", {}, "POST");
+    } catch (err) {
+      console.warn("[SIKUNCUNG Cloud] createDriveSnapshot error:", err);
+      return { success: false, error: err.message };
+    }
+  }
+
   window.sikuncungCloud = {
     isGasNative,
     getConfigDefaultUrl,
@@ -750,6 +776,8 @@
     updateCloudStatusPill,
     ping,
     getDriveStorage,
+    restoreFullBackup,
+    createDriveSnapshot,
     syncFromSheets,
     saveKunjungan,
     updateKunjungan,

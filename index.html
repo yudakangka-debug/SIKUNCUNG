@@ -1577,11 +1577,20 @@
             </div>
             <div class="hero-right-action">
               <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
-                <button class="btn-primary-bedas" onclick="syncAllMastersToGoogleSheets()">
-                  <i class="fas fa-cloud-arrow-up"></i> Sinkron Semua Master ke Sheets
+                <button class="btn-primary-bedas" onclick="downloadPowerBackupXlsx()"
+                  title="Unduh 1 File Excel (.xlsx) lengkap berisi seluruh 9 sheet database untuk arsip & restore keseluruhan">
+                  <i class="fas fa-bolt"></i> Power Backup (.xlsx)
+                </button>
+                <button class="btn-table-action" onclick="triggerPowerRestorePicker()"
+                  style="color:#fbbf24; border-color:rgba(251,191,36,0.5); background:rgba(245,158,11,0.12);"
+                  title="Pulihkan keseluruhan data (aplikasi + Google Spreadsheet) dari file Power Backup .xlsx">
+                  <i class="fas fa-clock-rotate-left"></i> Power Restore
+                </button>
+                <button class="btn-table-action" onclick="syncAllMastersToGoogleSheets()" style="color:#38bdf8; border-color:rgba(56,189,248,0.45);">
+                  <i class="fas fa-cloud-arrow-up"></i> Sinkron Master
                 </button>
                 <button class="btn-table-action" onclick="openMasterGoogleSpreadsheet()" style="color:#34d399; border-color:rgba(16,185,129,0.45);">
-                  <i class="fas fa-table"></i> Buka Google Spreadsheet
+                  <i class="fas fa-table"></i> Google Sheets
                 </button>
               </div>
             </div>
@@ -2435,12 +2444,20 @@
                 </p>
 
                 <div style="display:flex; flex-direction:column; gap:0.6rem; margin-top:0.5rem;">
-                  <button type="button" class="btn-table-action" onclick="syncAllMastersToGoogleSheets()"
-                    style="color:#34d399;">
-                    <i class="fas fa-table"></i> Sinkron Semua Master ke Google Sheets
+                  <button type="button" class="btn-primary-bedas" onclick="downloadPowerBackupXlsx()"
+                    style="justify-content:center;">
+                    <i class="fas fa-bolt"></i> Unduh Power Backup Lengkap (.xlsx)
+                  </button>
+                  <button type="button" class="btn-table-action" onclick="triggerPowerRestorePicker()"
+                    style="color:#fbbf24; border-color:rgba(251,191,36,0.45); justify-content:center;">
+                    <i class="fas fa-clock-rotate-left"></i> Power Restore Keseluruhan (.xlsx)
+                  </button>
+                  <button type="button" class="btn-table-action" onclick="createCloudDriveSnapshot()"
+                    style="color:#38bdf8; border-color:rgba(56,189,248,0.45); justify-content:center;">
+                    <i class="fab fa-google-drive"></i> Snapshot Arsip di Google Drive
                   </button>
                   <button type="button" class="btn-table-action" onclick="handleResetFactory()"
-                    style="background:rgba(239,68,68,0.15); border-color:#ef4444; color:#fca5a5;">
+                    style="background:rgba(239,68,68,0.15); border-color:#ef4444; color:#fca5a5; justify-content:center;">
                     <i class="fas fa-rotate-left"></i> Reset Cache Lokal &amp; Tarik Ulang Google Sheets
                   </button>
                 </div>
@@ -3718,6 +3735,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
   <!-- Canvas Confetti -->
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 
   <!-- Application Logic Modules -->
   <script src="js/config.js"></script>
@@ -3726,6 +3744,7 @@
   <script src="js/database.js"></script>
   <script src="js/photo-manager.js"></script>
   <script src="js/sheets-api.js"></script>
+  <script src="js/power-backup.js"></script>
   <script src="js/precision-gps.js"></script>
   <script src="js/gis-map.js"></script>
   <script src="js/dashboard.js"></script>
