@@ -68,7 +68,7 @@ jobs:
           ls -lh ../SIKUNCUNG-Android.apk
 
       - name: Upload APK Artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: SIKUNCUNG-Android-APK
           path: SIKUNCUNG-Android.apk
