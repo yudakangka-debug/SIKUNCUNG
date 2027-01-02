@@ -75,7 +75,7 @@ jobs:
           retention-days: 90
 
       - name: Publish GitHub Release with Downloadable APK
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: v2.6-android
           name: "SIKUNCUNG v2.6 BEDAS — Aplikasi Android (APK)"
